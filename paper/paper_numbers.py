@@ -2665,3 +2665,47 @@ def overlap_paragraph():
 
 
 NUM.update({"overlap_paragraph": overlap_paragraph})
+
+
+# restricted analysis: refitted against fixed-learner intervals; common support wording
+
+def _fixed_color_sep():
+    import importlib.util, os as _os
+    spec = importlib.util.spec_from_file_location("bsupp", _os.path.join(HERE, "build_supplementary.py"))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    rows = [r for r in m.t_sigma37().split("\n")[2:]]
+    col = [r.split("|")[8].strip().split(" / ")[0] for r in rows]
+    return sum(c == "yes" for c in col), len(col)
+
+
+_overlap_34 = overlap_paragraph
+
+
+def overlap_paragraph():
+    t = _overlap_34()
+    k, n = _fixed_color_sep()
+    a = "Under the common support, the joint interval of M0 reached zero in 15 of 18 combinations."
+    assert t.count(a) == 1
+    t = t.replace(a, "Under the common restriction, the refitted joint interval of M0 reached zero in 15 of 18 combinations. With the "
+                     f"learners held fixed and only test patients resampled, the 95 percent intervals still separated the color signs in "
+                     f"{k} of {n} settings; this conditions on the fitted learners and answers a different question.")
+    b = "or on the tabular features, which gives a common support that admits joint intervals."
+    assert t.count(b) == 1
+    return t.replace(b, "or on the tabular features, which gives a common restriction for both families that admits joint intervals.")
+
+
+NUM.update({"overlap_paragraph": overlap_paragraph})
+
+
+_t_main_34 = t_main_reversal
+
+
+def t_main_reversal():
+    t = _t_main_34()
+    for a, b in (("| Δ_M0 [interval] | Δ_M2 [interval] |", "| Δ_M0 [resampling quantile interval] | Δ_M2 [resampling quantile interval] |"),):
+        assert t.count(a) == 1
+        t = t.replace(a, b)
+    return t
+
+
+TABLE.update({"main_reversal": t_main_reversal})

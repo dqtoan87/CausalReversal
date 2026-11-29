@@ -100,9 +100,9 @@ def t_quant():
            "| --- | ---: | " + " | ".join("---:" for _ in fams) + " |"]
     for k, c in enumerate(q["concepts"]):
         out.append(f"| {CL[c]} | {s(vm[k])} | " + " | ".join(s(q["families"][f]["marginal"]["gap_slopes"][k]) for f, _ in fams) + " |")
-    out.append("| Calibration slope [95% CI] | | " + " | ".join(
+    out.append("| Calibration slope [95% interval] | | " + " | ".join(
         f"{u(q['families'][f]['marginal']['calibration_slope'])} {ci(q['families'][f]['marginal']['calibration_slope_ci'])}" for f, _ in fams) + " |")
-    out.append("| Correlation [95% CI] | | " + " | ".join(
+    out.append("| Correlation [95% interval] | | " + " | ".join(
         f"{u(q['families'][f]['marginal']['pearson_r'])} {ci(q['families'][f]['marginal']['pearson_r_ci'])}" for f, _ in fams) + " |")
     out.append("| Joint model: correlation, signs agreeing | | " + " | ".join(
         f"{u(q['families'][f]['pearson_r'])}, {q['families'][f]['sign_agreement']} of 5" for f, _ in fams) + " |")
@@ -114,7 +114,7 @@ def t_pad():
     lab = {"color_var": "Image color variegation", "contrast": "Image lesion-skin contrast", "asym": "Image asymmetry",
            "border": "Image border irregularity", "itch": "Itch", "grew": "Grew", "hurt": "Hurt", "changed": "Changed",
            "bleed": "Bleeding", "elevation": "Elevation"}
-    out = ["| Feature | Δ_M0 [95% CI] | Δ_M2 [95% CI] | Category by point estimates | Share of resamples with opposite signs |", "| --- | --- | --- | --- | ---: |"]
+    out = ["| Feature | Δ_M0 [95% interval] | Δ_M2 [95% interval] | Category by point estimates | Share of resamples with opposite signs |", "| --- | --- | --- | --- | ---: |"]
     for fam in ("clinical", "image"):
         for k, x in p["families"][fam].items():
             cat = x["category"] if abs(x["M0"]) > 0.1 else "unresolved (Δ_M0 near 0)"
@@ -227,7 +227,7 @@ def t_sites():
 def t_overlap():
     o = J("vr16_mechanism.json")["overlap"]
     lab = {"all_test": "all test lesions", "supported": "within support", "flagged": "flagged lesions"}
-    out = ["| Features | Population (share of test) | Concept | Δ_M0 [95% CI] | Δ_M2 [95% CI] | Share of resamples with opposite signs |",
+    out = ["| Features | Population (share of test) | Concept | Δ_M0 [95% interval] | Δ_M2 [95% interval] | Share of resamples with opposite signs |",
            "| --- | --- | --- | --- | --- | ---: |"]
     for fam, f in o["families"].items():
         for sub, r in f.items():
@@ -282,7 +282,7 @@ def t_psi():
 def t_support19():
     d = J("vr19_primary_bootstrap.json")
     thr = d["families"]["tabular"]["support_thresholds"]
-    out = ["| Features | Concept | Threshold percentile | Δ_M0 [95% CI] | Δ_M2 [95% CI] | Robust at 95% |", "| --- | --- | ---: | --- | --- | --- |"]
+    out = ["| Features | Concept | Threshold percentile | Δ_M0 [95% interval] | Δ_M2 [95% interval] | Robust at 95% |", "| --- | --- | ---: | --- | --- | --- |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
             for q in sorted(thr, key=float):
@@ -327,7 +327,7 @@ def t_arms21():
 
 def t_pointwise22():
     d = J("vr22_pointwise_bridge.json")
-    out = ["| Features | Concept | Observed gap [95% CI] | Predicted gap [95% CI] | Same sign in resamples |", "| --- | --- | --- | --- | ---: |"]
+    out = ["| Features | Concept | Observed gap [95% interval] | Predicted gap [95% interval] | Same sign in resamples |", "| --- | --- | --- | --- | ---: |"]
     for f in FAMS2:
         fam = d["families"][f]
         for c in CL:
@@ -339,7 +339,7 @@ def t_pointwise22():
 
 def t_sitehet():
     a = J("vr20_audit.json")
-    out = ["| Concept | Estimable sites | Q (df) | I² | Between-site variance τ²_site | Pooled adjusted log OR [95% CI] | Site range |", "| --- | ---: | --- | ---: | ---: | --- | --- |"]
+    out = ["| Concept | Estimable sites | Q (df) | I² | Between-site variance τ²_site | Pooled adjusted log OR [95% interval] | Site range |", "| --- | ---: | --- | ---: | ---: | --- | --- |"]
     for c in PRIMARY_SUPP:
         h = a["site_heterogeneity"][c]
         out.append(f"| {CL[c]} | {h['k']} | {u(h['Q'], 1)} ({h['df']}) | {u(h['I2'])} | {u(h['tau2'], 3)} | {u(h['pooled_DL'])} {ci(h['pooled_ci'])} | {ci(h['range'])} |")
@@ -425,7 +425,7 @@ def t_marginal35():
     d = J("vr35_marginal_rr.json")["populations"]
     B = J("vr35_marginal_rr.json")["B"]
     jf = lambda jc: next((k for k, v in sorted(jc.items(), key=lambda z: float(z[0])) if v >= 0.95 * B), None)
-    out = ["| Population | Concept | Malignant, lower / upper tertile | RR_Y [95% CI] | Floor 1/RR_Y | Floor 1/(5th percentile of RR_Y) | Verified-only log OR [95% CI] | 95% resampling stability threshold | Largest *A* at 95% | *B*_V [95% CI] |",
+    out = ["| Population | Concept | Malignant, lower / upper tertile | RR_Y [95% interval] | Floor 1/RR_Y | Floor 1/(5th percentile of RR_Y) | Verified-only log OR [95% interval] | 95% resampling stability threshold | Largest *A* at 95% | *B*_V [95% interval] |",
            "| --- | --- | --- | --- | ---: | ---: | --- | ---: | ---: | --- |"]
     for pop, lab in (("cohort", "whole cohort"), ("test", "test population")):
         for c in CL:
@@ -438,7 +438,7 @@ def t_marginal35():
 
 def t_sub36():
     d = J("vr36_subsample.json")["families"]
-    out = ["| Features | Concept | Δ_M0, Bonferroni-scaled interval | Δ_M2, Bonferroni-scaled interval | Sign separation of subsampling intervals, 95% / Bonferroni-scaled | Same sign in subsamples |", "| --- | --- | --- | --- | --- | ---: |"]
+    out = ["| Features | Concept | Δ_M0, rescaled half-sample interval at the Bonferroni quantile level | Δ_M2, rescaled half-sample interval at the Bonferroni quantile level | Sign separation of subsampling intervals, 95% / Bonferroni-scaled | Same sign in subsamples |", "| --- | --- | --- | --- | --- | ---: |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
             e = d[f][c]
@@ -448,7 +448,7 @@ def t_sub36():
 
 def t_dose46():
     d = J("vr46_dose_fixed_val.json")["families"]
-    out = ["| Features | Selected concept | Expected recorded negatives | Mean raw Δ at η = −1 / −0.5 / 0 / +0.5 / +1 | Observed slope [range] | Predicted slope | Observed over predicted [95% CI] | τ̂(1, −1) [95% CI] | Mean contrast crosses zero | Replicates changing sign | Calibrated τ̂(1, −1) |",
+    out = ["| Features | Selected concept | Expected recorded negatives | Mean raw Δ at η = −1 / −0.5 / 0 / +0.5 / +1 | Observed slope [range] | Predicted slope | Observed over predicted [95% interval] | τ̂(1, −1) [95% interval] | Mean contrast crosses zero | Replicates changing sign | Calibrated τ̂(1, −1) |",
            "| --- | --- | ---: | --- | --- | ---: | --- | --- | --- | ---: | ---: |"]
     for f in FAMS2:
         for k in PRIMARY_SUPP:
@@ -476,7 +476,7 @@ def t_spill46():
 
 def t_dose32():
     d = J("vr32_dose_nuisance.json")["families"]
-    out = ["| Features | Selected concept | Expected recorded negatives | Observed slope [range] | Prediction | Predicted slope [range] | Observed over predicted [95% CI] |",
+    out = ["| Features | Selected concept | Expected recorded negatives | Observed slope [range] | Prediction | Predicted slope [range] | Observed over predicted [95% interval] |",
            "| --- | --- | ---: | --- | --- | --- | --- |"]
     lab = {"exact": "Bayes-optimal shift, concept in input", "ridge": "ridge conditional mean", "mlp": "perceptron conditional mean"}
     for f in FAMS2:
@@ -502,7 +502,7 @@ def t_spill32():
 
 def t_bridge33():
     d = J("vr33_bridge_alt.json")
-    out = ["| Features | Model for ĝ | Test population | Slope [95% CI] | Median R² | Concepts with sign agreement ≥ 97.5% | Concept calibration slope [95% CI] |", "| --- | --- | --- | --- | ---: | ---: | --- |"]
+    out = ["| Features | Model for ĝ | Test population | Slope [95% interval] | Median R² | Concepts with sign agreement ≥ 97.5% | Concept calibration slope [95% interval] |", "| --- | --- | --- | --- | ---: | ---: | --- |"]
     for f in FAMS2:
         for key, e in d["families"][f].items():
             m, reg = key.split("|")
@@ -514,7 +514,7 @@ def t_bridge33():
 def t_sigma37():
     d = J("vr37_overlap_sigma.json")
     lab = {"nuisance": "gradient boosting, tabular (common)", "mlp_tab": "perceptron, tabular", "mlp_img": "perceptron, image"}
-    out = ["| Features | Estimate of σ | Threshold | Test retained | Changed membership | Color Δ_M0 [95% CI] | Color Δ_M2 [95% CI] | Robust at 95%: color / size / contrast |",
+    out = ["| Features | Estimate of σ | Threshold | Test retained | Changed membership | Color Δ_M0 [95% interval] | Color Δ_M2 [95% interval] | Robust at 95%: color / size / contrast |",
            "| --- | --- | ---: | ---: | ---: | --- | --- | --- |"]
     for f in FAMS2:
         for nm in d["estimators"]:
@@ -541,7 +541,7 @@ def t_tail38():
 
 def t_seed39():
     d = J("vr39_seed_variance.json")["families"]; mc = J("vr43_three_seed_primary.json")["families"]
-    out = ["| Features | Concept | Contrast | SD between seeds, same resample | SD of single-seed replicates | Share of variance from seeds | Bonferroni interval, single seed | Bonferroni interval, three-seed average | Label, single / three-seed |",
+    out = ["| Features | Concept | Contrast | SD between seeds, same resample | SD of single-seed replicates | Share of variance from seeds | Bonferroni-level quantile interval, single seed | Bonferroni-level quantile interval, three-seed average | Label, single / three-seed |",
            "| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |"]
     lab_ = lambda x: "Bonferroni" if x["robust_bonf"] else ("95 percent only" if x["robust_95"] else "no")
     for f in FAMS2:
@@ -570,7 +570,7 @@ def t_local34():
 def t_comp40():
     d = J("vr40_support_composition.json")
     lab = {"nuisance": "gradient boosting, tabular", "mlp_tab": "perceptron, tabular", "mlp_img": "perceptron, image"}
-    out = ["| Features | Estimate of σ | Threshold | Share of test | M0: raw / reweighted [95% CI] | M2: raw / reweighted [95% CI] |",
+    out = ["| Features | Estimate of σ | Threshold | Share of test | M0: raw / reweighted [95% interval] | M2: raw / reweighted [95% interval] |",
            "| --- | --- | ---: | ---: | --- | --- |"]
     c = "color_variegation"
     for f in FAMS2:
@@ -586,7 +586,7 @@ def t_comp40():
 
 def t_partial40():
     d = J("vr40_support_composition.json")
-    out = ["| Features | Concept | Δ_M0: marginal / weighted toward the other concepts [95% CI] | Δ_M2: marginal / weighted toward the other concepts [95% CI] |",
+    out = ["| Features | Concept | Δ_M0: marginal / weighted toward the other concepts [95% interval] | Δ_M2: marginal / weighted toward the other concepts [95% interval] |",
            "| --- | --- | --- | --- |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
@@ -713,7 +713,7 @@ def t_gumbel26():
 
 def t_eiv27():
     d = J("vr27_bridge_eiv.json")
-    out = ["| Features | Least-squares slope on log ĝ_A [95% CI] | Instrumented slope [95% CI] | Reliability of log ĝ [95% CI] |", "| --- | --- | --- | --- |"]
+    out = ["| Features | Least-squares slope on log ĝ_A [95% interval] | Instrumented slope [95% interval] | Reliability of log ĝ [95% interval] |", "| --- | --- | --- | --- |"]
     for f in FAMS2:
         e = d["families"][f]
         out.append(f"| {f} | {u(e['ols']['median'])} {ci(e['ols']['ci95'])} | {u(e['iv']['median'])} {ci(e['iv']['ci95'])} | {u(e['reliability']['median'])} {ci(e['reliability']['ci95'])} |")
@@ -722,7 +722,7 @@ def t_eiv27():
 
 def t_tau44():
     d = J("vr44_dose_estimand.json")["families"]
-    out = ["| Features | Concept | Mean Δ at η = −1 / η = 1 | τ̂_joint(1, −1) [95% CI] | Predicted | Observed / predicted | Replicates changing sign |",
+    out = ["| Features | Concept | Mean Δ at η = −1 / η = 1 | τ̂_joint(1, −1) [95% interval] | Predicted | Observed / predicted | Replicates changing sign |",
            "| --- | --- | --- | --- | ---: | ---: | ---: |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
@@ -735,7 +735,7 @@ def t_tau44():
 def t_mc43():
     """Kiểm toán Monte Carlo của bootstrap ba seed chính (vr43): sai số MC của đầu mút Bonferroni, tỉ lệ tái lập nhãn."""
     d = J("vr43_three_seed_primary.json")
-    out = ["| Features | Concept | Replicates | Bonferroni sign-separated | Label reproduced | Monte Carlo SE of endpoints, Δ_M0 lower / upper, Δ_M2 lower / upper | Resolved at the Monte Carlo resolution |",
+    out = ["| Features | Concept | Replicates | Bonferroni sign-separated | Monte Carlo resamples reproducing the Bonferroni label | Monte Carlo SE of endpoints, Δ_M0 lower / upper, Δ_M2 lower / upper | Resolved at the Monte Carlo resolution |",
            "| --- | --- | ---: | --- | ---: | --- | --- |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
@@ -747,7 +747,7 @@ def t_mc43():
 
 def t_mc29():
     d = J("vr29_bootstrap_audit.json")["families"]
-    out = ["| Features | Concept | Robust | Label reproduced | Monte Carlo SE of endpoints, Δ_M0 lower / upper, Δ_M2 lower / upper | *s*∗ quantiles 5 / 25 / 50 / 75 / 95 | ψ_L(*s*) > 0 and Δ_M2 < 0 at *s* = 0.5 / 0.7 / 0.9 |",
+    out = ["| Features | Concept | Robust | Monte Carlo resamples reproducing this label | Monte Carlo SE of endpoints, Δ_M0 lower / upper, Δ_M2 lower / upper | Replicate tipping floors *s*_b^⋆, quantiles 5 / 25 / 50 / 75 / 95 | ψ_L(*s*) > 0 and Δ_M2 < 0 at *s* = 0.5 / 0.7 / 0.9 |",
            "| --- | --- | --- | ---: | --- | --- | --- |"]
     fl = lambda x: "none" if x is None else u(x)
     for f in FAMS2:
@@ -790,7 +790,7 @@ PRIMARY_SUPP = ["color_variegation", "size", "lesion_skin_contrast"]
 def t_mc47():
     d = J("vr47_counts_audit.json")["allsplits_mc"]
     lab = {"Bonferroni": "Bonferroni", "95": "95 percent only", "no": "no"}
-    out = ["| Features | Concept | Label, all three splits resampled | Bonferroni interval of Δ_M0 | Label reproduced | Replicates in each Bonferroni tail |",
+    out = ["| Features | Concept | Label, all three splits resampled | Bonferroni-level quantile interval of Δ_M0 | Monte Carlo resamples reproducing this label | Replicates in each Bonferroni tail |",
            "| --- | --- | --- | --- | ---: | ---: |"]
     for f in ("tabular", "image"):
         for c in ("color_variegation", "size", "lesion_skin_contrast"):
@@ -847,7 +847,7 @@ def t_ind49():
 def t_ind49b():
     d = J("vr49_indeterminate.json")["codings"]
     lab = {"dataset": "binary rule of the release", "exclude": "indeterminate as unverified", "malign": "indeterminate as malignant"}
-    out = ["| Concept | Coding | RR [95% CI] | Verified-only log OR [95% CI] | *B*_V | 95% resampling stability threshold |",
+    out = ["| Concept | Coding | RR [95% interval] | Verified-only log OR [95% interval] | *B*_V | 95% resampling stability threshold |",
            "| --- | --- | --- | --- | ---: | ---: |"]
     for c in ("color_variegation", "size", "lesion_skin_contrast"):
         for k in ("dataset", "exclude", "malign"):
@@ -881,7 +881,7 @@ def t_clip50():
 def t_vr51():
     d = J("vr51_direct_indeterminate.json")["families"]
     lab = {"clipped": "clipped logit (Table 1)", "direct": "direct logit", "excluded": "M2 without indeterminate"}
-    out = ["| Features | Concept | Version | Δ_M0 interval | Δ_M2 interval | Gap, 95% interval | Bonferroni sign-separated | Label reproduced |",
+    out = ["| Features | Concept | Version | Δ_M0 interval | Δ_M2 interval | Gap, 95% interval | Bonferroni sign-separated | Monte Carlo resamples reproducing the Bonferroni label |",
            "| --- | --- | --- | --- | --- | --- | --- | ---: |"]
     for f in ("tabular", "image"):
         for c in ("color_variegation", "size", "lesion_skin_contrast", "asymmetry", "border_irregularity"):
@@ -976,7 +976,7 @@ def t_pad6():
     lab = {"itch": "itch", "grew": "grew", "hurt": "hurt", "changed": "changed", "bleed": "bleed", "elevation": "elevation",
            "age_tertile": "age, upper against lower tertile", "img_color_var": "image color variation", "img_contrast": "image lesion-skin contrast",
            "img_asym": "image asymmetry", "img_border": "image border irregularity"}
-    out = ["| Feature | Images compared | θ = log OR_D [95% CI] | δ = log *B* [95% CI] | Verified-only log OR_{D\\|S} [95% CI] | Region of Lemma 1 at the point estimates | Resamples with reversed sign |",
+    out = ["| Feature | Images compared | θ = log OR_D [95% interval] | δ = log *B* [95% interval] | Verified-only log OR_{D\\|S} [95% interval] | Region of Lemma 1 at the point estimates | Resamples with reversed sign |",
            "| --- | ---: | --- | --- | --- | --- | ---: |"]
     for k, v in d.items():
         assert abs(v["logA"]) < 1e-12 and abs(v["identity_residual"]) < 1e-9

@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 REFS = {
     "balachandar": "Balachandar, S., Garg, N., & Pierson, E. (2024). Domain constraints improve risk prediction when outcome data is missing. In *The Twelfth International Conference on Learning Representations (ICLR 2024)*.",
+    "smith19": "Smith, L. H., & VanderWeele, T. J. (2019). Bounding bias due to selection. *Epidemiology*, *30*(4), 509–516. https://doi.org/10.1097/EDE.0000000000001032",
     "chang22": "Chang, T., Sjoding, M. W., & Wiens, J. (2022). Disparate censorship & undertesting: A source of label bias in clinical machine learning. In *Proceedings of the 7th Machine Learning for Healthcare Conference*, PMLR 182 (pp. 343–390).",
     "chang24": "Chang, T., & Wiens, J. (2024). From biased selective labels to pseudo-labels: An expectation-maximization framework for learning from biased decisions. In *Proceedings of the 41st International Conference on Machine Learning*, PMLR 235 (pp. 6286–6324).",
     "rambachan": "Rambachan, A., Coston, A., & Kennedy, E. H. (2026). Robust design and evaluation of predictive algorithms under unobserved confounding. *The Review of Economics and Statistics*, 1–40. https://doi.org/10.1162/rest.a.1815",

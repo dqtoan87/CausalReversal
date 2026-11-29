@@ -32,7 +32,7 @@ Table S1 fixes the notation. The code uses the same names, so each symbol can be
 | *p̄*(*x̃*) | upper bound min{*q*/*s*_min, *q* + 1 − σ} on disease risk in Proposition 2 | `U` |
 | M0, M2 | learner on all lesions with *Y*; learner on verified lesions only | `erm_y`, `erm_verified` |
 | *C*_{E,k}(*f*) | mean logit of a fitted model *f* in the upper minus the lower stratum of concept *k*, over evaluation distribution *E* | local helper `D(·)` inside the learner scripts, distinct from the disease column `D` |
-| Δ_{m,k}, *T**_{m,k} | learned contrast of learner *m* on the realized split, averaged over seeds; the seed-averaged contrast refitted after one joint resample of patients, with validation set *V* fixed | `vr9_closing`, `vr43_three_seed_primary` |
+| Δ_{m,k}, *T*^⋆_{m,k} | learned contrast of learner *m* on the realized split, averaged over seeds; the seed-averaged contrast refitted after one joint resample of patients, with validation set *V* fixed | `vr9_closing`, `vr43_three_seed_primary` |
 | η, ρ_η, *u*_i | selection dose, inclusion probability of a recorded-negative training lesion, and the uniform variable that decides inclusion of lesion *i* | `vr26_dose_poisson`, `vr21_dose_calibrated` |
 | ξ | optimizer seed of one fit; Δ_{m,k} averages over it | `seed` |
 | ω | exogenous random numbers of the dose design: inclusion uniforms, malignant training draw, validation-set draw and ξ | `vr46_dose_fixed_val` |
@@ -48,11 +48,11 @@ Table S1 fixes the notation. The code uses the same names, so each symbol can be
 
 *Controlled selection dose.* Recorded-positive training lesions are drawn uniformly, so *r*₁ is constant. Each recorded-negative training lesion enters independently with probability ρ_η(*z*) = min{1, κ_η exp(η*z*)}, with *z* = *z*_k(*X*) and κ_η chosen so that the expected number equals the target. Selection depends on the lesion only through *z*_k and *Y*, so the averaging step applies by construction. If *z*_k is a function of *x̃*, then *r*₀(*x̃*) = ρ_η(*z*_k(*x̃*)) exactly, and the predicted change of Δ^Bayes_j is minus the stratum contrast of log ρ_η(*z*_k) on the evaluation population. Without the cap this is −η·μ_{kj}, with μ_{kj} = E[*z*_k | *t*_j = 1] − E[*z*_k | *t*_j = 0]. If the input determines *z*_k only partly, *r*₀(*x̃*) = E[ρ_η(*z*_k(*X*)) | *x̃*, *Y* = 0]. Ignoring the cap and treating *z*_k(*X*) given *x̃* and *Y* = 0 as normal with mean *m*_k(*x̃*) and variance *v*_k(*x̃*), log *r*₀(*x̃*) = log κ_η + η*m*_k(*x̃*) + η²*v*_k(*x̃*)/2. The first-order prediction uses *m*_k only, which is exact when *v*_k does not depend on *x̃*. The second-order prediction adds the stratum contrast of *v*_k. Both are approximations. We estimate *m*_k by ridge regression of *z*_k on the input among recorded-negative training lesions, and *v*_k by ridge regression of the squared residual on a held-out half.
 
-*Sampling without replacement.* A second design drew exactly *n* recorded negatives by the Gumbel top-*k* construction (Kool et al., 2019) with weights *w* = exp(η*z*). Its inclusion probabilities are not proportional to *w*. They are well approximated by 1 − exp(−λ*w*), with λ fixed by the expected count, which is proportional to *w* only while λ*w* is small. Section S6 reports the size of the deviation.
+*Sampling without replacement.* A second design drew exactly *n* recorded negatives by the Gumbel top-*k* construction (Kool et al., 2019) with weights *w* = exp(η*z*). Its inclusion probabilities are not proportional to *w*. They are well approximated by 1 − exp(−λ_G*w*), with λ_G fixed by the expected count, which is proportional to *w* only while λ_G*w* is small. Section S6 reports the size of the deviation.
 
 **Proof of Lemma 1.** Among verified lesions in stratum *t*, P(*D* = 1, *S* = 1 | *t*) = *p*ₜπₜ¹ and P(*D* = 0, *S* = 1 | *t*) = (1 − *p*ₜ)πₜ⁰. The odds of disease among verified lesions are therefore odds(*p*ₜ)·πₜ¹/πₜ⁰. Taking the ratio across strata gives OR_{D|S} = OR_D·*A*/*B*, the classical multiplicative selection bias factor with the four selection probabilities grouped into a malignant and a benign ratio. Logarithms give log OR_{D|S} = θ − δ. For θ > 0, the association keeps its sign exactly when δ < θ. It is weaker when 0 < δ < θ and stronger when δ < 0. It reverses when δ > θ, which is equivalent to *B*/*A* > OR_D. For θ < 0 the same argument gives reversal for δ < θ, attenuation for θ < δ < 0 and amplification for δ > 0. If *A* = *B*, then OR_{D|S} = OR_D. If θ = 0, then log OR_{D|S} = −δ.
 
-**Relation between *g*_t and *g*(*x̃*).** By iterated expectations, *g*_t = E[P(*S* = 1 | *X̃*, *Y* = 0, *t*) | *Y* = 0, *t*]. This equals E[*g*(*X̃*) | *Y* = 0, *t*] when *t* is a function of *x̃*, as for the tabular input, or when *S* is independent of *t* given *X̃* and *Y* = 0. Otherwise the two can differ. For example, if *X̃* carries no information and verification rates among recorded negatives are 0.10, 0.20 and 0.30 in the three tertiles, then *g*(*X̃*) = 0.20 in every tertile while *B*_V = 3. *B*_V is also a ratio of means, whereas *G*_k of Proposition 1 contrasts means of log *g* over the evaluation population. We therefore use *B*_V only for Lemma 1 and the marginal analysis, and *G*_k only for the learner gap.
+**Relation between *g*_t and *g*(*x̃*).** By iterated expectations, *g*_t = E[P(*S* = 1 | *X̃*, *Y* = 0, *t*) | *Y* = 0, *t*]. This equals E[*g*(*X̃*) | *Y* = 0, *t*] when *t* is a function of *x̃*, as for the tabular input, or when *S* is independent of *t* given *X̃* and *Y* = 0. Otherwise the two can differ. For example, if *X̃* carries no information and verification rates among recorded negatives are 0.10, 0.20 and 0.30 in the three tertiles, then *g*(*X̃*) = 0.20 in every tertile while *B*_V = 3. *B*_V is also a ratio of means, whereas *G*_k of Proposition 1 contrasts means of log *g* over the evaluation population. We therefore use *B*_V only for Lemma 1, the marginal analysis and as a benchmark for the strength of the designed dose, and *G*_k only for the learner gap.
 
 **Relation between *B* and *B*_V.** *g*ₜ = P(*S* = 1 | *Y* = 0, *t*) = (1 − *p*ₜ)πₜ⁰ / (1 − *p*ₜπₜ¹). Hence *B*_V = *B*·[(1 − *p*₁)(1 − *p*₀π₀¹)] / [(1 − *p*₀)(1 − *p*₁π₁¹)]. When disease is rare, each factor is close to one. Without the rare-disease approximation, *B* is partially identified. Write *N* = *S*(1 − *Y*), the indicator of a biopsied recorded negative, and *v*ₜ = P(*N* = 1 | *t*) = (1 − *p*ₜ)πₜ⁰. Then *B* = [*v*₁/(1 − *p*₁)] / [*v*₀/(1 − *p*₀)], which is decreasing in *p*₀ and increasing in *p*₁. With each *p*ₜ in a known interval, the extremes of *B* are attained at the corners.
 
@@ -384,7 +384,7 @@ In Table S16, intervals come from the 5,000 three-seed replicates of Table 1, re
 
 **TABLE S16. Primary bootstrap with direct logits and with M2 trained without indeterminate biopsies.**
 
-| Features | Concept | Version | Δ_M0 interval | Δ_M2 interval | Gap, 95% interval | Bonferroni sign-separated | Label reproduced |
+| Features | Concept | Version | Δ_M0 interval | Δ_M2 interval | Gap, 95% interval | Bonferroni sign-separated | Monte Carlo resamples reproducing the Bonferroni label |
 | --- | --- | --- | --- | --- | --- | --- | ---: |
 | tabular | Color variegation | clipped logit (Table 1) | [0.01, 1.88] | [−1.50, −0.51] | [1.23, 2.57] | yes | 0.72 |
 | tabular | Color variegation | M2 without indeterminate | [0.01, 1.88] | [−1.80, −0.61] | [1.43, 2.79] | yes | 0.71 |
@@ -412,18 +412,18 @@ In Table S16, intervals come from the 5,000 three-seed replicates of Table 1, re
 | image | Border irregularity | direct logit | [−1.05, 1.33] | [0.96, 1.80] | [−2.36, −0.11] | outside the family | not applicable |
 | image | Border irregularity | M2 without indeterminate | [−0.63, 1.04] | [1.01, 1.86] | [−2.00, −0.42] | outside the family | not applicable |
 
-**Populations and intervals.** Every analysis conditions on unsupervised preprocessing fitted once on the whole cohort: the z-scores and median imputation of Table S12 and the tertile cut points. No label enters them. The principal components used by the image gradient-boosting model are fitted once on original training patients. In each bootstrap replicate *q̂* is refitted, while σ̂ is the fixed out-of-fold estimate. Results therefore describe this cohort-level protocol, not a pipeline that refits preprocessing on training patients only. Table S17 lists, for each quantity, the population, the randomness that its interval resamples or averages, what is held fixed, and how the interval should be read.
+**Populations and intervals.** Every analysis conditions on unsupervised preprocessing fitted once on the whole cohort: the z-scores and median imputation of Table S12 and the tertile cut points. No label enters them. The principal components used by the image gradient-boosting model are fitted once on original training patients. In each bootstrap replicate *q̂* is refitted, while σ̂ is the fixed out-of-fold estimate. Results therefore describe this cohort-level protocol, not a pipeline that refits preprocessing on training patients only. Table S17 lists, for each quantity, the population, the randomness that its interval resamples or averages, what is held fixed, and how the interval should be read. Throughout the supplement, a bracketed 95 percent interval of a refitted or resampled quantity is a resampling quantile interval of the stated statistic, not a confidence interval with established coverage; the bootstrap intervals of τ̂ are intervals for the mean paired effect over replicates, and test-patient intervals condition on the fitted learners.
 
 **TABLE S17. Populations, sources of randomness and meaning of the intervals.**
 
 | Quantity | Target | Population | Resampled or averaged | Held fixed | Meaning of the interval |
 | --- | --- | --- | --- | --- | --- |
-| Δ_M0, Δ_M2, Table 1 | quantiles of *T**, the seed-averaged refitted contrast under pooled cluster resampling of patients within the observed splits; point estimate Δ_{m,k} on the realized split | ISIC-2024 test population, 209 patients | training and test patients with replacement within each split, 624 and 209 per replicate, pooled over malignant status and site, so the number of malignant patients and the site mix vary; three seeds | validation set; patient split; preprocessing and cut points | sign stability of refitted contrasts, conditional on the observed splits and validation set; not a confidence interval for a population contrast |
+| Δ_M0, Δ_M2, Table 1 | quantiles of *T*^⋆, the seed-averaged refitted contrast under pooled cluster resampling of patients within the observed splits; point estimate Δ_{m,k} on the realized split | ISIC-2024 test population, 209 patients | training and test patients with replacement within each split, 624 and 209 per replicate, pooled over malignant status and site, so the number of malignant patients and the site mix vary; three seeds | validation set; patient split; preprocessing and cut points | sign stability of refitted contrasts, conditional on the observed splits and validation set; not a confidence interval for a population contrast |
 | Δ_M0, Δ_M2, Fig. 2 | contrast of the fitted learners | test population | test patients | fitted learners | conditional on the fitted learners |
 | Gap and lesion-level slope, Fig. 3(b) | calibrated learner gap against the gap predicted from log ĝ | test population | training and test patients; one seed | validation set | diagnostic of Proposition 1, not a test of it |
 | τ_j, dose experiment | τ_j(η₁, η₀) = E_ω[Δ_j(η₁, ω) − Δ_j(η₀, ω)] | test population | ω: inclusion uniforms, malignant draw, validation draw and seed, 20 replicates | cohort, patient split, test population, expected number of recorded negatives | effect of the implemented rule on this pipeline; no patient sampling |
-| Plug-in ψ_L, *s*∗ and joint counts, Table 2 and Table S21 | ψ_L of the stratum formula over the empirical test distribution, one nuisance specification; a joint count is the number of replicates with ψ̂_L(*s*) > 0 and Δ̂_M2 < 0 | test population | training, validation and test patients, each within its split; one seed per replicate | estimator of *q*; σ̂ | sampling variability of the plug-in for one nuisance specification; not a confidence bound |
-| RR_Y and verified-only log OR, Section IV-G | marginal tertile risk ratio and log odds ratio | whole cohort | patient clusters, not stratified by site | tertile cut points; standardization weights *w*_j | resampling stability of the marginal sign under an assumed floor |
+| Plug-in ψ_L, *s*∗ and joint counts, Table 2 and Table S21 | ψ_L of the stratum formula over the empirical test distribution, one nuisance specification; a joint count is the number of replicates *b* with ψ̂_{L,b}(*s*) > 0 and Δ̂_{M2,b} < 0 at a common floor *s* | test population | training, validation and test patients, each within its split; one seed per replicate | estimator of *q*; σ̂ | sampling variability of the plug-in for one nuisance specification; not a confidence bound |
+| RR_Y and verified-only log OR, Section IV-G | marginal tertile risk ratio and log odds ratio | whole cohort | patient clusters, not stratified by site | tertile cut points; standardization weights *w*_h | resampling stability of the marginal sign under an assumed floor |
 | Labels with validation resampled, Tables S21 and S22 | one-seed contrast; shares the expected target of the three-seed statistic only on average over seeds, with a different distribution | test population | training, validation and test patients; one seed | preprocessing; cut points | sensitivity of the labels to the validation set |
 
 **Weight of patients.** Every contrast weights lesions equally, so patients with many lesions in a tertile count more. The 209 test patients contributed a median of 240 lesions (interquartile range 97 to 472, largest 2,859). The ten most-imaged patients held 23 percent of test lesions and the most-imaged tenth 38 percent. Script `vr54_scope_checks.py` recomputed the primary point estimates from the stored test logits of the original fits with every patient weighted equally: a patient with lesions in a tertile contributes the mean logit of those lesions. It also left out one patient at a time. Table S18 shows that no primary point estimate changed sign under either check. The patient-weighted contrast is a different estimand and is reported as a sensitivity analysis.
@@ -451,7 +451,7 @@ In Table S19, each of the 5,000 joint replicates per family has three seeds, and
 
 **TABLE S19. Seed and patient-resampling variability of the primary contrasts.**
 
-| Features | Concept | Contrast | SD between seeds, same resample | SD of single-seed replicates | Share of variance from seeds | Bonferroni interval, single seed | Bonferroni interval, three-seed average | Label, single / three-seed |
+| Features | Concept | Contrast | SD between seeds, same resample | SD of single-seed replicates | Share of variance from seeds | Bonferroni-level quantile interval, single seed | Bonferroni-level quantile interval, three-seed average | Label, single / three-seed |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
 | tabular | Color variegation | Δ_M0 | 0.28 | 0.42 | 0.43 | [−0.15, 2.08] | [0.01, 1.88] | 95 percent only / Bonferroni (unresolved) |
 | tabular | Color variegation | Δ_M2 | 0.09 | 0.20 | 0.19 | [−1.54, −0.46] | [−1.50, −0.51] | 95 percent only / Bonferroni (unresolved) |
@@ -483,7 +483,7 @@ In Table S20, the 5,000 replicates per family target the randomized one-seed tra
 | image | Asymmetry | −0.50, [−1.06, 0.69] / [−1.33, 1.05] | +1.09, [0.80, 1.79] / [0.66, 2.00] | [−0.39, 0.28] / [0.47, 0.90] | no / no |
 | image | Border irregularity | −0.09, [−0.71, 1.11] / [−0.98, 1.42] | +1.18, [0.87, 1.90] / [0.70, 2.13] | [−0.26, 0.45] / [0.50, 0.96] | no / no |
 
-**Validation resampled, three estimates of *q*.** Early stopping and Platt calibration use the validation set, and M2 is calibrated on its verified lesions only. Script `vr30_q_bootstrap.py` repeated the analysis in 1,000 replicates per family that resampled training, validation and test patients independently within each split. In every replicate it computed the plug-in ψ_L for three estimates of *q*. Two are the perceptron M0 with Platt or with isotonic calibration. The third is gradient boosting of *Y* on the tabular features, or on the first 64 principal components of the image features, with Platt calibration. Table S21 compares the robustness labels. For each estimate, it also reports the plug-in tipping floor *s*∗ on the seed-averaged curve, its 95th percentile over replicates and the bootstrap stability threshold. The last columns give *s*∗ within the supported region and the number of replicates in which ψ_L(*s*) > 0 and Δ_M2 < 0 held together. The bootstrap stability threshold is the smallest floor at which ψ_L(*s*) > 0 in at least 95 percent of replicates. Here *s* denotes the evaluated floor and *s*∗ the tipping floor of a replicate. Because ψ_L increases in *s* in every replicate, the threshold is the smallest grid floor at which at least 950 of the 1,000 replicates have ψ̂_L(*s*) > 0. It equals the 950th order statistic of the replicate tipping floors, with replicates whose lower endpoint never turns positive placed above one; no interpolation is used. Both are computed this way. It describes sampling variability for one specification of *q*. It is not a confidence bound for ψ or for the identified set, and it does not account for the choice among estimates of *q*. Its Monte Carlo range is the 2.5th to 97.5th percentile of the same statistic over 500 resamples of the stored replicates.
+**Validation resampled, three estimates of *q*.** Early stopping and Platt calibration use the validation set, and M2 is calibrated on its verified lesions only. Script `vr30_q_bootstrap.py` repeated the analysis in 1,000 replicates per family that resampled training, validation and test patients independently within each split. In every replicate it computed the plug-in ψ_L for three estimates of *q*. Two are the perceptron M0 with Platt or with isotonic calibration. The third is gradient boosting of *Y* on the tabular features, or on the first 64 principal components of the image features, with Platt calibration. Table S21 compares the robustness labels. For each estimate, it also reports the plug-in tipping floor *s*∗ on the seed-averaged curve, its 95th percentile over replicates and the bootstrap stability threshold. The last columns give *s*∗ within the supported region and the number of replicates in which ψ_L(*s*) > 0 and Δ_M2 < 0 held together. The bootstrap stability threshold is the smallest floor at which ψ_L(*s*) > 0 in at least 95 percent of replicates. Here *s* denotes a grid floor, and *s*_b^⋆ is the first grid floor with ψ̂_{L,b}(*s*) > 0 in replicate *b*, set above one if there is none. Because ψ̂_{L,b} increases in *s*, the threshold is the smallest grid floor *s* at which at least 950 of the 1,000 replicates have ψ̂_{L,b}(*s*) > 0, all evaluated at the same *s*. Equivalently, it is the 950th order statistic of the *s*_b^⋆; no interpolation is used. Both are computed this way. It describes sampling variability for one specification of *q*. It is not a confidence bound for ψ or for the identified set, and it does not account for the choice among estimates of *q*. Its Monte Carlo range is the 2.5th to 97.5th percentile of the same statistic over 500 resamples of the stored replicates.
 
 In Table S21, training, validation and test patients are resampled for three estimates of *q*. In the point-floor columns, "none" means that the lower endpoint of the seed-averaged curve was not positive at any floor up to one. In the threshold column, it means that no floor reached the 95 percent rule, although some replicates can still have a positive lower endpoint.
 
@@ -516,7 +516,7 @@ In Table S22, labels use one seed per replicate and 1,000 replicates per family,
 
 **TABLE S22. Monte Carlo resolution of the labels with all three splits resampled.**
 
-| Features | Concept | Label, all three splits resampled | Bonferroni interval of Δ_M0 | Label reproduced | Replicates in each Bonferroni tail |
+| Features | Concept | Label, all three splits resampled | Bonferroni-level quantile interval of Δ_M0 | Monte Carlo resamples reproducing this label | Replicates in each Bonferroni tail |
 | --- | --- | --- | --- | ---: | ---: |
 | tabular | Color variegation | 95 percent only | [−0.38, 2.22] | 0.99 | 4 |
 | tabular | Size | no | [−0.35, 1.53] | 1.00 | 4 |
@@ -525,13 +525,13 @@ In Table S22, labels use one seed per replicate and 1,000 replicates per family,
 | image | Size | Bonferroni | [0.34, 2.10] | 1.00 | 4 |
 | image | Lesion-skin contrast | no | [−0.91, 1.92] | 1.00 | 4 |
 
-**Subsampling.** Resampling patients with replacement and refitting networks with early stopping may not behave as the percentile bootstrap assumes. Script `vr36_subsample.py` drew half of the training patients and half of the test patients without replacement in 300 replicates per family, and refitted M0 and M2. It then formed descriptive percentile intervals of the m-out-of-n form (Politis et al., 1999), [Δ̂ − Q_{1−a/2}, Δ̂ − Q_{a/2}] for a = 0.05 and a = 0.05/6. Here Δ̂ is the point estimate of Table 1, Δ̂*_m the estimate from a half-sample, and Q_a the a-quantile of √(m/n)(Δ̂*_m − Δ̂) with m/n = 1/2. The rescaling assumes that the learned contrast converges at the root-n rate, which fitted networks with early stopping need not satisfy. It also omits the finite-sampling factor: for a sample mean, half-sampling without replacement has conditional variance (1 − m/n)S²/m, so the rescaled spread is half of S²/n even at the root-n rate. These intervals therefore carry no nominal 95 percent or Bonferroni coverage; Table 1 remains the inferential basis. A learner trained on half of the patients may also target a different contrast. We therefore use subsampling only to check whether cells that the bootstrap separated stay separated. It also separated tabular size and image lesion-skin contrast, which we do not count as robust. As a descriptive frequency, Δ_M0 > 0 > Δ_M2 held in all 300 half-samples for color variegation and size with image features, and in 254 to 292 of 300 for the other four primary cells. Table S23 reports the intervals.
+**Subsampling.** Resampling patients with replacement and refitting networks with early stopping may not behave as the percentile bootstrap assumes. Script `vr36_subsample.py` drew half of the training patients and half of the test patients without replacement in 300 replicates per family, and refitted M0 and M2. It then formed descriptive percentile intervals of the m-out-of-n form (Politis et al., 1999), [Δ̂ − Q_{1−a/2}, Δ̂ − Q_{a/2}] for a = 0.05 and a = 0.05/6. Here Δ̂ is the point estimate of Table 1, Δ̂*_m the estimate from a half-sample, and Q_a the a-quantile of √(m/n)(Δ̂*_m − Δ̂) with m/n = 1/2. The rescaling assumes that the learned contrast converges at the root-n rate, which fitted networks with early stopping need not satisfy. It also omits the finite-sampling factor: for a sample mean, half-sampling without replacement has conditional variance (1 − m/n)S²/m, so the rescaled spread is half of S²/n even at the root-n rate. These intervals therefore carry no nominal 95 percent or Bonferroni coverage; Table 1 remains the primary descriptive comparison. A learner trained on half of the patients may also target a different contrast. We therefore use subsampling only to check whether cells that the bootstrap separated stay separated. It also separated tabular size and image lesion-skin contrast, which we do not count as robust. As a descriptive frequency, Δ_M0 > 0 > Δ_M2 held in all 300 half-samples for color variegation and size with image features, and in 254 to 292 of 300 for the other four primary cells. Table S23 reports the intervals.
 
 In Table S23, intervals are the descriptive rescaled half-sampling intervals defined above, from 300 half-samples per family.
 
 **TABLE S23. Primary comparisons under half-sampling of patients, descriptive intervals.**
 
-| Features | Concept | Δ_M0, Bonferroni-scaled interval | Δ_M2, Bonferroni-scaled interval | Sign separation of subsampling intervals, 95% / Bonferroni-scaled | Same sign in subsamples |
+| Features | Concept | Δ_M0, rescaled half-sample interval at the Bonferroni quantile level | Δ_M2, rescaled half-sample interval at the Bonferroni quantile level | Sign separation of subsampling intervals, 95% / Bonferroni-scaled | Same sign in subsamples |
 | --- | --- | --- | --- | --- | ---: |
 | tabular | Color variegation | [0.56, 1.93] | [−1.34, −0.50] | yes / yes | 0.03 |
 | tabular | Size | [0.32, 1.43] | [−0.75, −0.21] | yes / yes | 0.10 |
@@ -546,7 +546,7 @@ In Table S24, the audit covers the replicates of Table 1 with 2,000 resamples of
 
 **TABLE S24. Monte Carlo audit of the primary three-seed bootstrap.**
 
-| Features | Concept | Replicates | Bonferroni sign-separated | Label reproduced | Monte Carlo SE of endpoints, Δ_M0 lower / upper, Δ_M2 lower / upper | Resolved at the Monte Carlo resolution |
+| Features | Concept | Replicates | Bonferroni sign-separated | Monte Carlo resamples reproducing the Bonferroni label | Monte Carlo SE of endpoints, Δ_M0 lower / upper, Δ_M2 lower / upper | Resolved at the Monte Carlo resolution |
 | --- | --- | ---: | --- | ---: | --- | --- |
 | tabular | Color variegation | 5,000 | yes | 0.72 | 0.018 / 0.032, 0.016 / 0.014 | no |
 | tabular | Size | 5,000 | no | 1.00 | 0.018 / 0.025, 0.008 / 0.009 | yes |
@@ -559,7 +559,7 @@ In Table S25, the table also gives the distribution of the plug-in tipping floor
 
 **TABLE S25. Monte Carlo error of the one-seed check.**
 
-| Features | Concept | Robust | Label reproduced | Monte Carlo SE of endpoints, Δ_M0 lower / upper, Δ_M2 lower / upper | *s*∗ quantiles 5 / 25 / 50 / 75 / 95 | ψ_L(*s*) > 0 and Δ_M2 < 0 at *s* = 0.5 / 0.7 / 0.9 |
+| Features | Concept | Robust | Monte Carlo resamples reproducing this label | Monte Carlo SE of endpoints, Δ_M0 lower / upper, Δ_M2 lower / upper | Replicate tipping floors *s*_b^⋆, quantiles 5 / 25 / 50 / 75 / 95 | ψ_L(*s*) > 0 and Δ_M2 < 0 at *s* = 0.5 / 0.7 / 0.9 |
 | --- | --- | --- | ---: | --- | --- | --- |
 | tabular | Color variegation | no | 1.00 | 0.032 / 0.059, 0.018 / 0.013 | 0.24 / 0.34 / 0.44 / 0.57 / 0.81 | 0.64 / 0.90 / 0.97 |
 | tabular | Size | no | 1.00 | 0.031 / 0.034, 0.013 / 0.009 | 0.37 / 0.49 / 0.61 / 0.76 / none | 0.27 / 0.68 / 0.89 |
@@ -640,7 +640,7 @@ In Table S29, the replicate-specific validation set is shared across doses, and 
 
 **TABLE S29. Selection dose on training lesions only.**
 
-| Features | Selected concept | Expected recorded negatives | Mean raw Δ at η = −1 / −0.5 / 0 / +0.5 / +1 | Observed slope [range] | Predicted slope | Observed over predicted [95% CI] | τ̂(1, −1) [95% CI] | Mean contrast crosses zero | Replicates changing sign | Calibrated τ̂(1, −1) |
+| Features | Selected concept | Expected recorded negatives | Mean raw Δ at η = −1 / −0.5 / 0 / +0.5 / +1 | Observed slope [range] | Predicted slope | Observed over predicted [95% interval] | τ̂(1, −1) [95% interval] | Mean contrast crosses zero | Replicates changing sign | Calibrated τ̂(1, −1) |
 | --- | --- | ---: | --- | --- | ---: | --- | --- | --- | ---: | ---: |
 | tabular | Color variegation | 320 | +2.79 / +2.12 / +1.19 / +0.03 / −1.32 | −2.06 [−2.39, −1.43] | −2.09 | 0.99 [0.94, 1.04] | −4.10 [−4.35, −3.83] | yes | 20 of 20 | −2.86 |
 | tabular | Color variegation | 1,000 | +2.97 / +2.14 / +1.06 / +0.30 / −0.98 | −1.94 [−2.25, −1.62] | −2.09 | 0.93 [0.89, 0.97] | −3.95 [−4.17, −3.72] | yes | 20 of 20 | −2.50 |
@@ -672,7 +672,7 @@ In Table S31, contrasts are calibrated, there are 20 replicates, and ranges are 
 
 **TABLE S31. Joint training-and-validation dose.**
 
-| Features | Selected concept | Expected recorded negatives | Observed slope [range] | Prediction | Predicted slope [range] | Observed over predicted [95% CI] |
+| Features | Selected concept | Expected recorded negatives | Observed slope [range] | Prediction | Predicted slope [range] | Observed over predicted [95% interval] |
 | --- | --- | ---: | --- | --- | --- | --- |
 | tabular | Color variegation | 320 | −2.58 [−3.37, −2.01] | Bayes-optimal shift, concept in input | −2.09 [−2.09, −2.09] | 1.24 [1.16, 1.32] |
 | tabular | Size | 320 | −1.80 [−2.26, −1.31] | Bayes-optimal shift, concept in input | −1.38 [−1.38, −1.38] | 1.31 [1.21, 1.40] |
@@ -694,7 +694,7 @@ In Table S32, the outcome is the calibrated contrast of the selected concept wit
 
 **TABLE S32. Effect of the joint training-and-validation dose.**
 
-| Features | Concept | Mean Δ at η = −1 / η = 1 | τ̂_joint(1, −1) [95% CI] | Predicted | Observed / predicted | Replicates changing sign |
+| Features | Concept | Mean Δ at η = −1 / η = 1 | τ̂_joint(1, −1) [95% interval] | Predicted | Observed / predicted | Replicates changing sign |
 | --- | --- | --- | --- | ---: | ---: | ---: |
 | tabular | Color variegation | +3.79 / −1.28 | −5.08 [−5.53, −4.64] | −4.17 | 1.22 | 20 of 20 |
 | tabular | Size | +2.90 / −0.63 | −3.53 [−3.89, −3.18] | −2.76 | 1.28 | 20 of 20 |
@@ -779,7 +779,7 @@ In Table S37, inclusion ratios use the Poisson design of the primary dose; the u
 
 **TABLE S38. Observed and predicted learner gap Δ_M0 − Δ_M2, calibrated learners, 200 joint resamples.**
 
-| Features | Concept | Observed gap [95% CI] | Predicted gap [95% CI] | Same sign in resamples |
+| Features | Concept | Observed gap [95% interval] | Predicted gap [95% interval] | Same sign in resamples |
 | --- | --- | --- | --- | ---: |
 | tabular | Color variegation | +1.83 [1.01, 2.53] | +1.43 [0.92, 1.97] | 1.000 |
 | tabular | Size | +0.90 [0.33, 1.46] | +0.73 [0.23, 1.16] | 0.995 |
@@ -800,7 +800,7 @@ In Table S39, the slope is that of the learner gap on log ĝ, with 100 joint rep
 
 **TABLE S39. Split-sample errors-in-variables diagnostic for the lesion-level slope.**
 
-| Features | Least-squares slope on log ĝ_A [95% CI] | Instrumented slope [95% CI] | Reliability of log ĝ [95% CI] |
+| Features | Least-squares slope on log ĝ_A [95% interval] | Instrumented slope [95% interval] | Reliability of log ĝ [95% interval] |
 | --- | --- | --- | --- |
 | tabular | 0.98 [0.72, 1.20] | 1.33 [1.01, 1.69] | 0.74 [0.61, 0.83] |
 | image | 0.98 [0.72, 1.28] | 1.32 [0.92, 1.75] | 0.76 [0.57, 0.85] |
@@ -811,7 +811,7 @@ In Table S40, the gap is calibrated, slopes are shown on the full and supported 
 
 **TABLE S40. Lesion-level slope of the learner gap for two model classes of ĝ.**
 
-| Features | Model for ĝ | Test population | Slope [95% CI] | Median R² | Concepts with sign agreement ≥ 97.5% | Concept calibration slope [95% CI] |
+| Features | Model for ĝ | Test population | Slope [95% interval] | Median R² | Concepts with sign agreement ≥ 97.5% | Concept calibration slope [95% interval] |
 | --- | --- | --- | --- | ---: | ---: | --- |
 | tabular | perceptron | full | 0.87 [0.66, 1.13] | 0.50 | 5 of 5 | 1.43 [0.89, 2.26] |
 | tabular | perceptron | supported, 1st percentile | 0.85 [0.66, 1.12] | 0.46 | 4 of 5 | 1.46 [0.69, 2.68] |
@@ -834,7 +834,7 @@ In Table S40, the gap is calibrated, slopes are shown on the full and supported 
 | Asymmetry | −0.518 (0.073) | −0.699 (0.152) |
 | Border irregularity | −0.329 (0.072) | −0.700 (0.148) |
 
-**Acquisition sites.** Table S42 reports, per acquisition site, the adjusted log odds ratio of verification among recorded negatives between the upper and lower tertiles. It comes from a logistic model with sex, anatomical site and skin tone. It approximates log *B*_V when verification is rare, but it is a logit coefficient and not the crude ratio *B*_V of Table S65. The table covers sites with at least ten biopsied recorded negatives in the two outer tertiles. Site 3 had 15 biopsied recorded negatives, all in the upper tertile, so its contrast is not estimable. Site 7 had 7 biopsied recorded negatives and falls below the threshold. Sites are numbered alphabetically by name in Tables S42 and S44. Values are given to three decimals. Color variegation and lesion-skin contrast give similar values at Sites 4 and 5 because the two measurements are correlated (Spearman 0.65) and not because a value was reused. The fits use different lesions, for example 230 and 221 biopsied recorded negatives at Site 5. Table S43 pools the estimable sites with a DerSimonian-Laird random-effects model (DerSimonian & Laird, 1986). τ² is the DerSimonian-Laird between-site variance. Table S44 retrains M0 and M2, three seeds each, after removing one site's patients from training, validation and test. Both color variegation contrasts kept their signs for every left-out site in both families. Lesion-skin contrast with image features did not: its M0 contrast was −0.08 without Site 2 or Site 6.
+**Acquisition sites.** Table S42 reports, per acquisition site, the adjusted log odds ratio of verification among recorded negatives between the upper and lower tertiles. It comes from a logistic model with sex, anatomical site and skin tone. It is an adjusted log odds ratio. Rare verification makes it close to a log risk ratio conditional on the same covariates, not to the crude log *B*_V of Table S65, because the covariate mix can differ between the tertiles. The table covers sites with at least ten biopsied recorded negatives in the two outer tertiles. Site 3 had 15 biopsied recorded negatives, all in the upper tertile, so its contrast is not estimable. Site 7 had 7 biopsied recorded negatives and falls below the threshold. Sites are numbered alphabetically by name in Tables S42 and S44. Values are given to three decimals. Color variegation and lesion-skin contrast give similar values at Sites 4 and 5 because the two measurements are correlated (Spearman 0.65) and not because a value was reused. The fits use different lesions, for example 230 and 221 biopsied recorded negatives at Site 5. Table S43 pools the estimable sites with a DerSimonian-Laird random-effects model (DerSimonian & Laird, 1986). τ² is the DerSimonian-Laird between-site variance. Table S44 retrains M0 and M2, three seeds each, after removing one site's patients from training, validation and test. Both color variegation contrasts kept their signs for every left-out site in both families. Lesion-skin contrast with image features did not: its M0 contrast was −0.08 without Site 2 or Site 6.
 
 **TABLE S42. Adjusted log odds ratio of verification among recorded negatives by acquisition site, with standard errors.**
 
@@ -850,7 +850,7 @@ In Table S40, the gap is calibrated, slopes are shown on the full and supported 
 
 **TABLE S43. Heterogeneity of the adjusted log odds ratio of verification across acquisition sites.**
 
-| Concept | Estimable sites | Q (df) | I² | Between-site variance τ²_site | Pooled adjusted log OR [95% CI] | Site range |
+| Concept | Estimable sites | Q (df) | I² | Between-site variance τ²_site | Pooled adjusted log OR [95% interval] | Site range |
 | --- | ---: | --- | ---: | ---: | --- | --- |
 | Color variegation | 5 | 15.2 (4) | 0.74 | 0.232 | 1.70 [1.17, 2.23] | [1.21, 3.32] |
 | Size | 5 | 8.8 (4) | 0.55 | 0.076 | 1.30 [0.96, 1.65] | [0.97, 2.46] |
@@ -881,7 +881,7 @@ In Table S45, intervals come from the one-seed joint bootstrap with 5,000 replic
 
 **TABLE S45. Learned contrasts in a verification-propensity-restricted test population, joint intervals.**
 
-| Features | Concept | Threshold percentile | Δ_M0 [95% CI] | Δ_M2 [95% CI] | Robust at 95% |
+| Features | Concept | Threshold percentile | Δ_M0 [95% interval] | Δ_M2 [95% interval] | Robust at 95% |
 | --- | --- | ---: | --- | --- | --- |
 | tabular | Color variegation | 1 | +0.35 [−0.64, 1.07] | −1.04 [−1.48, −0.68] | no |
 | tabular | Color variegation | 5 | −0.05 [−1.13, 0.71] | −1.27 [−1.73, −0.82] | no |
@@ -906,7 +906,7 @@ In Table S46, intervals are patient bootstrap intervals conditional on the fitte
 
 **TABLE S46. Learned contrasts on the full, support-restricted and flagged test populations.**
 
-| Features | Population (share of test) | Concept | Δ_M0 [95% CI] | Δ_M2 [95% CI] | Share of resamples with opposite signs |
+| Features | Population (share of test) | Concept | Δ_M0 [95% interval] | Δ_M2 [95% interval] | Share of resamples with opposite signs |
 | --- | --- | --- | --- | --- | ---: |
 | tabular | all test lesions (100 percent) | Color variegation | +1.02 [0.77, 1.28] | −0.95 [−1.08, −0.83] | 1.000 |
 | tabular | all test lesions (100 percent) | Size | +0.65 [0.47, 0.87] | −0.46 [−0.56, −0.37] | 1.000 |
@@ -931,7 +931,7 @@ In Table S46, intervals are patient bootstrap intervals conditional on the fitte
 
 **TABLE S47. Verification-propensity-restricted analysis under three estimates of σ, test-patient bootstrap conditional on the fitted learners.**
 
-| Features | Estimate of σ | Threshold | Test retained | Changed membership | Color Δ_M0 [95% CI] | Color Δ_M2 [95% CI] | Robust at 95%: color / size / contrast |
+| Features | Estimate of σ | Threshold | Test retained | Changed membership | Color Δ_M0 [95% interval] | Color Δ_M2 [95% interval] | Robust at 95%: color / size / contrast |
 | --- | --- | ---: | ---: | ---: | --- | --- | --- |
 | tabular | gradient boosting, tabular (common) | 1st | 0.68 | 0.00 | +0.35 [0.05, 0.67] | −1.04 [−1.18, −0.91] | yes / yes / no |
 | tabular | gradient boosting, tabular (common) | 5th | 0.36 | 0.00 | −0.05 [−0.41, 0.35] | −1.27 [−1.44, −1.08] | no / yes / no |
@@ -958,7 +958,7 @@ In Table S48, reweighting targets the full-population concept composition within
 
 **TABLE S48. Supported contrasts of color variegation, raw and reweighted.**
 
-| Features | Estimate of σ | Threshold | Share of test | M0: raw / reweighted [95% CI] | M2: raw / reweighted [95% CI] |
+| Features | Estimate of σ | Threshold | Share of test | M0: raw / reweighted [95% interval] | M2: raw / reweighted [95% interval] |
 | --- | --- | ---: | ---: | --- | --- |
 | tabular | full population | none | 1.00 | +1.02 [0.75, 1.27] | −0.95 [−1.07, −0.84] |
 | tabular | perceptron, tabular | 1st | 0.62 | +0.23 / +0.23 [0.04, 0.40] | −1.07 / −1.02 [−1.15, −0.91] |
@@ -987,7 +987,7 @@ In Table S49, original fits are averaged over seeds 0 to 2.
 
 **TABLE S49. Marginal tertile contrasts and a weighting sensitivity analysis toward balance on the other concepts.**
 
-| Features | Concept | Δ_M0: marginal / weighted toward the other concepts [95% CI] | Δ_M2: marginal / weighted toward the other concepts [95% CI] |
+| Features | Concept | Δ_M0: marginal / weighted toward the other concepts [95% interval] | Δ_M2: marginal / weighted toward the other concepts [95% interval] |
 | --- | --- | --- | --- |
 | tabular | Color variegation | +1.02 / +1.09 [0.75, 1.38] | −0.95 / −0.42 [−0.63, −0.19] |
 | tabular | Size | +0.65 / −0.06 [−0.37, 0.21] | −0.46 / −0.07 [−0.33, 0.17] |
@@ -1047,7 +1047,7 @@ In Table S50, differences are in units of the standard deviation of the referenc
 
 **TABLE S51. Learned contrasts on PAD-UFES-20.**
 
-| Feature | Δ_M0 [95% CI] | Δ_M2 [95% CI] | Category by point estimates | Share of resamples with opposite signs |
+| Feature | Δ_M0 [95% interval] | Δ_M2 [95% interval] | Category by point estimates | Share of resamples with opposite signs |
 | --- | --- | --- | --- | ---: |
 | Itch | +1.57 [1.04, 2.35] | +0.91 [0.27, 1.66] | attenuation | 0.00 |
 | Grew | +2.64 [2.07, 3.39] | +2.32 [1.65, 3.28] | attenuation | 0.00 |
@@ -1066,7 +1066,7 @@ In Table S52, images are counted in the two outer strata of each feature, or in 
 
 **TABLE S52. The eleven PAD-UFES-20 features in the plane of Lemma 1.**
 
-| Feature | Images compared | θ = log OR_D [95% CI] | δ = log *B* [95% CI] | Verified-only log OR_{D\|S} [95% CI] | Region of Lemma 1 at the point estimates | Resamples with reversed sign |
+| Feature | Images compared | θ = log OR_D [95% interval] | δ = log *B* [95% interval] | Verified-only log OR_{D\|S} [95% interval] | Region of Lemma 1 at the point estimates | Resamples with reversed sign |
 | --- | ---: | --- | --- | --- | --- | ---: |
 | itch | 2,292 | +0.86 [0.64, 1.07] | +0.117 [−0.142, 0.390] | +0.74 [0.38, 1.07] | attenuation | 0.000 |
 | grew | 1,896 | +1.74 [1.48, 2.01] | +0.175 [−0.180, 0.489] | +1.56 [1.14, 2.00] | attenuation | 0.000 |
@@ -1240,7 +1240,7 @@ In Table S62, values come from whole-cohort counts with patient-cluster bootstra
 
 **TABLE S62. Marginal analysis under three codings of indeterminate histopathology.**
 
-| Concept | Coding | RR [95% CI] | Verified-only log OR [95% CI] | *B*_V | 95% resampling stability threshold |
+| Concept | Coding | RR [95% interval] | Verified-only log OR [95% interval] | *B*_V | 95% resampling stability threshold |
 | --- | --- | --- | --- | ---: | ---: |
 | Color variegation | binary rule of the release | 1.97 [1.48, 2.59] | −0.93 [−1.26, −0.57] | 4.96 | 0.65 |
 | Color variegation | indeterminate as unverified | 1.97 [1.48, 2.59] | −1.12 [−1.50, −0.75] | 6.03 | 0.65 |
@@ -1254,7 +1254,7 @@ In Table S62, values come from whole-cohort counts with patient-cluster bootstra
 
 **Marginal risk ratio and the learner-scale target.** RR_D is a ratio of mean risks between the outer tertiles, whereas ψ contrasts mean logits of *p*(*x̃*) on the test population. For the tabular input, *t* is a function of *x̃*, so E[*p*(*X̃*) | *t*] = P(*D* = 1 | *t*) and the ratio of these means is RR_D on the same population. For image features this needs P(*D* = 1 | *x̃*, *t*) = P(*D* = 1 | *x̃*). If the input carries no information, for example, the ratio of mean *p*(*x̃*) is one while RR_D can be three. The marginal analysis also uses the whole cohort, whereas Table 2 uses the test population.
 
-**Sites and the scale of the benchmark.** Script `vr41_marginal_site.py` repeats the marginal analysis by acquisition site, standardized across sites and with one site left out at a time. The standardized risk ratio is Σ_j *w*_j P(*Y* = 1 | *t* = 1, site *j*) / Σ_j *w*_j P(*Y* = 1 | *t* = 0, site *j*), with one reference distribution *w*_j, the share of outer-tertile lesions in site *j*, used for both tertiles. Suppose the lower-tertile floor π₀¹(*j*) ≥ *s* holds in every site *j*. Then the standardized disease risk ratio is at least *s* times the standardized RR_Y. Each site's upper-tertile disease risk is at least its recorded risk, its lower-tertile disease risk is at most its recorded risk divided by *s*, and the common weights carry both inequalities to the sums. The same one-sided argument applies with site-specific verification. The result describes the observed mixture of sites and does not by itself identify the corresponding result at a new site. The verified-only association is pooled with the Mantel-Haenszel odds ratio, so the two sides use different weights. Table S63 therefore also standardizes the verified-only side with the same weights *w*_j, as a risk ratio among verified lesions. It uses the six sites with verified lesions in both outer tertiles. Site 3 has none in the lower tertile and is excluded from both sides. In a resample where another site loses verified lesions in one tertile, that site is dropped from both sides. Script `vr47_counts_audit.py` computes this version. The threshold in Table S63 is thus for an adaptive procedure whose site set can change between resamples. If a resample that drops a site counts as undetermined, so that the six-site mixture stays fixed, color variegation never reaches 95 percent, and size reaches it at a higher floor (Table S63). Table S64 reports the results for color variegation and size. For color variegation the crude pooled threshold was 0.65; site standardization with Mantel-Haenszel pooling gave 0.62, the common-weight version 0.63 only with resamples that drop sites, and the fixed six-site mixture did not reach the criterion. The association also differed across sites. For color variegation, the two sites with the most malignant lesions would need floors near 0.8 on their own.
+**Sites and the scale of the benchmark.** Script `vr41_marginal_site.py` repeats the marginal analysis by acquisition site, standardized across sites and with one site left out at a time. The standardized risk ratio is Σ_h *w*_h P(*Y* = 1 | *t* = 1, site *h*) / Σ_h *w*_h P(*Y* = 1 | *t* = 0, site *h*), with one reference distribution *w*_h, the share of outer-tertile lesions in site *h*, used for both tertiles. Suppose the lower-tertile floor π₀¹(*h*) ≥ *s* holds in every site *h*. Then the standardized disease risk ratio is at least *s* times the standardized RR_Y. Each site's upper-tertile disease risk is at least its recorded risk, its lower-tertile disease risk is at most its recorded risk divided by *s*, and the common weights carry both inequalities to the sums. The same one-sided argument applies with site-specific verification. The result describes the observed mixture of sites and does not by itself identify the corresponding result at a new site. The verified-only association is pooled with the Mantel-Haenszel odds ratio, so the two sides use different weights. Table S63 therefore also standardizes the verified-only side with the same weights *w*_h, as a risk ratio among verified lesions. It uses the six sites with verified lesions in both outer tertiles. Site 3 has none in the lower tertile and is excluded from both sides. In a resample where another site loses verified lesions in one tertile, that site is dropped from both sides. Script `vr47_counts_audit.py` computes this version. The threshold in Table S63 is thus for an adaptive procedure whose site set can change between resamples. If a resample that drops a site counts as undetermined, so that the six-site mixture stays fixed, color variegation never reaches 95 percent, and size reaches it at a higher floor (Table S63). Table S64 reports the results for color variegation and size. For color variegation the crude pooled threshold was 0.65; site standardization with Mantel-Haenszel pooling gave 0.62, the common-weight version 0.63 only with resamples that drop sites, and the fixed six-site mixture did not reach the criterion. The association also differed across sites. For color variegation, the two sites with the most malignant lesions would need floors near 0.8 on their own.
 
 The script also compares two ways of transporting the appearance dependence of benign verification to malignant verification. On the ratio scale, *A* = *B*_V is impossible once π₀¹ > 1/*B*_V. On the logit scale, a common gradient γ = log *B*_V gives *A*(π₀¹, γ) = expit(logit π₀¹ + γ)/π₀¹, which falls below the largest *A* of Table S65 once π₀¹ exceeds the value marked in Fig. S3. Neither scale is identified, and clinicians may use information that differs between malignant and benign lesions, so both are benchmarks.
 
@@ -1298,7 +1298,7 @@ In Table S65, values come from counts with patient-cluster bootstrap intervals, 
 
 **TABLE S65. Marginal risk ratio of the recorded label between the outer tertiles.**
 
-| Population | Concept | Malignant, lower / upper tertile | RR_Y [95% CI] | Floor 1/RR_Y | Floor 1/(5th percentile of RR_Y) | Verified-only log OR [95% CI] | 95% resampling stability threshold | Largest *A* at 95% | *B*_V [95% CI] |
+| Population | Concept | Malignant, lower / upper tertile | RR_Y [95% interval] | Floor 1/RR_Y | Floor 1/(5th percentile of RR_Y) | Verified-only log OR [95% interval] | 95% resampling stability threshold | Largest *A* at 95% | *B*_V [95% interval] |
 | --- | --- | --- | --- | ---: | ---: | --- | ---: | ---: | --- |
 | whole cohort | Color variegation | 118 / 232 | 1.97 [1.48, 2.59] | 0.51 | 0.64 | −0.93 [−1.26, −0.57] | 0.65 | 1.55 | 4.96 [3.94, 6.25] |
 | whole cohort | Size | 122 / 241 | 1.98 [1.54, 2.59] | 0.51 | 0.62 | −0.60 [−0.92, −0.27] | 0.65 | 1.60 | 3.60 [2.94, 4.45] |

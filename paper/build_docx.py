@@ -77,6 +77,9 @@ def math_segment(s):
     s = s.replace("π_t^d", "π~t~^d^")
     s = re.sub(r"Δ\^Bayes_(\{[^}]*\}|[A-Za-z0-9]+)", lambda x: f"Δ^Bayes^~{sub_text(x.group(1))}~", s)
     s = re.sub(r"Δ\^Bayes(?!\^)", "Δ^Bayes^", s)
+    s = re.sub(r"\*T\*\^⋆_(\{[^}]*\}|[A-Za-z0-9]+)", lambda x: f"*T*^⋆^~{sub_text(x.group(1))}~", s)
+    s = re.sub(r"\*T\*\^⋆(?!\^)", "*T*^⋆^", s)
+    s = s.replace("*s*_b^⋆", "*s*^⋆^~b~")
     s = re.sub(r"(?:\*s\*|(?<![\w*])s)∗", "*s*^\\*^", s)
     for pat, rep in PLAIN:
         s = pat.sub(rep, s)

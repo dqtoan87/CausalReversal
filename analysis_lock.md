@@ -476,3 +476,17 @@ q, σ tại điểm test là đặc tả oracle; luật quần thể cần E đ�
 Dose: size dương ở η = 0,5 (+0,21/+0,03), âm ở η = 1; dấu tại liều khớp B_V chưa quan sát. IV-D đổi tên; S49 "weighted";
 ngưỡng ổn định = order statistic (inverted CDF, không nội suy); S59 giả định điểm trên input test; lệnh S29 đủ 1.000/3.000; ký hiệu φ, Δ̂.
 Trích dẫn v1.14-submission (chưa tạo tag). PDF 26 trang.
+
+## 44. Sửa theo phản biện review_34_3 (2026-11-29)
+
+Không chạy thí nghiệm mới; chỉ đối chiếu kết quả đã lưu. Không đổi số liệu chính. Không làm kiểm tra dự báo 24 phép đo TBP (tùy chọn).
+- Độ bền: size–ảnh tách dấu ở mức Bonferroni trên toàn tập test, validation cố định hoặc lấy lại; color mất tách dấu ở khoảng 95%
+  có refit trên tập hạn chế theo σ̂, nhưng với learner cố định (chỉ lấy lại test) vẫn tách dấu ở 10/18 thiết lập (Bảng S47).
+  Bỏ "common support", dùng "verification-propensity-restricted subsets" / "common restriction".
+- G_k là hàm của luật quan sát trên miền g > 0; luật quần thể cần liên tục tuyệt đối; trên test cố định giá trị g là oracle, IV-C dùng ĝ.
+- S6: hệ số logistic theo site là adjusted log OR, không xấp xỉ log B_V thô. S1: B_V còn là mốc so độ mạnh liều.
+- Thuật ngữ khoảng: "[95% interval]" + quy ước ở S17; "Bonferroni-level quantile interval"; cột tái lập nhãn ghi tên nhãn;
+  "primary descriptive comparison"; "rescaled half-sample interval at the Bonferroni quantile level".
+- Ký hiệu: T^⋆, s_b^⋆, λ_G, chỉ số site h. Thêm Smith & VanderWeele (2019), kiểm tra qua Crossref (Epidemiology 30(4):509–516).
+- Abstract 284 từ, tách cỡ cohort (401,059) khỏi tập test (78,625); bỏ câu phân tích sáu site khỏi Abstract.
+- Hình: 7 hình nhúng đúng tệp và thứ tự trong hai bản Word. Tag v1.14 mở công khai (HTTP 200). Trích dẫn v1.15-submission (chưa tạo tag).
