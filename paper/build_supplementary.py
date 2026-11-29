@@ -802,7 +802,7 @@ def t_mc47():
 def t_site47():
     d = J("vr47_counts_audit.json")["site_common_weights"]
     v54 = J("vr54_scope_checks.json")["site"]
-    out = ["| Concept | Sites used | Excluded | Standardized RR_Y [95% CI, adaptive mixture] | Point floor | Standardized verified-only log RR [95% CI, adaptive mixture] | Threshold, adaptive mixture | Fixed mixture: determined resamples | Fixed mixture: largest joint count among determined / of all 2,000 | Fixed mixture: threshold [share of Monte Carlo resamples reaching 95 percent] | Weights of Sites 1, 2, 4, 5, 6, 7 |",
+    out = ["| Concept | Sites used | Excluded | Standardized RR_Y [95% resampling quantile interval, adaptive mixture] | Point floor | Standardized verified-only log RR [95% resampling quantile interval, adaptive mixture] | Threshold, adaptive mixture | Fixed mixture: determined resamples | Fixed mixture: largest joint count among determined / of all 2,000 | Fixed mixture: threshold [share of Monte Carlo resamples reaching 95 percent] | Weights of Sites 1, 2, 4, 5, 6, 7 |",
            "| --- | ---: | --- | --- | ---: | --- | ---: | ---: | --- | --- | --- |"]
     for c in ("color_variegation", "size"):
         e = d[c]; w = v54[c]

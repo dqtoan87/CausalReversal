@@ -2709,3 +2709,42 @@ def t_main_reversal():
 
 
 TABLE.update({"main_reversal": t_main_reversal})
+
+
+# Interval names state the quantile level and the resampling source; size definitions described by point sign.
+def _swap(t, pairs):
+    for a, b in pairs:
+        assert t.count(a) == 1, (a, t)
+        t = t.replace(a, b)
+    return t
+
+
+_jb_35, _resample_35, _bridge_35, _size_defs_35 = jb_sentence, resample_sentence, bridge_sentence, size_defs_sentence
+
+
+def jb_sentence():
+    return _swap(_jb_35(), [
+        ("the Bonferroni interval of Δ_M0 reached zero", "the Bonferroni-level resampling quantile interval of Δ_M0 reached zero"),
+        ("its 95 percent interval excluded zero", "its 95 percent resampling quantile interval excluded zero")])
+
+
+def resample_sentence():
+    return _swap(_resample_35(), [("one-seed Bonferroni interval of Δ_M0", "one-seed Bonferroni-level quantile interval of Δ_M0")])
+
+
+def bridge_sentence():
+    return _swap(_bridge_35(), [("the 95 percent interval of the gap excluded zero",
+                                 "the 95 percent resampling quantile interval of the gap excluded zero")])
+
+
+def size_defs_sentence():
+    return _swap(_size_defs_35(), [(
+        "For size with image features, the point signs stayed opposite under the quartile, quintile, median and rank-slope "
+        "definitions, but not under the ordinary slope (M2 −0.02) or the within-patient slope (+0.01).",
+        "For size with image features, the point estimates kept opposite signs under the quartile, quintile, median, rank-slope "
+        "and ordinary-slope definitions, although the ordinary-slope M2 estimate was close to zero (+0.78 and −0.02). Under the "
+        "within-patient slope both were positive (+0.66 and +0.01).")])
+
+
+NUM.update({"jb_sentence": jb_sentence, "resample_sentence": resample_sentence, "bridge_sentence": bridge_sentence,
+            "size_defs_sentence": size_defs_sentence})
