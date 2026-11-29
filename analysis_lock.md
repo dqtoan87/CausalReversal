@@ -448,3 +448,17 @@ C_{E,k}, Δ (split thực) và Δ*(V) (thủ tục); Bonferroni "danh nghĩa"; d
 G → G_site, chỉ số site j; S1 điều kiện theo từng mệnh đề, nội suy; S3 lưới có trọng số; S25 cặp OLS/IV cùng mẫu; bảng mới
 S18 (bệnh nhân), S37 (độ mạnh liều), S50 (cân bằng), S52 (PAD); Hình 1 nhãn Histopathology S, Site G_site. Trích dẫn v1.12-submission
 (chưa tạo tag). Không chấp nhận chạy thêm lặp cho color–ảnh khi lấy lại validation: thu hẹp kết luận thay vì chạy.
+
+## 42. Sửa theo phản biện review_32_3 (2026-11-29)
+
+Hậu nghiệm, không đổi số liệu chính. Kiểm tra mới, ngắn (vr54_scope_checks.py):
+- dose: tỉ số trọng số mũ chưa cap trên cùng pool; size 358 (η = 0,5) và 8,4 × 10⁹ (η = 1), cap kéo xuống 5,54 và 334, cap ràng
+  buộc < 0,1% pool. Câu cũ "cap làm tăng tỉ số" sai chiều, đã sửa.
+- proxy: Spearman proxy ảnh với TBP trên ISIC-2024: size −0,003 (loại), bốn proxy còn lại 0,42–0,68; PAD-UFES-20 1/2.298 ảnh lỗi mask.
+- site: sàn nhỏ nhất để cả 1.728 lượt tính được thỏa hai dấu: 0,77.
+Sửa toán: nội suy p_λ = expit((1 − λ)L + λH) (L, H đã ở thang logit); s* ≥ exp(−Δ_q) chỉ khi Δ_q > 0 và nhánh q/s hoạt động
+khắp tertile dưới tại s₀ = exp(−Δ_q); phản ví dụ q₀ = 0,10, σ₀ = 0,99, q₁ = 0,20 cho s* = 0. Luật nguồn P (p, q, σ, g, s) tách
+khỏi luật đánh giá E (a_{E,k}, trung bình tertile). Trên phân phối test thực nghiệm, mỗi ảnh có đầu vào riêng và một tertile nên
+công thức strata là tập sharp cho đích mẫu test; outer set chỉ cho đích quần thể. Lemma 2 viết theo conditional logit + đúng dạng.
+Khác: giả định D tại mốc chụp; luật bootstrap gộp (không phân tầng); 32 oracle / 96 plug-in, |ψ| < 0,008; Discussion thừa nhận
+cận plug-in learner-scale dương ở một số sàn; ký hiệu ξ (seed), N = S(1 − Y), x̃; S49 là phân tích độ nhạy gán trọng số; IV-B đổi tiêu đề.

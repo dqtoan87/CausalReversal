@@ -24,6 +24,8 @@ VR54 — Scope checks on stored inputs and predictions. No learner is retrained 
              tertile test lesions where the second branch q̂ + 1 − σ̂ is active at floors 0.3 to 1.0, for the common σ̂ and the
              input-matched σ̂; point floors with σ̂ raised to q̂, with the input-matched σ̂, and with the q-only bound
              min{q̂/s, 1}; the identity ψ_L = Δ̂_q + log s − R₀(s) on the first branch, with R₀ at the floor.
+(f) proxy    Spearman correlation of the five image concept proxies of vl0_embed.py with the total-body-photography
+             measurements on ISIC-2024, and the number of images without a valid lesion mask (ISIC-2024 and PAD-UFES-20).
 Out -> Result/vr54_scope_checks.json
 """
 from __future__ import annotations
@@ -49,13 +51,18 @@ def part_dose(df, fold):
         col = R.CONCEPTS[c]
         z = ((df[col] - df[col].mean()) / df[col].std()).fillna(0.0).to_numpy()
         T = R.SV.tertile(df, col).fillna(-1).to_numpy()
-        e = {}
+        e, eu, capped = {}, {}, {}
         for eta in (-1.0, -0.5, 0.5, 1.0):
-            p, _ = poisson_probs(np.exp(eta * z[neg]), 320)
+            w = np.exp(eta * z[neg])
+            p, _ = poisson_probs(w, 320)
             e[str(eta)] = float(p[T[neg] == 1].mean() / p[T[neg] == 0].mean())
+            eu[str(eta)] = float(w[T[neg] == 1].mean() / w[T[neg] == 0].mean())   # uncapped exponential weights
+            capped[str(eta)] = float(np.mean(p >= 1.0))
+            assert e[str(eta)] <= eu[str(eta)] + 1e-9 if eta > 0 else e[str(eta)] >= eu[str(eta)] - 1e-9
         bv = lambda m: float(S[m & (T == 1)].mean() / S[m & (T == 0)].mean())
         negm = Y == 0
-        out[c] = {"inclusion_ratio": e, "B_V_train": bv(negm & (fold == "train")), "B_V_cohort": bv(negm)}
+        out[c] = {"inclusion_ratio": e, "uncapped_ratio": eu, "share_capped": capped,
+                  "B_V_train": bv(negm & (fold == "train")), "B_V_cohort": bv(negm)}
         R.log(f"(a) {c}: inclusion ratio {e}; B_V train {out[c]['B_V_train']:.2f}, cohort {out[c]['B_V_cohort']:.2f}")
     return out
 
@@ -244,13 +251,30 @@ def part_branch(df, fold):
     return out
 
 
+def part_proxy(df):
+    from scipy.stats import spearmanr
+    z = np.load(os.path.join(R.EMB, "isic2024.npz")); names = [str(x) for x in z["concept_names"]]; C = z["concepts"]
+    assert [str(i) for i in z["ids"]] == df["isic_id"].astype(str).tolist()
+    m = {"size": "size", "color_var": "color_variegation", "contrast": "lesion_skin_contrast", "asym": "asymmetry",
+         "border": "border_irregularity"}
+    out = {}
+    for k, c in m.items():
+        x = C[:, names.index(k)].astype(float); y = df[R.CONCEPTS[c]].to_numpy(float); ok = np.isfinite(x) & np.isfinite(y)
+        out[k] = {"tbp_concept": c, "spearman": float(spearmanr(x[ok], y[ok]).correlation), "n": int(ok.sum()),
+                  "mask_failures": int((~np.isfinite(x)).sum())}
+    zp = np.load(os.path.join(R.EMB, "padufes.npz"))
+    out["padufes_mask_failures"] = int(np.isnan(zp["concepts"]).any(1).sum()); out["padufes_images"] = int(len(zp["ids"]))
+    R.log(f"(f) {out}")
+    return out
+
+
 def main():
     df, fold = R.load_isic()
     path = os.path.join(R.RES, "vr54_scope_checks.json")
     out = json.load(open(path)) if os.path.exists(path) else {}
-    parts = sys.argv[1:] or ["dose", "patient", "balance", "site", "branch"]
+    parts = sys.argv[1:] or ["dose", "patient", "balance", "site", "branch", "proxy"]
     fn = {"dose": lambda: part_dose(df, fold), "patient": lambda: part_patient(df, fold),
-          "balance": lambda: part_balance(df, fold), "site": lambda: part_site(df), "branch": lambda: part_branch(df, fold)}
+          "balance": lambda: part_balance(df, fold), "site": lambda: part_site(df), "branch": lambda: part_branch(df, fold), "proxy": lambda: part_proxy(df)}
     for p in parts:
         out[p] = fn[p]()
         R.save_json(out, "vr54_scope_checks.json")

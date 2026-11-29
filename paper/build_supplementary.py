@@ -448,7 +448,7 @@ def t_sub36():
 
 def t_dose46():
     d = J("vr46_dose_fixed_val.json")["families"]
-    out = ["| Features | Selected concept | Expected recorded negatives | Mean raw Δ at η = −1 / 0 / +1 | Observed slope [range] | Predicted slope | Observed over predicted [95% CI] | τ̂(1, −1) [95% CI] | Mean contrast crosses zero | Replicates changing sign | Calibrated τ̂(1, −1) |",
+    out = ["| Features | Selected concept | Expected recorded negatives | Mean raw Δ at η = −1 / −0.5 / 0 / +0.5 / +1 | Observed slope [range] | Predicted slope | Observed over predicted [95% CI] | τ̂(1, −1) [95% CI] | Mean contrast crosses zero | Replicates changing sign | Calibrated τ̂(1, −1) |",
            "| --- | --- | ---: | --- | --- | ---: | --- | --- | --- | ---: | ---: |"]
     for f in FAMS2:
         for k in PRIMARY_SUPP:
@@ -457,7 +457,7 @@ def t_dose46():
                 if c is None:
                     continue
                 r, p = c["raw"], c["pred"]
-                mb = r["mean_by_eta"]; mb = [mb[str(e)] if isinstance(mb, dict) else mb[i] for i, e in ((0, -1.0), (2, 0.0), (4, 1.0))]
+                mb = r["mean_by_eta"]; mb = [mb[str(e)] if isinstance(mb, dict) else mb[i] for i, e in ((0, -1.0), (1, -0.5), (2, 0.0), (3, 0.5), (4, 1.0))]
                 out.append(f"| {f} | {CL[k]} | {int(n):,} | " + " / ".join(s(x) for x in mb) + f" | {s(r['obs_slope'])} {ci(r['obs_range95'])} | {s(p['slope'])} | "
                            f"{u(p['ratio_raw'])} {ci(p['ratio_raw_ci95'])} | {s(r['tau_hat'])} {ci(r['tau_ci95'])} | "
                            f"{'yes' if r['crosses_zero'] else 'no'} | {r['n_sign_change']} of {c['n_rep']} | {s(c['cal']['tau_hat'])} |")
@@ -645,7 +645,7 @@ def t_semi34():
         for f in FAMS2:
             rows = d[g][f]["rows"]
             for k, lab in EST30:
-                for sc, sl in (("aligned", "positive target"), ("null", "zero target"), ("reversed", "negative target")):
+                for sc, sl in (("aligned", "positive target"), ("null", "near-zero target"), ("reversed", "negative target")):
                     rr = [r for r in rows if r["scenario"] == sc]; e = [r["est"][k] for r in rr]
                     lower = sum(fin(x["tip"]) and (not fin(r["oracle_tip"]) or x["tip"] < r["oracle_tip"] - 1e-9) for r, x in zip(rr, e))
                     exo = sum(x["excludes_zero"] and not r["oracle_excludes_zero"] for r, x in zip(rr, e))
@@ -954,12 +954,20 @@ def _ord(q):
 
 def t_dose54():
     d = J("vr54_scope_checks.json")["dose"]
-    out = ["| Concept | Inclusion ratio, upper / lower tertile, at η = −1 / −0.5 / 0.5 / 1 | *B*_V, training pool | *B*_V, whole cohort |",
-           "| --- | --- | ---: | ---: |"]
+    sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+    def fmt(x):
+        if x < 100:
+            return f"{x:.2f}"
+        if x < 1e6:
+            return f"{x:,.0f}"
+        m, e = f"{x:.1e}".split("e+")
+        return f"{m} × 10{str(int(e)).translate(sup)}"
+    out = ["| Concept | Inclusion ratio, upper / lower tertile, at η = −1 / −0.5 / 0.5 / 1 | Uncapped ratio at η = 0.5 / 1 | Share of the pool at the cap, η = 1 | *B*_V, training pool | *B*_V, whole cohort |",
+           "| --- | --- | --- | ---: | ---: | ---: |"]
     for c in PRIMARY_SUPP:
-        e = d[c]; r = e["inclusion_ratio"]
-        out.append(f"| {CL[c]} | " + " / ".join(f"{r[k]:.2f}" if r[k] < 100 else f"{r[k]:.0f}" for k in ("-1.0", "-0.5", "0.5", "1.0"))
-                   + f" | {e['B_V_train']:.2f} | {e['B_V_cohort']:.2f} |")
+        e = d[c]; r = e["inclusion_ratio"]; ur = e["uncapped_ratio"]
+        out.append(f"| {CL[c]} | " + " / ".join(fmt(r[k]) for k in ("-1.0", "-0.5", "0.5", "1.0"))
+                   + f" | {fmt(ur['0.5'])} / {fmt(ur['1.0'])} | {100 * e['share_capped']['1.0']:.2f} percent | {e['B_V_train']:.2f} | {e['B_V_cohort']:.2f} |")
     return "\n".join(out)
 
 
@@ -968,19 +976,21 @@ def t_pad6():
     lab = {"itch": "itch", "grew": "grew", "hurt": "hurt", "changed": "changed", "bleed": "bleed", "elevation": "elevation",
            "age_tertile": "age, upper against lower tertile", "img_color_var": "image color variation", "img_contrast": "image lesion-skin contrast",
            "img_asym": "image asymmetry", "img_border": "image border irregularity"}
-    out = ["| Feature | Images | θ = log OR_D [95% CI] | log *B* [95% CI] | δ = log *B* | Verified-only log OR_{D\\|S} [95% CI] | Region of Lemma 1 | Resamples with reversed sign |",
-           "| --- | ---: | --- | --- | ---: | --- | --- | ---: |"]
+    out = ["| Feature | Images compared | θ = log OR_D [95% CI] | δ = log *B* [95% CI] | Verified-only log OR_{D\\|S} [95% CI] | Region of Lemma 1 at the point estimates | Resamples with reversed sign |",
+           "| --- | ---: | --- | --- | --- | --- | ---: |"]
     for k, v in d.items():
         assert abs(v["logA"]) < 1e-12 and abs(v["identity_residual"]) < 1e-9
-        out.append(f"| {lab[k]} | {v['n']:,} | {s(v['logOR_D'])} {ci(v['ci_logOR_D'])} | {s(v['logB'])} {ci(v['ci_logB'])} | {s(v['logB'] - v['logA'])} | "
+        out.append(f"| {lab[k]} | {v['n']:,} | {s(v['logOR_D'])} {ci(v['ci_logOR_D'])} | {s(v['logB'], 3)} {ci(v['ci_logB'], 3)} | "
                    f"{s(v['logOR_DS'])} {ci(v['ci_logOR_DS'])} | {v['category']} | {v['bootstrap_prob_reversal']:.3f} |")
     return "\n".join(out)
+
 
 TABLES = {"patient54": t_patient54, "balance54": t_balance54, "dose54": t_dose54, "pad6": t_pad6, "theory": t_theory, "definitions": t_definitions, "size_matched": t_size_matched, "quant": t_quant,
           "pad": t_pad, "headswap": t_headswap, "repr": t_repr, "dose": t_dose, "bridge": t_bridge,
           "within": t_within, "sites": t_sites, "overlap": t_overlap, "joint": t_joint, "joint19": t_joint19, "psi": t_psi,
           "support19": t_support19, "dose21": t_dose21, "ess21": t_ess21, "arms21": t_arms21, "pointwise22": t_pointwise22,
           "sitehet": t_sitehet, "loso": t_loso, "psisim": t_psisim, "psistress": t_psistress, "full24": t_full24, "full30": t_full30, "qdiag30": t_qdiag30, "marginal35": t_marginal35, "sub36": t_sub36, "dose32": t_dose32, "dose46": t_dose46, "spill46": t_spill46, "spill32": t_spill32, "bridge33": t_bridge33, "semi34": t_semi34, "seed39": t_seed39, "theory42": t_theory42, "sharp42": t_sharp42, "comp40": t_comp40, "partial40": t_partial40, "site41": t_site41, "local34": t_local34, "semibridge34": t_semibridge34, "sigma37": t_sigma37, "tail38": t_tail38, "dose26": t_dose26, "lc26": t_lc26, "gumbel26": t_gumbel26, "eiv27": t_eiv27, "mc29": t_mc29, "mc43": t_mc43, "tau44": t_tau44, "psisens25": t_psisens25, "twofloor25": t_twofloor25, "mc47": t_mc47, "site47": t_site47, "nuis48": t_nuis48, "ind49": t_ind49, "ind49b": t_ind49b, "alt": t_alt, "clip50": t_clip50, "vr51": t_vr51, "vr51p": t_vr51p}
+
 
 
 def n_platt():
@@ -1089,6 +1099,9 @@ def n_semi53():
     sh = max(sm[f"gbm|tabular|{sc}"]["share_p_clipped_max"] for sc in SC)
     dU = [x for g in G for f in FAMS2 for x in sm[f"{g}|{f}|reversed"]["same_side_dU"]]
     n = tot("null", "n_sets")
+    lo = {sc: min(sm[f"{g}|{f}|{sc}"]["psi_unclipped_range"][0] for g in G for f in FAMS2) for sc in SC}
+    hi = {sc: max(sm[f"{g}|{f}|{sc}"]["psi_unclipped_range"][1] for g in G for f in FAMS2) for sc in SC}
+    assert tot("null", "n_oracle") == 32
     assert all(tot(sc, "wrong") == 0 for sc in SC) and tot("null", "oracle_excludes_zero") == tot("reversed", "oracle_excludes_zero") == 0
     assert tot("reversed", "same_side_oracle0") == len(dU) == tot("reversed", "excludes_zero")
     return (f"The true ψ and the oracle set use the unclipped logit of Section III-B, so ψ = Δ_t ℓ + *b*·Δ_t *m*, with Δ_t the "
@@ -1097,13 +1110,16 @@ def n_semi53():
             f"features in the gradient-boosting design, where refitting gradient boosting is not bit-exact. It then recomputed both "
             f"without clipping. Clipping had moved ψ by at most {cp:.4f} and the oracle endpoints by at most {co:.4f}, only in the "
             f"gradient-boosting design with tabular features, where at most {100 * sh:.2f} percent of test lesions had *p* < 10⁻⁷. "
-            f"Each target scenario has {n} plug-in sets: 2 designs, 2 families, 8 settings and 3 estimates of *q*. No set excluded "
-            f"zero on the side opposite to a target with |ψ| > 0.05. With a zero target, {tot('null', 'null_exclusion')} sets excluded "
-            f"zero, {tot('null', 'null_pos')} above it and {tot('null', 'null_neg')} below it, while no oracle set did. With a negative "
-            f"target, {len(dU)} sets excluded zero below it while the oracle set contained zero. Their upper endpoints were "
+            f"Each target scenario has 32 settings, 8 for each of 2 designs and 2 families, with one oracle set per setting "
+            f"shared by the 3 estimates of *q*, so {n} plug-in sets. The unclipped targets lay between {s(lo['aligned'])} and "
+            f"{s(hi['aligned'])}, between {s(lo['null'], 3)} and {s(hi['null'], 3)}, and between {s(lo['reversed'])} and {s(hi['reversed'])}. "
+            f"No set excluded zero on the side opposite to a target with |ψ| > 0.05. With the near-zero target, "
+            f"{tot('null', 'null_exclusion')} plug-in sets excluded zero, {tot('null', 'null_pos')} above it and {tot('null', 'null_neg')} "
+            f"below it, while none of the 32 oracle sets did. With the negative target, {len(dU)} plug-in sets excluded zero below it while "
+            f"every oracle set contained zero. Their upper endpoints were "
             f"{-max(dU):.3f} to {-min(dU):.3f} below the oracle ones. With a positive target, the plug-in tipping floor was below the "
             f"oracle one in {tot('aligned', 'tip_lower')} sets, equal in {tot('aligned', 'tip_equal')} and above in "
-            f"{tot('aligned', 'tip_higher')}. With a zero target, it was below in {tot('null', 'tip_lower')} of {n}. Every plug-in set "
+            f"{tot('aligned', 'tip_higher')}. With the near-zero target, it was below in {tot('null', 'tip_lower')} of {n}. Every plug-in set "
             f"combines *q̂* with σ̂, so these counts do not isolate the estimate of *q*.")
 
 
@@ -1134,7 +1150,18 @@ def n_branch54():
             f"{d['image']['exp_minus_delta_q']:.3f}. These are point-estimate checks; the bootstrap keeps the common σ̂.")
 
 
-NUMS = {"branch54": n_branch54, "clean54": n_clean54, "patient54": n_patient54, "semi53": n_semi53, "dose46_note": n_dose46_note, "half36": n_half36, "embed52": n_embed52, "semi_null": n_semi_null, "B_primary": n_B_primary, "B30s": n_B30s, "semi_bridge": n_semi_bridge, "platt": n_platt, "B19": n_bootstrap_count}
+def n_proxy54():
+    d = J("vr54_scope_checks.json")["proxy"]
+    oth = [d[k]["spearman"] for k in ("color_var", "contrast", "asym", "border")]
+    return (f"On ISIC-2024, the four retained proxies had Spearman correlations of {min(oth):.2f} to {max(oth):.2f} with the "
+            f"total-body-photography measurements, whereas the size proxy had {d['size']['spearman']:+.3f}, so size was excluded. "
+            f"An image without a valid mask gets missing proxies: the Otsu threshold fails, no component remains after opening, or the "
+            f"component has fewer than 30 pixels or more than 98 percent of the image. Such an image drops out of the image features, "
+            f"which happened for {d['padufes_mask_failures']} of "
+            f"{d['padufes_images']:,} PAD-UFES-20 images.").replace("+-", "−").replace("-0.", "−0.")
+
+
+NUMS = {"proxy54": n_proxy54, "branch54": n_branch54, "clean54": n_clean54, "patient54": n_patient54, "semi53": n_semi53, "dose46_note": n_dose46_note, "half36": n_half36, "embed52": n_embed52, "semi_null": n_semi_null, "B_primary": n_B_primary, "B30s": n_B30s, "semi_bridge": n_semi_bridge, "platt": n_platt, "B19": n_bootstrap_count}
 
 
 def main():

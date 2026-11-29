@@ -2405,3 +2405,95 @@ def resample_sentence():
 
 
 NUM.update({"resample_sentence": resample_sentence})
+
+
+# scope of the disease analyses: evaluation law, original fits against replicates, oracle units, site denominators
+
+_psi_primary_32 = psi_primary_sentence
+
+
+def psi_primary_sentence():
+    t = _psi_primary_32()
+    v = _v30()["families"]
+    sup = {f: [v[f]["concepts"]["color_variegation"]["mlp_platt"]["support"][q]["point"] for q in ("0.01", "0.05", "0.1")] for f in FAMS}
+    assert _nn(sup["tabular"][0]) is not None and _nn(sup["tabular"][1]) is None and _nn(sup["tabular"][2]) is None
+    assert all(_nn(x) is not None for x in sup["image"])
+    i = t.index("On the supported subsets of Section IV-D"); j = t.index("(Supplementary Section S6).", i) + len("(Supplementary Section S6).")
+    new = (f"On the supported subsets of Section IV-D, the Platt point floor for the tabular-input target rose to "
+           f"{sup['tabular'][0]:.2f} at the 1st percentile, and no floor up to one gave a positive lower endpoint at the 5th and 10th. "
+           f"For the image-feature target it rose to {sup['image'][0]:.2f}, {sup['image'][1]:.2f} and {sup['image'][2]:.2f} "
+           f"(Supplementary Section S6).")
+    t = t[:i] + new + t[j:]
+    a = "in the same replicate in"
+    assert t.count(a) == 1
+    return t.replace(a, "in the same one-seed replicate, with σ̂ fixed, in")
+
+
+def sharp_sentence():
+    return ("For the image-feature target, the stratum formula is sharp for the test-sample target and an outer set for a "
+            "population target (Section III-E).")
+
+
+_psi_est_32 = psi_est_sentence
+
+
+def psi_est_sentence():
+    t = _psi_est_32()
+    br = _v54()["branch"]
+    mx = max(v[k] for f in FAMS for v in br[f]["second_branch_share_lower"].values() for k in v)
+    for a, b in (("as the identity of Section III-E implies on a grid of step 0.01, so the differences in Δ̂_q explain the differences in the floors.",
+                  f"consistent with the identity of Section III-E: on the original fits the second branch was active for at most "
+                  f"{100 * mx:.2f} percent of lower-tertile lesions at any floor. The differences in Δ̂_q therefore explain the differences in the floors."),
+                 ("With Platt calibration, raising σ̂", "On the original Platt fits, raising σ̂"),
+                 ("The second branch was inactive in the lower tertile at every floor from 0.6 to 1, a range that includes the stability threshold of 0.82.",
+                  "The second branch was inactive in the lower tertile at every floor from 0.6 to 1. The stability threshold of 0.82 keeps the common σ̂, and branch activity was not recounted within replicates.")):
+        assert t.count(a) == 1, a
+        t = t.replace(a, b)
+    return t
+
+
+def psi_sim_sentence():
+    st = J("vr28_psi_stress.json")["summary"]
+    lo = J("vr34_semisynth_local.json")["families"]
+    lc_or = [lo[f]["summary"]["oracle"]["covers"] for f in FAMS]
+    v = _v53(); tot = v["tot"]; sm = v["sm"]
+    G = [(g, f) for g in ("mlp", "gbm") for f in FAMS]
+    rng_ = lambda sc: (min(sm[f"{g}|{f}|{sc}"]["psi_unclipped_range"][0] for g, f in G), max(sm[f"{g}|{f}|{sc}"]["psi_unclipped_range"][1] for g, f in G))
+    z0, z1 = rng_("null"); a0, a1 = rng_("aligned"); r0, r1 = rng_("reversed")
+    tol = max(abs(z0), abs(z1))
+    no = tot("null", "n_oracle")
+    assert no == 32 and tot("null", "oracle_excludes_zero") == 0 and tot("reversed", "oracle_excludes_zero") == 0
+    assert all(tot(sc, "wrong") == 0 for sc in ("aligned", "null", "reversed"))
+    n = v["n"]
+    return (f"In semi-synthetic designs on the ISIC-2024 inputs, point plug-in sets were compared with oracle sets at the true floor, "
+            f"with ψ on the unclipped scale (Supplementary Section S2). Each target scenario has {no} settings, each with one oracle set "
+            f"shared by three estimates of *q*, so {n} plug-in sets. With ψ near zero (|ψ| < {np.ceil(tol * 1000) / 1000:.3f}), "
+            f"{tot('null', 'null_exclusion')} of {n} plug-in sets excluded zero, {tot('null', 'null_pos')} above it and "
+            f"{tot('null', 'null_neg')} below it, and none of the {no} oracle sets did. With ψ between {s(r0)} and {s(r1)}, "
+            f"{tot('reversed', 'same_side_oracle0')} plug-in sets excluded zero below it while all {no} oracle sets contained zero. "
+            f"No plug-in set excluded zero on the side opposite to a target near +0.6 or −0.3. With the positive target, the plug-in "
+            f"tipping floor was above the oracle one in {tot('aligned', 'tip_higher')} of {n} sets and below it in "
+            f"{tot('aligned', 'tip_lower')}; with the near-zero target it was below in {tot('null', 'tip_lower')}. These sets use both "
+            f"*q̂* and σ̂. The simulations evaluate point sets only and do not calibrate the stability threshold or the joint counts of "
+            f"Table 2. With an overstated floor, even the oracle set excluded zero on the wrong side in "
+            f"{pct(st['adversarial|overstated']['oracle_wrong'])} of adversarial synthetic settings, and a floor that failed only where "
+            f"verification is rarest left the oracle set containing the target in {round(100 * min(lc_or))} to {pct(max(lc_or))} of settings.")
+
+
+_marg_32 = marg_paragraph
+
+
+def marg_paragraph():
+    t = _marg_32()
+    c = _v54()["site"]["color_variegation"]
+    full = min((float(k) for k, v in c["counts"].items() if v["joint"] == v["determined"]))
+    a = (f"Every one of the other {c['determined']:,} met both signs at a high enough floor, so the 95 percent rule failed through "
+         f"undetermined resamples, not through a sign.")
+    assert t.count(a) == 1
+    return t.replace(a, f"All {c['determined']:,} computable resamples met both signs from a floor of {full:.2f}. The criterion counts all "
+                        f"{c['B']:,} resamples, so the largest joint frequency was {100 * c['max_joint'] / c['B']:.0f} percent and the rule "
+                        f"was not met. Sparse verified cells in some sites limit this analysis.")
+
+
+NUM.update({"psi_primary_sentence": psi_primary_sentence, "sharp_sentence": sharp_sentence, "psi_est_sentence": psi_est_sentence,
+            "psi_sim_sentence": psi_sim_sentence, "marg_paragraph": marg_paragraph})

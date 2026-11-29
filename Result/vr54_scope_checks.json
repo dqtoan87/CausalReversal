@@ -7,6 +7,18 @@
         "0.5": 3.06656427906626,
         "1.0": 11.556210158029193
       },
+      "uncapped_ratio": {
+        "-1.0": 0.14805382717676285,
+        "-0.5": 0.3721637304327254,
+        "0.5": 3.06656427906626,
+        "1.0": 11.556210158029195
+      },
+      "share_capped": {
+        "-1.0": 0.0,
+        "-0.5": 0.0,
+        "0.5": 0.0,
+        "1.0": 0.0
+      },
       "B_V_train": 4.765659867147764,
       "B_V_cohort": 4.96423693379791
     },
@@ -17,6 +29,18 @@
         "0.5": 5.543867400281485,
         "1.0": 333.6307378927672
       },
+      "uncapped_ratio": {
+        "-1.0": 0.38996732648774884,
+        "-0.5": 0.5920443742309079,
+        "0.5": 357.79148790602164,
+        "1.0": 8378656945.874955
+      },
+      "share_capped": {
+        "-1.0": 0.0,
+        "-0.5": 0.0,
+        "0.5": 0.0001906633010449178,
+        "1.0": 0.0008828539809253802
+      },
       "B_V_train": 3.3653802697982558,
       "B_V_cohort": 3.6040398859584846
     },
@@ -26,6 +50,18 @@
         "-0.5": 0.38232490634310023,
         "0.5": 3.13959325738137,
         "1.0": 14.70622601879988
+      },
+      "uncapped_ratio": {
+        "-1.0": 0.16055080167977043,
+        "-0.5": 0.3823249063431003,
+        "0.5": 3.1395932573813696,
+        "1.0": 14.749539105897705
+      },
+      "share_capped": {
+        "-1.0": 0.0,
+        "-0.5": 0.0,
+        "0.5": 0.0,
+        "1.0": 4.144854370541691e-06
       },
       "B_V_train": 4.639813484698115,
       "B_V_cohort": 4.931624686364828
@@ -1127,5 +1163,39 @@
     "n_contrasts": 20,
     "max_abs_diff_table1": 6.702939945313346e-07,
     "note": "clean copy of the release files; embeddings rebuilt from the ISIC-2024 archive by vl0_embed.py --datasets isic2024; vr50_logit_clip.py refits M0 and M2 with seeds 0 to 2 in both families"
+  },
+  "proxy": {
+    "size": {
+      "tbp_concept": "size",
+      "spearman": -0.0031654816346468333,
+      "n": 401026,
+      "mask_failures": 33
+    },
+    "color_var": {
+      "tbp_concept": "color_variegation",
+      "spearman": 0.4174640896643823,
+      "n": 401026,
+      "mask_failures": 33
+    },
+    "contrast": {
+      "tbp_concept": "lesion_skin_contrast",
+      "spearman": 0.6789088873917682,
+      "n": 401026,
+      "mask_failures": 33
+    },
+    "asym": {
+      "tbp_concept": "asymmetry",
+      "spearman": 0.4842901548606742,
+      "n": 401026,
+      "mask_failures": 33
+    },
+    "border": {
+      "tbp_concept": "border_irregularity",
+      "spearman": 0.506201828230987,
+      "n": 401026,
+      "mask_failures": 33
+    },
+    "padufes_mask_failures": 1,
+    "padufes_images": 2298
   }
 }
