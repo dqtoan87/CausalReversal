@@ -56,6 +56,8 @@ cd Code
 python3 -m pytest -q test_reversal_theory.py
 ```
 
+The reported results were produced with Python 3.13.9, PyTorch 2.10.0 (CUDA 12.8), torchvision 0.25.0, scikit-learn 1.7.2, NumPy 2.3.5 and SciPy 1.18.0 on one NVIDIA A100 GPU. From a clean copy of this repository and the ISIC-2024 archive, `vl0_embed.py --datasets isic2024` followed by `vr50_logit_clip.py` reproduces the point estimates of Table 1 to within 10⁻⁶ (`Result/vr54_scope_checks.json`, key `clean_rebuild_points`).
+
 Each script writes its JSON to `Result/`. The long bootstrap runs are split into ranges that can run in parallel and resume where they stopped; the `run_*.sh` drivers show the ranges used. The primary three-seed bootstrap of Table 1 needs `vr19_primary_bootstrap.py` and `vr39_seed_variance.py` over replicates 0 to 4,999, followed by `vr43_three_seed_primary.py`. A GPU is used for the learners when one is available.
 
 ## License

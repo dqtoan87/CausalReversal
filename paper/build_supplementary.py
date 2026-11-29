@@ -801,13 +801,17 @@ def t_mc47():
 
 def t_site47():
     d = J("vr47_counts_audit.json")["site_common_weights"]
-    out = ["| Concept | Sites used | Excluded | Standardized RR_Y [95% CI] | Point floor | Standardized verified-only log RR [95% CI] | 95% resampling stability threshold | Resamples dropping a site | Threshold with the six-site mixture fixed [largest joint count] | Weights of Sites 1, 2, 4, 5, 6, 7 |",
-           "| --- | ---: | --- | --- | ---: | --- | ---: | ---: | --- | --- |"]
+    v54 = J("vr54_scope_checks.json")["site"]
+    out = ["| Concept | Sites used | Excluded | Standardized RR_Y [95% CI, adaptive mixture] | Point floor | Standardized verified-only log RR [95% CI, adaptive mixture] | Threshold, adaptive mixture | Fixed mixture: determined resamples | Fixed mixture: largest joint count among determined / of all 2,000 | Fixed mixture: threshold [share of Monte Carlo resamples reaching 95 percent] | Weights of Sites 1, 2, 4, 5, 6, 7 |",
+           "| --- | ---: | --- | --- | ---: | --- | ---: | ---: | --- | --- | --- |"]
     for c in ("color_variegation", "size"):
-        e = d[c]
+        e = d[c]; w = v54[c]
+        assert w["max_joint"] == max(e["joint_counts_fixed"].values()) and w["determined"] == 2000 - e["resamples_with_dropped_site"]
+        thr = (f"{u(e['joint_floor_fixed'])} [{w['mc_threshold_reached_share']:.2f}]" if e["joint_floor_fixed"] is not None
+               else f"none [{w['mc_threshold_reached_share']:.2f}]")
         out.append(f"| {CL[c]} | {len(e['supported_sites'])} | Site 3 | {u(e['rr_y_std'])} {ci(e['rr_y_std_ci95'])} | {u(e['point_floor'])} | "
-                   f"{s(e['log_rr_verified_std'])} {ci(e['log_rr_verified_std_ci95'])} | {u(e['joint_floor'])} | {e['resamples_with_dropped_site']:,} of 2,000 | "
-                   + f"{u(e['joint_floor_fixed']) if e['joint_floor_fixed'] is not None else 'none'} [{max(e['joint_counts_fixed'].values()):,} of 2,000] | "
+                   f"{s(e['log_rr_verified_std'])} {ci(e['log_rr_verified_std_ci95'])} | {u(e['joint_floor'])} | {w['determined']:,} of 2,000 | "
+                   f"{w['max_joint']:,} of {w['determined']:,} / {w['max_joint']:,} of 2,000 | {thr} | "
                    + " / ".join(f"{e['weights'][x]:.2f}" for x in e["supported_sites"]) + " |")
     sites = J("vr47_counts_audit.json")["site_common_weights"]["sites"]
     assert all(d[c]["excluded_sites"] == [sites[2]] for c in ("color_variegation", "size"))
@@ -901,7 +905,78 @@ def t_vr51p():
             out.append(f"| {f} | {CL[c]} | " + " | ".join(s(d[f][k][c]["clip"]) for k in ("M0", "M2", "M2x", "M0m", "M2m")) + " |")
     return "\n".join(out)
 
-TABLES = {"theory": t_theory, "definitions": t_definitions, "size_matched": t_size_matched, "quant": t_quant,
+
+def t_patient54():
+    d = J("vr54_scope_checks.json")["patient"]
+    out = ["| Concept | Features | Learner | Lesion-weighted Δ (Table 1) | Patient-weighted Δ | Leave one patient out, range | Patients in lower / upper tertile | Share of the tertile from the ten most-imaged patients, lower / upper |",
+           "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for c in PRIMARY_SUPP:
+        e = d["concepts"][c]
+        for f in FAMS2:
+            for m in ("M0", "M2"):
+                v = e[f"{f}|{m}"]
+                assert abs(v["lesion_weighted"] - v["table1_point"]) < 1e-5
+                out.append(f"| {CL[c]} | {f} | {m} | {s(v['lesion_weighted'])} | {s(v['patient_weighted'])} | {ci(v['leave_one_patient_out'])} | "
+                           f"{e['t0']['patients']} / {e['t1']['patients']} | {100 * e['t0']['share_top10_patients']:.0f} / {100 * e['t1']['share_top10_patients']:.0f} percent |")
+    return "\n".join(out)
+
+
+def n_patient54():
+    d = J("vr54_scope_checks.json")["patient"]; lp = d["lesions_per_patient"]
+    return (f"The {d['n_patients']} test patients contributed a median of {lp['median']:.0f} lesions (interquartile range {lp['q1']:.0f} to "
+            f"{lp['q3']:.0f}, largest {lp['max']:,}). The ten most-imaged patients held {100 * d['share_top10_patients']:.0f} percent of test "
+            f"lesions and the most-imaged tenth {100 * d['share_top10pct_patients']:.0f} percent.")
+
+
+def t_balance54():
+    d = J("vr54_scope_checks.json")["balance"]
+    lab = {"nuisance": "common, gradient boosting on tabular features", "mlp_tab": "perceptron on tabular features", "mlp_img": "perceptron on image features"}
+    out = ["| Concept | Estimate of σ | Threshold | Tertile | Supported / all lesions | Largest standardized difference, unweighted / weighted | Effective sample size |",
+           "| --- | --- | ---: | --- | --- | --- | ---: |"]
+    for c in ("color_variegation", "size"):
+        for nm in ("nuisance", "mlp_tab", "mlp_img"):
+            for q in ("0.01", "0.05", "0.1"):
+                e = d["transport"][f"{c}|{nm}|{q}"]
+                for t_, tl in (("t0", "lower"), ("t1", "upper")):
+                    v = e[t_]
+                    out.append(f"| {CL[c]} | {lab[nm]} | {_ord(q)} percentile | {tl} | {v['n_supported']:,} / {v['n_full']:,} | "
+                               f"{v['max_smd_before']:.2f} / {v['max_smd_after']:.2f} | {v['ess']:,.0f} |")
+    for c in ("color_variegation", "size"):
+        v = d["balanced"][c]
+        out.append(f"| {CL[c]} | balanced on the other four concepts, full population | none | lower / upper | {v['n_t0']:,} / {v['n_t1']:,} | "
+                   f"{v['max_smd_before']:.2f} / {v['max_smd_after']:.2f} | {v['ess_t0']:,.0f} / {v['ess_t1']:,.0f} |")
+    return "\n".join(out)
+
+
+def _ord(q):
+    return {"0.01": "1st", "0.05": "5th", "0.1": "10th"}[q]
+
+
+def t_dose54():
+    d = J("vr54_scope_checks.json")["dose"]
+    out = ["| Concept | Inclusion ratio, upper / lower tertile, at η = −1 / −0.5 / 0.5 / 1 | *B*_V, training pool | *B*_V, whole cohort |",
+           "| --- | --- | ---: | ---: |"]
+    for c in PRIMARY_SUPP:
+        e = d[c]; r = e["inclusion_ratio"]
+        out.append(f"| {CL[c]} | " + " / ".join(f"{r[k]:.2f}" if r[k] < 100 else f"{r[k]:.0f}" for k in ("-1.0", "-0.5", "0.5", "1.0"))
+                   + f" | {e['B_V_train']:.2f} | {e['B_V_cohort']:.2f} |")
+    return "\n".join(out)
+
+
+def t_pad6():
+    d = J("vr6_pad_boundary.json")["features"]
+    lab = {"itch": "itch", "grew": "grew", "hurt": "hurt", "changed": "changed", "bleed": "bleed", "elevation": "elevation",
+           "age_tertile": "age, upper against lower tertile", "img_color_var": "image color variation", "img_contrast": "image lesion-skin contrast",
+           "img_asym": "image asymmetry", "img_border": "image border irregularity"}
+    out = ["| Feature | Images | θ = log OR_D [95% CI] | log *B* [95% CI] | δ = log *B* | Verified-only log OR_{D\\|S} [95% CI] | Region of Lemma 1 | Resamples with reversed sign |",
+           "| --- | ---: | --- | --- | ---: | --- | --- | ---: |"]
+    for k, v in d.items():
+        assert abs(v["logA"]) < 1e-12 and abs(v["identity_residual"]) < 1e-9
+        out.append(f"| {lab[k]} | {v['n']:,} | {s(v['logOR_D'])} {ci(v['ci_logOR_D'])} | {s(v['logB'])} {ci(v['ci_logB'])} | {s(v['logB'] - v['logA'])} | "
+                   f"{s(v['logOR_DS'])} {ci(v['ci_logOR_DS'])} | {v['category']} | {v['bootstrap_prob_reversal']:.3f} |")
+    return "\n".join(out)
+
+TABLES = {"patient54": t_patient54, "balance54": t_balance54, "dose54": t_dose54, "pad6": t_pad6, "theory": t_theory, "definitions": t_definitions, "size_matched": t_size_matched, "quant": t_quant,
           "pad": t_pad, "headswap": t_headswap, "repr": t_repr, "dose": t_dose, "bridge": t_bridge,
           "within": t_within, "sites": t_sites, "overlap": t_overlap, "joint": t_joint, "joint19": t_joint19, "psi": t_psi,
           "support19": t_support19, "dose21": t_dose21, "ess21": t_ess21, "arms21": t_arms21, "pointwise22": t_pointwise22,
@@ -1032,7 +1107,34 @@ def n_semi53():
             f"combines *q̂* with σ̂, so these counts do not isolate the estimate of *q*.")
 
 
-NUMS = {"semi53": n_semi53, "dose46_note": n_dose46_note, "half36": n_half36, "embed52": n_embed52, "semi_null": n_semi_null, "B_primary": n_B_primary, "B30s": n_B30s, "semi_bridge": n_semi_bridge, "platt": n_platt, "B19": n_bootstrap_count}
+def n_clean54():
+    c = J("vr54_scope_checks.json")["clean_rebuild_points"]
+    assert c["n_contrasts"] == 20 and c["max_abs_diff_table1"] < 1e-5
+    e = int(np.floor(np.log10(c["max_abs_diff_table1"])))
+    m = c["max_abs_diff_table1"] / 10 ** e
+    sup = str(e).replace("-", "⁻").translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹"))
+    return (f"In the same copy, `vr50_logit_clip.py` refitted M0 and M2 with seeds 0 to 2 in both families from these rebuilt features "
+            f"and reproduced all {c['n_contrasts']} point estimates of Table 1 to within {m:.0f} × 10{sup}.")
+
+
+def n_branch54():
+    d = J("vr54_scope_checks.json")["branch"]
+    mx = max(v[k] for f in FAMS2 for s_, v in d[f]["second_branch_share_lower"].items() for k in v)
+    zero_from = min(float(s_) for s_ in d["tabular"]["second_branch_share_lower"]
+                    if all(d[f]["second_branch_share_lower"][t_][k] == 0 for f in FAMS2 for t_ in d[f]["second_branch_share_lower"] if float(t_) >= float(s_) for k in ("sigma_common", "sigma_input")))
+    fl = {f: set(d[f]["floors"].values()) for f in FAMS2}
+    assert all(len(v) == 1 for v in fl.values())
+    return (f"Script `vr54_scope_checks.py` extended this check across floors for color variegation with Platt *q̂*. The second branch "
+            f"was active for at most {100 * mx:.2f} percent of lower-tertile test lesions at any floor from 0.3 to 1, and for none from "
+            f"{zero_from:.1f} to 1, under both the common and the input-matched σ̂. Raising σ̂ to *q̂*, using the input-matched σ̂ with or "
+            f"without that rule, or dropping the second branch altogether, which gives the bound min{{*q̂*/*s*, 1}}, left the point floors "
+            f"at {fl['tabular'].pop():.2f} for the tabular-input and {fl['image'].pop():.2f} for the image-feature target. On the exact "
+            f"curve, ψ_L = Δ̂_q + log *s* − *R*₀(*s*) with *R*₀ = {d['tabular']['R0_at_floor']:.3f} and {d['image']['R0_at_floor']:.3f} at "
+            f"these floors, so the floors lie just above exp(−Δ̂_q) = {d['tabular']['exp_minus_delta_q']:.3f} and "
+            f"{d['image']['exp_minus_delta_q']:.3f}. These are point-estimate checks; the bootstrap keeps the common σ̂.")
+
+
+NUMS = {"branch54": n_branch54, "clean54": n_clean54, "patient54": n_patient54, "semi53": n_semi53, "dose46_note": n_dose46_note, "half36": n_half36, "embed52": n_embed52, "semi_null": n_semi_null, "B_primary": n_B_primary, "B30s": n_B30s, "semi_bridge": n_semi_bridge, "platt": n_platt, "B19": n_bootstrap_count}
 
 
 def main():

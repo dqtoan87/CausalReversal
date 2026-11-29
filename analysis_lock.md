@@ -426,3 +426,25 @@ Hậu nghiệm, không đổi giao thức. Hai kiểm tra mới, ngắn:
 - Rút gọn §IV-F (chi tiết hiệu chuẩn → S7) và §IV-G (công thức → S1; site, mã hóa ca bất định, B_V → S7). Abstract 249 từ.
 - S28: định nghĩa "Replicates changing sign" (cặp trong cùng replicate, logit thô); size–image tại η = +1: −0.20 đến −0.02.
 - Trích dẫn đổi sang v1.11-submission (chưa tạo tag). PDF qua soffice: 24 trang.
+
+## 41. Sửa theo phản biện review_31_3 (2026-11-29)
+
+Hậu nghiệm, không đổi giao thức hay số liệu chính. Kiểm tra mới, ngắn, trên dữ liệu và dự đoán sẵn có (vr54_scope_checks.py):
+- dose: tỉ số xác suất chọn tertile trên/dưới của liều 320 tại η = 0,5 / 1: color 3,07 / 11,56; size 5,54 / 334 (cap);
+  LSC 3,14 / 14,7. B_V huấn luyện 4,77 / 3,37 / 4,64 nằm giữa η = 0 và η = 1 cho cả ba concept.
+- patient: test 209 bệnh nhân, trung vị 240 tổn thương (IQR 97–472, tối đa 2.859); 10 bệnh nhân nhiều nhất 23%. Tương phản
+  trọng số theo bệnh nhân và bỏ từng bệnh nhân giữ dấu cả 12 ước lượng điểm chính.
+- balance: trọng số vận chuyển của phân tích overlap cân bằng (SMD ≤ 0,11) ở 6/9 thiết lập của color; 3 thiết lập với σ̂ trên
+  đặc trưng bảng (ngưỡng 5/10) không cân bằng (0,35–0,90; ESS 288–1.625). Tương phản "cân bằng theo bốn concept" mất cân bằng
+  nặng (SMD 0,24 color, 1,45 size; ESS ~230–250) → không diễn giải; bỏ câu "removed the reversal of size".
+- site: hỗn hợp sáu site cố định: color 1.728/2.000 lượt xác định, cả 1.728 đạt hai dấu ở sàn đủ cao → thất bại do 272 lượt
+  không xác định; size 1.900/2.000 tại 0,72, chỉ 52% lượt Monte Carlo đạt ngưỡng.
+- branch: Platt q̂, nhánh thứ hai ≤ 0,02% ở sàn 0,3–0,5, bằng 0 từ 0,6–1; ép σ̂ ≥ q̂, σ̂ khớp đầu vào, hay cận chỉ dùng q đều giữ
+  sàn 0,38 / 0,49. ψ_L = Δ̂_q + log s − R₀(s), R₀ = 0,002 / 0,001; mọi sàn ở Bảng 2 cao hơn exp(−Δ̂_q) 0,003–0,011.
+- Bản sao sạch: vr50_logit_clip.py từ embedding dựng lại tái lập 20 ước lượng điểm của Bảng 1 sai khác ≤ 6,7e−7.
+Sửa bài: S = mô bệnh học liên kết trong đoàn hệ phát hành (K = 1), quy tắc chọn ảnh SLICE-3D (ưu tiên bệnh nhân, cửa sổ 3 tháng);
+C_{E,k}, Δ (split thực) và Δ*(V) (thủ tục); Bonferroni "danh nghĩa"; dose = can thiệp quy tắc đưa âm vào ở cỡ kỳ vọng cố định;
+đối chứng cùng cỡ = 80% M2, không phân rã M0–M2; đẳng thức chính xác s* ≥ exp(−Δ_q); thêm Chang 2022, Chang & Wiens 2024;
+G → G_site, chỉ số site j; S1 điều kiện theo từng mệnh đề, nội suy; S3 lưới có trọng số; S25 cặp OLS/IV cùng mẫu; bảng mới
+S18 (bệnh nhân), S37 (độ mạnh liều), S50 (cân bằng), S52 (PAD); Hình 1 nhãn Histopathology S, Site G_site. Trích dẫn v1.12-submission
+(chưa tạo tag). Không chấp nhận chạy thêm lặp cho color–ảnh khi lấy lại validation: thu hẹp kết luận thay vì chạy.
