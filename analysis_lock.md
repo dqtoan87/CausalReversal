@@ -462,3 +462,17 @@ khỏi luật đánh giá E (a_{E,k}, trung bình tertile). Trên phân phối t
 công thức strata là tập sharp cho đích mẫu test; outer set chỉ cho đích quần thể. Lemma 2 viết theo conditional logit + đúng dạng.
 Khác: giả định D tại mốc chụp; luật bootstrap gộp (không phân tầng); 32 oracle / 96 plug-in, |ψ| < 0,008; Discussion thừa nhận
 cận plug-in learner-scale dương ở một số sàn; ký hiệu ξ (seed), N = S(1 − Y), x̃; S49 là phân tích độ nhạy gán trọng số; IV-B đổi tiêu đề.
+
+## 43. Sửa theo phản biện review_33_3 (2026-11-29)
+
+Hậu nghiệm, không đổi số liệu chính. Kiểm tra mới (vr54 phần replicates, duplicates; dose thêm số tổn thương chạm cap):
+- Trung bình T* (contrast ba seed sau một lần lấy lại) cùng dấu với ước lượng điểm ở cả 6 ô chính, cả M0 và M2, SE Monte Carlo ≤ 0,007.
+  Tỉ lệ lần lặp giữ dấu: size–ảnh 1,000/1,000; color–ảnh 0,9994/1,000; color–bảng 0,9962/1,000.
+- Không có vector đầu vào learner nào lặp lại trên test (cả hai họ), nên tertile là hàm của đầu vào dưới luật test thực nghiệm.
+- Size η = 1: 213/320 âm tính kỳ vọng vào mẫu với xác suất 1 (η = 0,5: 46).
+Sửa: bỏ đích Δ*(V); khoảng Bảng 1 là phân vị lấy lại của T* (nội suy tuyến tính), nhãn sign-separated = độ ổn định dấu khi refit,
+có điều kiện trên split quan sát, không phải CI quần thể. Hai điều kiện riêng cho cận trên test (tertile là hàm đầu vào; giá trị
+q, σ tại điểm test là đặc tả oracle; luật quần thể cần E được phủ bởi P). Chẩn đoán nhánh giới hạn ở color, Platt gốc, sàn 0,3–1.
+Dose: size dương ở η = 0,5 (+0,21/+0,03), âm ở η = 1; dấu tại liều khớp B_V chưa quan sát. IV-D đổi tên; S49 "weighted";
+ngưỡng ổn định = order statistic (inverted CDF, không nội suy); S59 giả định điểm trên input test; lệnh S29 đủ 1.000/3.000; ký hiệu φ, Δ̂.
+Trích dẫn v1.14-submission (chưa tạo tag). PDF 26 trang.

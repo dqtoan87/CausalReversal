@@ -2497,3 +2497,171 @@ def marg_paragraph():
 
 NUM.update({"psi_primary_sentence": psi_primary_sentence, "sharp_sentence": sharp_sentence, "psi_est_sentence": psi_est_sentence,
             "psi_sim_sentence": psi_sim_sentence, "marg_paragraph": marg_paragraph})
+
+
+# Table 1 as resampling quantiles of the refitted contrast T*
+
+_t_main_33 = t_main_reversal
+
+
+def t_main_reversal():
+    t = _t_main_33()
+    a = "| Δ_M0 minus Δ_M2 [95% CI] |"
+    assert t.count(a) == 1
+    return t.replace(a, "| Δ_M0 minus Δ_M2 [95% quantile interval] |")
+
+
+_jb_33 = jb_sentence
+
+
+def jb_sentence():
+    r = J("vr54_scope_checks.json")["replicates"]
+    v = _vp()["families"]
+    cells = [(f, c) for f in FAMS for c in PRIMARY]
+    assert all((r[f"{f}|{c}"]["mean_d0"] > 0) == (v[f]["concepts"][c]["d0_orig"] > 0) and
+               (r[f"{f}|{c}"]["mean_d2"] > 0) == (v[f]["concepts"][c]["d2_orig"] > 0) for f, c in cells)
+    se = max(max(r[f"{f}|{c}"]["mc_se_d0"], r[f"{f}|{c}"]["mc_se_d2"]) for f, c in cells)
+    return _jb_33() + (f" The mean refitted contrast over the replicates had the sign of the point estimate in all six primary cells "
+                       f"for both learners, with Monte Carlo standard errors of at most {se:.3f}.")
+
+
+TABLE.update({"main_reversal": t_main_reversal})
+NUM.update({"jb_sentence": jb_sentence})
+
+
+_psi_est_33 = psi_est_sentence
+
+
+def psi_est_sentence():
+    t = _psi_est_33()
+    i = t.index("Each point floor lies"); j = t.index("The stability threshold of 0.82 keeps the common σ̂, and branch activity was not recounted within replicates.")
+    j += len("The stability threshold of 0.82 keeps the common σ̂, and branch activity was not recounted within replicates.")
+    dq = _dq(); d = _v30()
+    gap = [d["families"][f]["concepts"]["color_variegation"][k]["point"] - np.exp(-dq[f][k]) for f in FAMS for k in EST]
+    br = _v54()["branch"]
+    mx = max(v[k] for f in FAMS for v in br[f]["second_branch_share_lower"].values() for k in v)
+    new = (f"Across the six rows, each point floor lies {min(gap):.3f} to {max(gap):.3f} above exp(−Δ̂_q), a numerical pattern that "
+           f"matches the identity of Section III-E. The branch check behind it covers color variegation with the original Platt fits "
+           f"over floors 0.3 to 1. There the second branch was active for at most {100 * mx:.2f} percent of lower-tertile lesions, and "
+           f"raising σ̂ to *q̂*, using the input-matched σ̂ or dropping the second branch left the point floors at "
+           f"{br['tabular']['floors']['primary']:.2f} and {br['image']['floors']['primary']:.2f}. The check does not cover the other "
+           f"estimators, the isotonic floor of 0.28 or the bootstrap replicates, and the image-feature bounds use the common tabular σ̂.")
+    return t[:i] + new + t[j:]
+
+
+NUM.update({"psi_est_sentence": psi_est_sentence})
+
+
+_dose_33 = dose_sentence
+
+
+def dose_sentence():
+    t = _dose_33()
+    v = _v46()
+    mb = lambda f, k: v[f][f"{k}|320"]["raw"]["mean_by_eta"]
+    sz = {f: mb(f, "size") for f in FAMS}; co = {f: mb(f, "color_variegation") for f in FAMS}; ls = {f: mb(f, "lesion_skin_contrast") for f in FAMS}
+    assert all(sz[f][3] > 0 > sz[f][4] for f in FAMS) and all(ls[f][3] < 0 for f in FAMS)
+    nc = _v54()["dose"]["size"]["share_capped"]["n_1.0"]
+    a = "Whether a contrast crosses zero also depends on its baseline value and on the dose range."
+    assert t.count(a) == 1
+    return t.replace(a, a + (f" The sign changes occur at different doses. At η = 0.5 the mean size contrast was still "
+                             f"{s(sz['tabular'][3])} and {s(sz['image'][3])} in the two families, and it turned negative only at η = 1 "
+                             f"({s(sz['tabular'][4])} and {s(sz['image'][4])}), where {nc} of the 320 expected recorded negatives entered "
+                             f"with probability one. At η = 0.5, color variegation was close to zero ({s(co['tabular'][3])} and "
+                             f"{s(co['image'][3])}), and lesion-skin contrast was already negative ({s(ls['tabular'][3])} and "
+                             f"{s(ls['image'][3])})."))
+
+
+NUM.update({"dose_sentence": dose_sentence})
+
+
+_size_defs_33 = size_defs_sentence
+
+
+def size_defs_sentence():
+    t = _size_defs_33()
+    a = "Size with image features is the strongest result under the nominal adjustment but rests on the tertile definition: with slope definitions its M2 contrast was −0.02 and, within patients, +0.01."
+    assert t.count(a) == 1, t
+    return t.replace(a, "The Bonferroni-level labels apply to the outer-tertile contrast. For size with image features, the point signs stayed "
+                        "opposite under the quartile, quintile, median and rank-slope definitions, but not under the ordinary slope (M2 −0.02) "
+                        "or the within-patient slope (+0.01).")
+
+
+_overlap_33 = overlap_paragraph
+
+
+def overlap_paragraph():
+    t = _overlap_33()
+    a = "Size with image features kept 95 percent intervals on opposite sides of zero at every threshold under every estimate of σ."
+    assert t.count(a) == 1
+    t = t.replace(a, "Size with image features kept 95 percent intervals on opposite sides of zero at every threshold under every estimate "
+                     "of σ: joint intervals under the common σ̂ and test-patient intervals conditional on the fitted learners otherwise.")
+    b = "M2 learns from verified lesions but is evaluated on the whole test population, which could force extrapolation."
+    assert t.count(b) == 1
+    return t.replace(b, b + " A threshold on σ̂ does not ensure that both classes are present, because σ = *q* + (1 − *q*)*g* can be "
+                            "large while *g* is small.")
+
+
+NUM.update({"size_defs_sentence": size_defs_sentence, "overlap_paragraph": overlap_paragraph})
+
+
+_overlap_33b = overlap_paragraph
+
+
+def overlap_paragraph():
+    t = _overlap_33b()
+    a = "the loss of the color learner reversal in better-supported regions thus coincided"
+    assert t.count(a) == 1
+    return t.replace(a, "the loss of the color learner reversal in the restricted populations thus coincided")
+
+
+NUM.update({"overlap_paragraph": overlap_paragraph})
+
+
+_dose_33b = dose_sentence
+
+
+def dose_sentence():
+    return _drop(_dose_33b(), ["Observed raw-logit slopes were"])
+
+
+_overlap_33c = overlap_paragraph
+
+
+def overlap_paragraph():
+    t = _overlap_33c()
+    return _drop(t, ["It ranged from −0.82 to +1.00", "Under the common and input-matched σ̂, the loss"],
+                 [("Standardizing the supported lesions on the five measured concepts did not restore it.",
+                   "Standardizing the supported lesions on the five measured concepts did not restore it (Supplementary Section S6).")])
+
+
+NUM.update({"dose_sentence": dose_sentence, "overlap_paragraph": overlap_paragraph})
+
+
+_overlap_33d = overlap_paragraph
+
+
+def overlap_paragraph():
+    t = _overlap_33d()
+    i = t.index("This is not universal:"); j = t.index("after standardization.", i) + len("after standardization.")
+    s_ = t[i:j]; t = t[:i] + t[j + 1:]
+    a = "Under the common support, the joint interval of M0 reached zero in 15 of 18 combinations."
+    assert t.count(a) == 1
+    return t.replace(a, a + " " + s_)
+
+
+NUM.update({"overlap_paragraph": overlap_paragraph})
+
+
+_overlap_33e = overlap_paragraph
+
+
+def overlap_paragraph():
+    t = _overlap_33e()
+    a = "Standardizing the supported lesions on the five measured concepts did not restore it (Supplementary Section S6)."
+    assert t.count(a) == 1
+    return t.replace(a, "Standardizing the supported lesions on the five measured concepts did not restore the M0 contrast of color "
+                        "variegation (Supplementary Section S6).")
+
+
+NUM.update({"overlap_paragraph": overlap_paragraph})

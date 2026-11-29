@@ -586,7 +586,7 @@ def t_comp40():
 
 def t_partial40():
     d = J("vr40_support_composition.json")
-    out = ["| Features | Concept | Δ_M0: marginal / balanced on other concepts [95% CI] | Δ_M2: marginal / balanced on other concepts [95% CI] |",
+    out = ["| Features | Concept | Δ_M0: marginal / weighted toward the other concepts [95% CI] | Δ_M2: marginal / weighted toward the other concepts [95% CI] |",
            "| --- | --- | --- | --- |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
@@ -626,7 +626,7 @@ def t_theory42():
 def t_sharp42():
     d = J("vr42_sharp_weighted.json")["isic"]
     fl = lambda x: "none" if x is None else u(x)
-    out = ["| Features | Concept | Agreement of estimated weight sign with observed stratum | Stratum formula (outer set): point floor / stability threshold | Estimated-weight approximation: point floor / stability threshold |",
+    out = ["| Features | Concept | Agreement of estimated weight sign with observed stratum | Stratum formula on the test sample: point floor / stability threshold | Weights from 64 principal components, approximating a population law: point floor / stability threshold |",
            "| --- | --- | ---: | --- | --- |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
@@ -943,7 +943,7 @@ def t_balance54():
                                f"{v['max_smd_before']:.2f} / {v['max_smd_after']:.2f} | {v['ess']:,.0f} |")
     for c in ("color_variegation", "size"):
         v = d["balanced"][c]
-        out.append(f"| {CL[c]} | balanced on the other four concepts, full population | none | lower / upper | {v['n_t0']:,} / {v['n_t1']:,} | "
+        out.append(f"| {CL[c]} | weighted toward the other four concepts, full population | none | lower / upper | {v['n_t0']:,} / {v['n_t1']:,} | "
                    f"{v['max_smd_before']:.2f} / {v['max_smd_after']:.2f} | {v['ess_t0']:,.0f} / {v['ess_t1']:,.0f} |")
     return "\n".join(out)
 

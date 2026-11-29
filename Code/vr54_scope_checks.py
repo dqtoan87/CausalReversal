@@ -26,6 +26,9 @@ VR54 — Scope checks on stored inputs and predictions. No learner is retrained 
              min{q̂/s, 1}; the identity ψ_L = Δ̂_q + log s − R₀(s) on the first branch, with R₀ at the floor.
 (f) proxy    Spearman correlation of the five image concept proxies of vl0_embed.py with the total-body-photography
              measurements on ISIC-2024, and the number of images without a valid lesion mask (ISIC-2024 and PAD-UFES-20).
+(g) replicates  For the primary three-seed bootstrap (vr19 and vr39, as vr43): mean of the refitted contrast T* over the 5,000
+             replicates with its Monte Carlo standard error, and the share of replicates with T*_M0 > 0 and with T*_M2 < 0.
+(h) duplicates  Test lesions whose learner-input vector also occurs in another test lesion of a different outer tertile.
 Out -> Result/vr54_scope_checks.json
 """
 from __future__ import annotations
@@ -57,7 +60,7 @@ def part_dose(df, fold):
             p, _ = poisson_probs(w, 320)
             e[str(eta)] = float(p[T[neg] == 1].mean() / p[T[neg] == 0].mean())
             eu[str(eta)] = float(w[T[neg] == 1].mean() / w[T[neg] == 0].mean())   # uncapped exponential weights
-            capped[str(eta)] = float(np.mean(p >= 1.0))
+            capped[str(eta)] = float(np.mean(p >= 1.0)); capped[f"n_{eta}"] = int(np.sum(p >= 1.0))
             assert e[str(eta)] <= eu[str(eta)] + 1e-9 if eta > 0 else e[str(eta)] >= eu[str(eta)] - 1e-9
         bv = lambda m: float(S[m & (T == 1)].mean() / S[m & (T == 0)].mean())
         negm = Y == 0
@@ -268,13 +271,51 @@ def part_proxy(df):
     return out
 
 
+def part_replicates():
+    from vr43_three_seed_primary import load, EXTRA
+    out = {}
+    for fam in ("tabular", "image"):
+        v19, ex, bs = load(fam)
+        for c in R.CONCEPTS:
+            d0 = np.array([np.mean([v19[b][c][0]] + [ex[f"{b}|{o}"][c]["d0"] for o in EXTRA]) for b in bs])
+            d2 = np.array([np.mean([v19[b][c][1]] + [ex[f"{b}|{o}"][c]["d2"] for o in EXTRA]) for b in bs])
+            out[f"{fam}|{c}"] = {"B": int(len(bs)), "mean_d0": float(d0.mean()), "mc_se_d0": float(d0.std(ddof=1) / np.sqrt(len(bs))),
+                                 "mean_d2": float(d2.mean()), "mc_se_d2": float(d2.std(ddof=1) / np.sqrt(len(bs))),
+                                 "share_d0_pos": float(np.mean(d0 > 0)), "share_d2_neg": float(np.mean(d2 < 0))}
+            R.log(f"(g) {fam} {c}: {out[f'{fam}|{c}']}")
+    return out
+
+
+def part_duplicates(df, fold):
+    from vr19_primary_bootstrap import features
+    te = np.flatnonzero(fold == "test")
+    out = {}
+    for fam in ("tabular", "image"):
+        X, _ = features(df, fam)
+        Xt = np.ascontiguousarray(np.asarray(X[te], dtype=np.float32))
+        keys = Xt.view(np.dtype((np.void, Xt.dtype.itemsize * Xt.shape[1]))).ravel()
+        _, inv, cnt = np.unique(keys, return_inverse=True, return_counts=True)
+        e = {"n_test": int(len(te)), "lesions_in_duplicate_groups": int(np.sum(cnt[inv] > 1))}
+        for c in R.CONCEPTS:
+            T = R.SV.tertile(df, R.CONCEPTS[c]).fillna(-1).to_numpy()[te]
+            bad = 0
+            for g in np.flatnonzero(cnt > 1):
+                tt = set(T[inv == g]) & {0, 1}
+                bad += int(len(tt) > 1)
+            e[c] = bad
+        out[fam] = e
+        R.log(f"(h) {fam}: {e}")
+    return out
+
+
 def main():
     df, fold = R.load_isic()
     path = os.path.join(R.RES, "vr54_scope_checks.json")
     out = json.load(open(path)) if os.path.exists(path) else {}
-    parts = sys.argv[1:] or ["dose", "patient", "balance", "site", "branch", "proxy"]
+    parts = sys.argv[1:] or ["dose", "patient", "balance", "site", "branch", "proxy", "replicates", "duplicates"]
     fn = {"dose": lambda: part_dose(df, fold), "patient": lambda: part_patient(df, fold),
-          "balance": lambda: part_balance(df, fold), "site": lambda: part_site(df), "branch": lambda: part_branch(df, fold), "proxy": lambda: part_proxy(df)}
+          "balance": lambda: part_balance(df, fold), "site": lambda: part_site(df), "branch": lambda: part_branch(df, fold), "proxy": lambda: part_proxy(df), "replicates": part_replicates,
+          "duplicates": lambda: part_duplicates(df, fold)}
     for p in parts:
         out[p] = fn[p]()
         R.save_json(out, "vr54_scope_checks.json")
