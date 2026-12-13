@@ -545,3 +545,28 @@ chạy lại → `Result/vr56_stored_checks.json`; mọi trường cũ giữ ngu
 - Đối chứng khớp cỡ: chênh lệch giữa hai nguồn validation dùng giá trị chưa làm tròn (ví dụ 0,7359), nên có thể lệch 0,01
   so với hiệu các số đã làm tròn trong Bảng S28.
 - Code availability trỏ tới release v1.19-submission (cần tạo tag khi commit).
+
+## 48. Sửa theo phản biện review_39_3 (2026-12-13)
+
+Hậu kiểm (post-inspection), khai báo là phân tích hậu nghiệm. Không đổi so sánh chính, khái niệm, họ learner, quy tắc nhãn hay
+ngưỡng của bất kỳ phân tích đã khóa nào.
+- `Code/vr57_g_support.py` (mới, chỉ CPU) → `Result/vr57_g_support.json`. Trên split gốc, seed 0–2, fit lại hai mô hình ĝ
+  (perceptron "erm_verified" với nhãn S trong ca âm ghi nhận; gradient boosting max_depth 4, 400 vòng, lr 0,05) đúng như
+  `vr22_pointwise_bridge.py` / `vr33_bridge_alt.py`; không fit lại M0, M2. Đại lượng vào log ĝ: xác suất thô cắt về
+  [1e-7, 1 − 1e-7] trước logit, Platt trên ca âm ghi nhận của validation (nhãn S), log của xác suất đã hiệu chỉnh (luôn hữu hạn).
+  Kết quả: không xác suất thô nào bằng 0 hay chạm cận trên; cận dưới chạm ở 0,9–5,3% tổn thương test với perceptron ảnh,
+  0,001–0,022% với perceptron tabular, 0 với gradient boosting; theo tertile ngoài (perceptron ảnh) 0,8–8,1%, cao hơn ở tertile
+  có trung bình log ĝ thấp hơn trong 14/15 tổ hợp seed × khái niệm. Đổi ngưỡng cắt sang 1e-9 hoặc 1e-5 (Platt fit lại) không đổi
+  dấu Ĝ_k ở cả 60 tổ hợp; thay đổi lớn nhất 0,012 (1e-9) và 0,22 (1e-5).
+- Không có đầu ra ĝ theo tổn thương cho các lần lặp bootstrap đã lưu; vr57 chỉ mô tả quy tắc plug-in trên split gốc và không
+  chứng minh g > 0 tại các đầu vào test.
+- Floor plug-in: so sánh trực tiếp đường ψ̂_L đã tính với exp(−Δ̂_q) (vr54: −0,0022/−0,0011 tại exp(−Δ̂_q), +0,0054/+0,0185 tại
+  floor); bỏ giá trị R₀ khỏi phần thực nghiệm. Khoảng 0,003–0,011 nay ghép Δ̂_q và floor từ cùng một fit (`vr55_checks.py`, q̂
+  lưu của các fit gốc); với năm hàng, Δ̂_q trùng `vr38_logit_tail.py` và floor trùng `vr30_q_bootstrap.py`. Hàng gradient
+  boosting ảnh của Bảng 2 ghép floor 0,84 (vr30) với Δ̂_q 0,18 (vr38), hai lần chạy; lần chạy vr55 cho 0,16 và 0,86 từ một fit.
+- Mô tả lại (không chạy mới): ridge của dự báo dose ảnh (một ridge mỗi lần lặp, penalty 10, ca âm ghi nhận của bệnh nhân train
+  lấy lại có hoàn lại từ toàn bộ split train trước khi chọn theo η, tối đa 60.000 tổn thương, dùng chung cho năm mức dose; độ dốc
+  dự báo = trung bình 20 lần lặp, là mẫu số của tỷ số và độ dốc đường nét đứt Fig. 3(a)); cột 1/q̂ của Bảng S62 (trung bình theo
+  seed của 1/q̂ với q̂ cắt dưới 1e-7, rồi lấy trung bình ba seed).
+- Bảng S21 bỏ cột phân vị 95 trùng với ngưỡng ổn định (cùng thống kê thứ tự thứ 950; có assert).
+- Code availability trỏ tới release v1.20-submission (cần tạo tag khi commit).

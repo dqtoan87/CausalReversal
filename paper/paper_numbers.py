@@ -3585,3 +3585,107 @@ _split_wrap("disc_overlap", [], regex=[(r"verification-propensity-restricted sub
                                         r"each learner's own input, the fixed-learner M0 contrast was itself negative at two thresholds "
                                         r"\(Section IV-D\)\.",
                                         "verification-propensity-restricted subsets (Section IV-D).")])
+
+
+# ---- quantity entering log ĝ and its clip, same-fit pairing of Δ̂_q and floor, M2-sign wording, Monte Carlo detail (vr57, vr55, vr38)
+def _g57():
+    d = J("vr57_g_support.json")["fits"]
+    fits = [d[f"{f}|{sd}"] for f in FAMS for sd in (0, 1, 2)]
+    assert all(r[L]["zero_share"] == 0 and r[L]["upper_clip_share"] == 0 for r in fits for L in ("mlp", "gbm"))
+    assert all(r["gbm"]["lower_clip_share"] == 0 for r in fits)
+    sh = {f: [d[f"{f}|{sd}"]["mlp"]["lower_clip_share"] for sd in (0, 1, 2)] for f in FAMS}
+    sg = lambda x: 1 if x > 0 else -1
+    assert all(len({sg(c[f"G|{k}"]) for k in ("1e-09", "1e-07", "1e-05")}) == 1
+               for r in fits for L in ("mlp", "gbm") for c in r[L]["concepts"].values())
+    return sh
+
+
+def _g57_sentence():
+    sh = _g57()
+    assert max(sh["image"]) < 0.06 and max(sh["tabular"]) < 0.00025
+    return ("ĝ is a perceptron or gradient-boosting model of *S* among recorded negatives. Its probability is clipped to "
+            "[10⁻⁷, 1 − 10⁻⁷] and Platt-calibrated, so log ĝ is finite at every test input. A finite log ĝ does not show that "
+            "*g* > 0 there, so the counts below are a plug-in diagnostic on the full test population. Clipping at 10⁻⁹ or 10⁻⁵ "
+            "instead left the sign of every Ĝ_k unchanged on the original split (Supplementary Section S6).")
+
+
+def _s42_sentence():
+    a = J("vr33_bridge_alt.json")["families"]
+    sup = {(f, k): a[f][f"{k}|support"]["n_concepts_975"] for f in FAMS for k in ("mlp", "gbm")}
+    assert sup[("tabular", "mlp")] == 4 and all(v == 5 for key, v in sup.items() if key != ("tabular", "mlp"))
+    return ("On the test subset supported by the common σ̂ at its 1st percentile, a different evaluation population, the "
+            "tabular perceptron agreed for 4 of 5 concepts and the other three settings for 5 of 5 (Supplementary Table S42).")
+
+
+def intro_bridge():
+    t = _v56()["bridge"]["total"]
+    assert t["gap_sign_agree"] == t["n"]
+    return ("For trained networks it is a predicted direction of the gap, which we compare within the cohort. As a plug-in "
+            "diagnostic on the full test population, the predicted gap had the observed sign in at least 97.5 percent of joint "
+            "resamples for all ten combinations of family and concept (Section IV-C).")
+
+
+def concl_bridge():
+    t = _v56()["bridge"]["total"]
+    assert t["M2_majority"] == t["n"]
+    return ("As a plug-in diagnostic with ĝ on the full test population, it gave the direction of the learner gap in at least "
+            "97.5 percent of joint resamples for every concept and family. In the 50 replicates per family where we also predicted "
+            "the sign of the M2 contrast, that sign never varied within a cell. These replicates could not test a prediction of a "
+            "change in the M2 sign itself between resamples. The offset is supported here as a diagnostic of the direction of the gap.")
+
+
+NUM.update({"intro_bridge": intro_bridge, "concl_bridge": concl_bridge})
+_split_wrap("bridge_sentence", [
+    ("Here the gap is computed from Platt-calibrated logits on the full test population.",
+     "Here the gap is computed from Platt-calibrated logits on the full test population. {G57}"),
+    ("The M2 sign was the same in all 50 replicates of every cell, so the sign of −Ĝ_k alone matched it in 500 of 500.",
+     "The M2 sign was the same in all 50 replicates of every cell. The sign of −Ĝ_k alone also matched it in 500 of 500 pairs.")],
+    regex=[(r"With gradient boosting it did so in 10 of 10\.", "With gradient boosting it did so in 10 of 10. {S42}")])
+_bridge_r39 = NUM["bridge_sentence"]
+NUM["bridge_sentence"] = lambda: _bridge_r39().replace("{G57}", _g57_sentence()).replace("{S42}", _s42_sentence())
+
+
+def _same_fit_gaps():
+    v = J("vr55_checks.json"); d38 = J("vr38_logit_tail.json")["families"]; v30 = _v30()["families"]
+    gaps = []
+    for f in FAMS:
+        for k in EST:
+            fl = v["table2"][f]["concepts"]["color_variegation"][f"common|{k}"]["point"]
+            dq = v["tail"][f]["color_variegation"][f"{k}|delta_q"]
+            if not (f == "image" and k == "gbm_platt"):   # the rerun reproduced Δ̂_q of the refit and the floor of Table 2
+                assert abs(dq - d38[f][k]["contrast_logit"]) < 1e-4
+                assert _fl(fl) == _fl(v30[f]["concepts"]["color_variegation"][k]["point"])
+            gaps.append(fl - np.exp(-dq))
+    assert min(gaps) > 0
+    return gaps
+
+
+def _gap_text(m):
+    g = _same_fit_gaps()
+    return (f"With Δ̂_q and the floor taken from the same fit, each point floor lies {min(g):.3f} to {max(g):.3f} above "
+            f"exp(−Δ̂_q). This is a numerical pattern of the clipped plug-in curve. It does not apply the identity of Section "
+            f"III-E, which needs *q̂*/*s* active throughout the lower tertile.")
+
+
+_split_wrap("psi_est_sentence", [], regex=[(r"Across the six rows, each point floor lies [\d.]+ to [\d.]+ above exp\(−Δ̂_q\), a "
+                                            r"numerical pattern that matches the identity of Section III-E\.", _gap_text)])
+
+
+def t2_rerun_note():
+    v = J("vr55_checks.json")
+    fl = v["table2"]["image"]["concepts"]["color_variegation"]["common|gbm_platt"]["point"]
+    dq = v["tail"]["image"]["color_variegation"]["gbm_platt|delta_q"]
+    o = _v30()["families"]["image"]["concepts"]["color_variegation"]["gbm_platt"]["point"]
+    _same_fit_gaps()
+    return (f"Δ̂_q comes from a refit of *q̂* with the same seeds. The image-feature gradient-boosting fit is not bit-reproducible, "
+            f"so its row pairs the stored floor, {u(o)}, with Δ̂_q from the refit. A third run gave Δ̂_q = {u(dq)} and a point floor "
+            f"of {u(fl)} from one fit (Supplementary Tables S59 and S62). In the other rows, that run reproduced both Δ̂_q and the floor "
+            f"shown.")
+
+
+NUM.update({"t2_rerun_note": t2_rerun_note})
+_split_wrap("jb_sentence", [
+    ("The other five labels were reproduced in every Monte Carlo resample, and the Monte Carlo standard error of the endpoints "
+     "was at most 0.07.", "The other five labels were reproduced in every Monte Carlo resample (Supplementary Table S24)."),
+    (" The mean refitted contrast over the replicates had the sign of the point estimate in all six primary cells for both "
+     "learners, with Monte Carlo standard errors of at most 0.007.", "")])
