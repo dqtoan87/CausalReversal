@@ -570,3 +570,22 @@ ngưỡng của bất kỳ phân tích đã khóa nào.
   seed của 1/q̂ với q̂ cắt dưới 1e-7, rồi lấy trung bình ba seed).
 - Bảng S21 bỏ cột phân vị 95 trùng với ngưỡng ổn định (cùng thống kê thứ tự thứ 950; có assert).
 - Code availability trỏ tới release v1.20-submission (cần tạo tag khi commit).
+
+## 49. Sửa theo phản biện review_40_3 (2026-12-13)
+
+Không có lần chạy mô hình mới. Không đổi so sánh chính, khái niệm, họ learner, quy tắc nhãn hay ngưỡng của phân tích đã khóa.
+- Bảng 2: mọi cột lấy từ một lần chạy `vr30_q_bootstrap.py` (`Result/vr30_q_bootstrap.json`, `Result/vr30/`). Δ̂_q nay đọc
+  từ đường ψ̂_L lưu theo từng fit gốc (rep −3, −2, −1 = seed 0–2) tại s = 1, nơi p̄ = q̂ vì σ̂ < 1 (σ̂ chung lớn nhất 0,894);
+  trung bình theo seed. Build assert: sai khác so với lần fit lại `vr38_logit_tail.py` < 1e-4 ở cả sáu hàng (lớn nhất 1,9e-5),
+  và sàn tính lại từ cùng đường trùng cột sàn của vr30. Hàng gradient boosting ảnh: Δ̂_q = 0,18123 và sàn 0,84 từ cùng các fit.
+  Mục 48 ghi hàng này "ghép hai lần chạy"; thực ra cả hai số đều có trong lần chạy vr30 — sửa lại ở đây. Khoảng cách sàn −
+  exp(−Δ̂_q) ở sáu hàng: 0,0028; 0,0056; 0,0106; 0,0095; 0,0092; 0,0058 (giá trị đường lưu 4 chữ số, sai số trung bình ≤ 5e-5,
+  không đổi phép làm tròn 0,003–0,011; có assert). Lần chạy `vr55_checks.py`: năm hàng trùng Δ̂_q (< 1e-4) và sàn; hàng
+  gradient boosting ảnh cho 0,1553 và 0,86 (khoảng cách 0,0039, nằm trong khoảng trên).
+- Định nghĩa đảo dấu: dấu khác 0 ngược nhau, Δ_M0·Δ_M2 < 0 và Δ_M2·ψ < 0. Đếm "cùng dấu" của Bảng 1 (vr43, sign(d0) == sign(d2)):
+  build tính lại 100.000 tương phản ba seed từ `Result/vr19/`, `Result/vr39/`; không có giá trị nào bằng 0 (|giá trị| nhỏ nhất
+  1,5e-5), số đếm trùng số có tích > 0 và trùng `vr43_three_seed_primary.json` ở mọi ô (assert). Bảng S33 ghi rõ tiêu chí
+  Δ > 0 tại η = −1 và Δ < 0 tại η = 1 (đúng như `vr44_dose_estimand.py`).
+- Dose: z_k là khái niệm chuẩn hoá đọc từ ảnh phát hành; quy tắc cho P(R = 1 | z_k, x̃, Y = 0) = ρ_η(z_k) nên
+  r₀(x̃) = E[ρ_η(z_k) | x̃, Y = 0] không cần điều kiện trên X. Validation của dose: lấy mẫu theo lớp, dùng chung cho mọi mức dose.
+- Code availability trỏ tới release v1.21-submission (cần tạo tag khi commit).

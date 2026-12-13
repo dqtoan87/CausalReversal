@@ -3689,3 +3689,130 @@ _split_wrap("jb_sentence", [
      "was at most 0.07.", "The other five labels were reproduced in every Monte Carlo resample (Supplementary Table S24)."),
     (" The mean refitted contrast over the replicates had the sign of the point estimate in all six primary cells for both "
      "learners, with Monte Carlo standard errors of at most 0.007.", "")])
+
+
+# ---- Table 2: Δ̂_q read from the same stored fits as the floor (vr30 per-fit curves at s = 1, where p̄ = q̂ since σ̂ < 1)
+def _v30_mean_curves():
+    out = {}
+    for f in FAMS:
+        origs = {}
+        for p in _glob.glob(os.path.join(RES, "vr30", f"{f}_*.json")):
+            with open(p) as fh:
+                for r, v in json.load(fh)["reps"].items():
+                    if int(r) < 0:
+                        origs[r] = v["concepts"]["color_variegation"]
+        assert sorted(origs) == ["-1", "-2", "-3"]
+        out[f] = {k: np.mean([o[f"psiL_{k}"] for o in origs.values()], 0) for k in EST}
+    return out
+
+
+_dq_vr38 = _dq
+
+
+def _dq():
+    grid = _v30()["grid"]; v30 = _v30()["families"]; c = _v30_mean_curves(); d38 = _dq_vr38()
+    assert len(grid) == 100 and grid[-1] == 1.0
+    out = {}
+    for f in FAMS:
+        out[f] = {}
+        for k in EST:
+            cv = c[f][k]
+            pos = [s for s, x in zip(grid, cv) if x > 0]
+            assert _fl(pos[0] if pos else None) == _fl(v30[f]["concepts"]["color_variegation"][k]["point"])
+            assert abs(cv[-1] - d38[f][k]) < 1e-4            # independent refit (vr38) of the mean logit of q̂
+            out[f][k] = float(cv[-1])
+    return out
+
+
+def _same_fit_gaps():
+    v30 = _v30()["families"]; dq = _dq()
+    gaps = [v30[f]["concepts"]["color_variegation"][k]["point"] - np.exp(-dq[f][k]) for f in FAMS for k in EST]
+    # curve values are stored to four decimals, so a seed mean is off by at most 5e-5; the rounded range must not move
+    assert all(f"{x - 5e-5:.3f}" == f"{x + 5e-5:.3f}" for x in (min(gaps), max(gaps)))
+    assert min(gaps) > 0
+    return gaps
+
+
+def _rerun55():
+    v = J("vr55_checks.json"); v30 = _v30()["families"]; dq = _dq(); rows = {}
+    for f in FAMS:
+        for k in EST:
+            fl = v["table2"][f]["concepts"]["color_variegation"][f"common|{k}"]["point"]
+            d = v["tail"][f]["color_variegation"][f"{k}|delta_q"]
+            rows[(f, k)] = (fl, d, abs(d - dq[f][k]), _fl(fl) == _fl(v30[f]["concepts"]["color_variegation"][k]["point"]))
+    other = [r for key, r in rows.items() if key != ("image", "gbm_platt")]
+    assert all(r[3] and r[2] < 1e-4 for r in other)
+    fl, d, diff, same = rows[("image", "gbm_platt")]
+    assert not same and diff > 0.01
+    return fl, d, fl - np.exp(-d)
+
+
+def _gap_text(m):
+    g = _same_fit_gaps()
+    return (f"In each row of Table 2, the point floor lies {min(g):.3f} to {max(g):.3f} above exp(−Δ̂_q), with both taken from the "
+            f"same fits. This is a numerical pattern of the clipped plug-in curve. It does not apply the identity of Section "
+            f"III-E, which needs *q̂*/*s* active throughout the lower tertile.")
+
+
+_split_wrap("psi_est_sentence", [], regex=[(r"With Δ̂_q and the floor taken from the same fit, each point floor lies [\d.]+ to "
+                                            r"[\d.]+ above exp\(−Δ̂_q\)\. This is a numerical pattern of the clipped plug-in curve\. "
+                                            r"It does not apply the identity of Section III-E, which needs \*q̂\*/\*s\* active "
+                                            r"throughout the lower tertile\.", _gap_text)])
+
+
+def t2_rerun_note():
+    fl, d, gap = _rerun55()
+    lo, hi = min(_same_fit_gaps()), max(_same_fit_gaps())
+    assert lo < gap < hi
+    return (f"A refit with the same code and seeds reproduced Δ̂_q within 10⁻⁴ and the point floor in five rows (Supplementary "
+            f"Tables S59 and S62). The image-feature gradient-boosting fit is not bit-reproducible, and for that row the refit gave Δ̂_q = {u(d)} and a "
+            f"point floor of {u(fl)}, which lies {gap:.3f} above exp(−Δ̂_q).")
+
+
+NUM.update({"t2_rerun_note": t2_rerun_note})
+
+
+# ---- reversal as opposite nonzero signs; the same-sign count of Table 1 has no zero contrast to classify (vr19, vr39, vr43)
+def _same_sign_check():
+    s43 = J("vr43_three_seed_primary.json"); extra = (100_000, 200_000); n_min = np.inf
+    for fam in FAMS:
+        v19, ex = {}, {}
+        for p in _glob.glob(os.path.join(RES, "vr19", f"{fam}_*.json")):
+            with open(p) as fh:
+                for r, v in json.load(fh)["reps"].items():
+                    if int(r) >= 0:
+                        v19[int(r)] = {c: (x["d0"], x["d2"]) for c, x in v["concepts"].items()}
+        for p in _glob.glob(os.path.join(RES, "vr39", f"{fam}_*.json")):
+            with open(p) as fh:
+                ex.update(json.load(fh)["reps"])
+        bs = sorted(b for b in v19 if all(f"{b}|{o}" in ex for o in extra))
+        assert len(bs) == s43["B"][fam] == 5000
+        for c, e in s43["families"][fam]["concepts"].items():
+            d0 = np.array([np.mean([v19[b][c][0]] + [ex[f"{b}|{o}"][c]["d0"] for o in extra]) for b in bs])
+            d2 = np.array([np.mean([v19[b][c][1]] + [ex[f"{b}|{o}"][c]["d2"] for o in extra]) for b in bs])
+            n_min = min(n_min, np.abs(d0).min(), np.abs(d2).min())
+            assert int(np.sum(d0 * d2 > 0)) == int(np.sum(np.sign(d0) == np.sign(d2))) == e["n_same_sign"]
+    assert n_min > 0
+    return "No resampled contrast was exactly zero, so a same-sign resample has Δ_M0·Δ_M2 > 0."
+
+
+_same_sign_check()
+
+
+# ---- the oracle-set width is fixed by the observed-data law, the evaluation law and the floor (P2-03 wording)
+_split_wrap("tail_sentence", [
+    ("This limit is distinct from the width of the oracle set, which the floor fixes and more data do not shrink.",
+     "This limit is distinct from the width of the oracle set. For a given observed-data law, evaluation law and verification "
+     "floor, that width does not shrink with more data alone.")])
+
+
+# ---- shorter Section IV-A: Monte Carlo and patient-weight detail kept in Supplementary Section S6 (P2-06)
+_split_wrap("jb_sentence", [
+    ("Its lower 0.42 percent endpoint of Δ_M0 was +0.01, so the two intervals were sign-separated in the full set of replicates. "
+     "Yet this label was reproduced in only 72 percent of Monte Carlo resamples, and we report it as unresolved. The other five "
+     "labels were reproduced in every Monte Carlo resample (Supplementary Table S24).",
+     "Its lower endpoint of Δ_M0 was +0.01, but this label was reproduced in only 72 percent of Monte Carlo resamples, so we "
+     "report it as unresolved (Supplementary Table S24).")])
+_split_wrap("patient_sentence", [
+    ("Test patients contributed a median of 240 lesions (interquartile range 97 to 472), and the ten most-imaged patients 23 "
+     "percent of test lesions. Weighting patients equally,", "Weighting patients equally,")])

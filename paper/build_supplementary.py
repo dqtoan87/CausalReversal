@@ -725,7 +725,7 @@ def t_eiv27():
 
 def t_tau44():
     d = J("vr44_dose_estimand.json")["families"]
-    out = ["| Features | Concept | Mean Δ at η = −1 / η = 1 | τ̂_joint(1, −1) [95% interval] | Predicted | Observed / predicted | Replicates changing sign |",
+    out = ["| Features | Concept | Mean Δ at η = −1 / η = 1 | τ̂_joint(1, −1) [95% interval] | Predicted | Observed / predicted | Replicates with Δ > 0 at η = −1 and Δ < 0 at η = 1 |",
            "| --- | --- | --- | --- | ---: | ---: | ---: |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
