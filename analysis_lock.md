@@ -511,3 +511,23 @@ kết quả `Result/vr55_checks.json`, từng lần lặp trong `Result/vr55/`).
   đúng ở 482/500 cặp (39–50/50 mỗi ô; yếu nhất size–tabular). Lần lặp 38–49 họ tabular chạy thêm một tiến trình song song
   rồi gộp theo chỉ số lần lặp (kết quả mỗi lần lặp chỉ phụ thuộc chỉ số).
 - Ký hiệu: sàn trung bình tầng π₀¹ ≥ s_T (khác sàn điểm s_min của Mệnh đề 2).
+
+## 46. Sửa theo phản biện review_37_3 (2026-12-13)
+
+Mọi phân tích dưới đây là hậu kiểm (post-inspection), chỉ đọc đầu ra đã lưu, không huấn luyện lại: `Code/vr56_stored_checks.py`
+→ `Result/vr56_stored_checks.json`. Không đổi sáu so sánh chính, định nghĩa khái niệm, họ learner hay quy tắc nhãn.
+- Dự báo dấu M2 cùng lần lặp (50 lần lặp/họ của vr55): dấu M2 không đổi trong cả 50 lần lặp ở mọi ô, nên quy tắc dấu của −Ĝ_k
+  khớp 500/500; quy tắc giữ dấu M0 khớp 111/500; quy tắc offset Δ̂_M0 − Ĝ_k khớp 482/500. Trong 389 cặp M0/M2 trái dấu, offset
+  đúng 371; trong 111 cặp còn lại đúng 111. Cả 18 lần trượt là đảo dấu mà dự báo không vượt 0 (|dự báo| ≤ 0,28; 11 lần ở
+  size–tabular). Kết luận: chỉ hướng của gap được hỗ trợ; độ lớn không cải thiện dự báo dấu M2. Bỏ tỷ lệ 96% khỏi Contributions và
+  Conclusion.
+- Bảng 2, ba biến thể σ̂ trong 3 fit gốc mỗi họ và 272 lần lặp ảnh: dấu ψ̂_L tại s = 0,8 và sự kiện đồng thời với Δ̂_M2 < 0 trùng
+  nhau ở mọi tổ hợp; mọi đường cong lưu trữ đơn điệu tăng. Đường cong chênh tối đa 0,28 nhưng chỉ ở sàn < 0,2; từ 0,2 trở lên
+  chênh ≤ 0,004. Sửa câu cũ "chênh tới 0,28 ở sàn cao" (sai vị trí) thành "ở sàn dưới 0,2".
+- Đối chứng khớp cỡ dùng chung validation: hai nguồn validation dùng chung lần rút train, âm tính train của từng nhánh, ác tính
+  validation và seed trong mỗi lần lặp (đã kiểm mã `run_matched`), nên chênh lệch giữa hai nguồn là ghép cặp. Hiệu ứng nguồn âm tính
+  train nhỏ hơn về độ lớn khi validation âm tính là sinh thiết: color/size tabular 0,74 [0,59; 0,89] / 0,60 [0,47; 0,74];
+  ảnh 0,16 [0,08; 0,25] / 0,28 [0,17; 0,39] (bootstrap 20 lần lặp). Ký hiệu τ_pool(v) theo nguồn validation v.
+- Chẩn đoán đuôi: trung bình 1/q̂ (Platt, bảng) 88.645 ở tertile dưới và 38.078 ở tertile trên (đã có trong vr55, nay báo ở Bảng
+  S62); không quy thành sai số chuẩn.
+- Code availability trỏ tới release v1.18-submission (cần tạo tag khi commit).

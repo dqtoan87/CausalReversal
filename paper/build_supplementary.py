@@ -395,6 +395,8 @@ def _f(x):
 def t_full30():
     d = J("vr30_q_bootstrap.json"); d19 = J("vr19_primary_bootstrap.json")
     rb = lambda e: "0.42 percent" if e["robust_bonf"] else ("95 percent only" if e["robust_95"] else "no")
+    mc = J("vr47_counts_audit.json")["allsplits_mc"]
+    rb3 = lambda e, f, c: rb(e) + (" (unresolved)" if mc[f][c]["reproduced"] < 0.95 else "")
     out = ["| Features | Concept | Signs separated, one seed per replicate: train and test / all three splits | Estimate of *q* | *s*∗: point, 95th percentile | Stability threshold, all three splits resampled | Within support, point *s*∗ at the 1st / 5th / 10th percentile | Joint count at *s* = 0.7 / 0.8 / 0.9 |",
            "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for f in FAMS2:
@@ -402,7 +404,7 @@ def t_full30():
             e = d["families"][f]["concepts"][c]; e19 = d19["families"][f]["concepts"][c]
             for k, lab in EST30:
                 v = e[k]
-                out.append(f"| {f} | {CL[c]} | {rb(e19)} / {rb(e)} | {lab} | {_f(v['point'])}, {_f(v['q95'])} | {_f(v['lcb_floor'])} | "
+                out.append(f"| {f} | {CL[c]} | {rb(e19)} / {rb3(e, f, c)} | {lab} | {_f(v['point'])}, {_f(v['q95'])} | {_f(v['lcb_floor'])} | "
                            + " / ".join(_f(v["support"][q]["point"]) for q in ("0.01", "0.05", "0.1")) + " | "
                            + " / ".join(str(v["joint_counts"][s_]) for s_ in ("0.7", "0.8", "0.9")) + f" of {d['B'][f]} |")
     return "\n".join(out)
@@ -626,7 +628,7 @@ def t_theory42():
 def t_sharp42():
     d = J("vr42_sharp_weighted.json")["isic"]
     fl = lambda x: "none" if x is None else u(x)
-    out = ["| Features | Concept | Agreement of estimated weight sign with observed stratum | Stratum formula on the test sample: point floor / stability threshold, test patients resampled | Weights from 64 principal components, approximating a population law: point floor / stability threshold, test patients resampled |",
+    out = ["| Features | Concept | Agreement of estimated weight sign with observed stratum | Stratum formula on the test sample: point floor / stability threshold, test patients resampled | Diagnostic with PCA-based proxy weights: point floor / stability threshold, test patients resampled |",
            "| --- | --- | ---: | --- | --- |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
@@ -999,7 +1001,7 @@ EST3_LAB = {"mlp_platt": "perceptron, Platt", "mlp_iso": "perceptron, isotonic",
 
 def t_matched55():
     m = _v55()["matched"]
-    out = ["| Features | Concept | Validation negatives | Training negatives random / manually tagged / biopsied: mean (positive replicates) | Paired effect, biopsied − random [95% bootstrap interval of the mean] | Replicates with a sign change |",
+    out = ["| Features | Concept | Validation negatives | Training negatives random / manually tagged / biopsied: mean (positive replicates) | Paired effect, biopsied − random [95% bootstrap interval of the mean] | Replicates with positive random-arm and negative biopsied-arm contrasts |",
            "| --- | --- | --- | --- | --- | ---: |"]
     for f in FAMS2:
         for c in CL:
@@ -1027,8 +1029,8 @@ def t_light55():
 
 def t_tail55():
     T = _v55()["tail"]
-    out = ["| Features | Estimate of *q* | Tertile | Share with *q̂* < 5 × 10⁻⁴ | Expected events there / in the tertile | Observed events in the tertile | Its part of the mean logit *q̂* / mean logit *q̂* | Δ̂_q (part from *q̂* < 5 × 10⁻⁴) |",
-           "| --- | --- | --- | ---: | --- | ---: | --- | --- |"]
+    out = ["| Features | Estimate of *q* | Tertile | Share with *q̂* < 5 × 10⁻⁴ | Expected events there / in the tertile | Observed events in the tertile | Its part of the mean logit *q̂* / mean logit *q̂* | Δ̂_q (part from *q̂* < 5 × 10⁻⁴) | Mean 1/*q̂* in the tertile |",
+           "| --- | --- | --- | ---: | --- | ---: | --- | --- | ---: |"]
     for f in FAMS2:
         e = T[f]["color_variegation"]
         for k in EST3:
@@ -1036,7 +1038,7 @@ def t_tail55():
                 v = e[f"{k}|{t_}"]
                 dq = f"{u(e[f'{k}|delta_q'])} ({s(e[f'{k}|delta_q_tail'])})" if t_ == "t0" else ""
                 out.append(f"| {f} | {EST3_LAB[k]} | {tl} | {100 * v['share_below_5e-4']:.1f} percent | {v['expected_tail']:.1f} / {v['expected']:.1f} | "
-                           f"{v['observed']} | {u(v['tail_contribution'])} / {u(v['mean_logit'])} | {dq} |")
+                           f"{v['observed']} | {u(v['tail_contribution'])} / {u(v['mean_logit'])} | {dq} | {v['mean_inv_q']:,.0f} |")
     return "\n".join(out)
 
 
@@ -1067,8 +1069,7 @@ def n_t2check55():
             f"{t2['image']['B']:,} bootstrap replicates of Table 2, with the same seeds. Every replicate kept the common σ̂ and added σ̂ from a "
             f"perceptron on the learner's own input, raised to *q̂* where it was smaller, and the bound without the second branch. "
             f"Across the original fits and replicates, the tipping floor was the same under the three versions in all "
-            f"{ag['cases']:,} combinations of fit, primary concept and estimator of *q*, although the curves differed by up to "
-            f"{ag['max_abs_curve_input_common']:.2f} at high floors. The perceptron rows reproduced the curves of "
+            f"{ag['cases']:,} combinations of fit, primary concept and estimator of *q*. {_sigma56()} The perceptron rows reproduced the curves of "
             f"Table 2 exactly. The gradient-boosting fit on image features did not: its curves differed by up to "
             f"{g['max_abs_curve']:.2f} and its floor in {g['tip_mismatch']} of {g['pairs']} combinations. Both runs used "
             f"the same code and seeds, so this fit is not bit-reproducible on our hardware. Table 2 reports the run of `vr30_q_bootstrap.py`, and "
@@ -1082,19 +1083,78 @@ def n_bridge55():
 
 
 def t_bridge55():
-    b = _v55()["bridge"]
-    out = ["| Features | Concept | Replicates | Calibrated M0 contrast | Calibrated M2 contrast | Predicted M2 contrast, Δ̂_M0 − Ĝ_k | Sign of M2 matched | Calibrated M0 and M2 of opposite sign |",
-           "| --- | --- | ---: | --- | --- | --- | ---: | ---: |"]
+    b = _v55()["bridge"]; b6 = J("vr56_stored_checks.json")["bridge"]
+    out = ["| Features | Concept | Calibrated M0 contrast | Calibrated M2 contrast | Predicted M2 contrast, Δ̂_M0 − Ĝ_k | M2 sign matched: by Δ̂_M0 − Ĝ_k / by −Ĝ_k / by Δ̂_M0 | M0 and M2 of opposite sign: replicates / found by Δ̂_M0 − Ĝ_k |",
+           "| --- | --- | --- | --- | --- | --- | --- |"]
     for f in FAMS2:
         if f not in b:
             continue
         for c in CL:
-            e = b[f]["concepts"][c]
-            assert e["reversal_correct"] == e["M2_sign_correct"]
+            e = b[f]["concepts"][c]; e6 = b6[f]["concepts"][c]
+            assert e["reversal_correct"] == e["M2_sign_correct"] == e6["offset_rule"] and e["obs_reversals"] == e6["opposite"]
             q = lambda a: f"{s(a[0])} {ci(a[1:])}"
-            out.append(f"| {f} | {CL[c]} | {b[f]['B']} | {q(e['obs_M0_cal'])} | {q(e['obs_M2_cal'])} | {q(e['pred_M2_cal'])} | "
-                       f"{e['M2_sign_correct']} | {e['obs_reversals']} |")
+            out.append(f"| {f} | {CL[c]} | {q(e['obs_M0_cal'])} | {q(e['obs_M2_cal'])} | {q(e['pred_M2_cal'])} | "
+                       f"{e6['offset_rule']} / {e6['minus_G_rule']} / {e6['M0_sign_rule']} | {e6['opposite']} / {e6['offset_rule_opposite']} |")
     return "\n".join(out)
+
+
+def _sigma56():
+    t2 = J("vr56_stored_checks.json")["table2"]
+    for f in t2:
+        assert t2[f]["nonmonotone_curves"] == 0
+        for e in t2[f]["by_estimator"].values():
+            assert e["tip_same"] == e["pos08_same"] == e["joint08_same"] == e["cases"]
+    mx = max(max(e["max_abs_diff"].values()) for f in t2 for e in t2[f]["by_estimator"].values())
+    hi = max(t2[f]["max_abs_diff_from_0.2"] for f in t2)
+    import math
+    return (f"Every stored curve increases with the floor, so the sign of ψ̂_L at each grid floor, and the joint event with "
+            f"Δ̂_M2 < 0 at 0.8, were also the same in every combination. The curves differed by up to {mx:.2f} at floors below 0.2, "
+            f"where the second branch binds more often, and by at most {math.ceil(hi * 1000) / 1000:.3f} from 0.2 up. Only these "
+            f"fits and replicates were rerun: the stability thresholds and joint counts of Table 2 use the common σ̂ in all 1,000 "
+            f"replicates of each family.")
+
+
+def n_bridge56():
+    t = J("vr56_stored_checks.json")["bridge"]["total"]
+    b = J("vr56_stored_checks.json")["bridge"]
+    assert t["M2_majority"] == t["minus_G_rule"] == t["n"] and t["offset_rule_same"] == t["same"] and t["miss_all_missed_reversal"]
+    lo = min(e["min_abs_pred_M2"] for f in ("tabular", "image") for e in b[f]["concepts"].values())
+    hi = max(abs(x) for x in t["miss_pred_M2_range"])
+    return (f"The M2 sign was the same in all 50 replicates of every cell. The sign of −Ĝ_k alone therefore matched it in "
+            f"{t['minus_G_rule']} of {t['n']} pairs, and keeping the sign of the M0 contrast matched it in {t['M0_sign_rule']}. Among the "
+            f"{t['opposite']} pairs with calibrated M0 and M2 of opposite sign, Δ̂_M0 − Ĝ_k had the M2 sign in "
+            f"{t['offset_rule_opposite']}; among the other {t['same']} it did in all. Every miss was a reversal that the prediction did not "
+            f"reach: the predicted M2 contrast kept the M0 sign and lay within {hi:.2f} of zero. No contrast was exactly zero, and the "
+            f"smallest predicted M2 contrast in absolute value was {lo:.2f}. These replicates support the direction of the gap, but "
+            f"its magnitude did not improve the prediction of the M2 sign over the direction alone.")
+
+
+def n_matched56():
+    m = J("vr56_stored_checks.json")["matched"]["families"]
+    d = {}
+    for f in ("tabular", "image"):
+        for c in ("color_variegation", "size"):
+            e = m[f][c]
+            assert e["difference"] > 0 and e["difference_ci"][0] > 0
+            d[f, c] = f"{u(e['difference'])} {ci(e['difference_ci'])}"
+    return ("Within a replicate, the two validation sources share the malignant training lesions, the training negatives of each arm, "
+            "the malignant validation lesions and the seed, so their difference is paired too. With biopsied validation negatives, the "
+            "effect of biopsied training negatives was smaller in magnitude. With tabular features the difference was "
+            f"{d['tabular', 'color_variegation']} for color variegation and {d['tabular', 'size']} for size. With image features it was "
+            f"{d['image', 'color_variegation']} and {d['image', 'size']}. Intervals are bootstrap intervals over the 20 replicates. "
+            "The table therefore reports the effect τ_pool(*v*) separately for each validation source *v*.")
+
+
+def n_tail56():
+    e = _v55()["tail"]["tabular"]["color_variegation"]
+    a, b = e["mlp_platt|t0"], e["mlp_platt|t1"]
+    return ("The last two columns are diagnostics. Each tertile's part of Δ̂_q weights the range by its share of the tertile, so the "
+            "remainder is not a contrast within the other range. Under an i.i.d. model with a fixed tertile, the residual of the "
+            "influence function of a stratum mean of logit *q* has conditional variance 1/[*q*(1 − *q*)], close to 1/*q* here. With "
+            f"Platt *q̂* and tabular features, the mean of 1/*q̂* was {a['mean_inv_q']:,.0f} in the lower and {b['mean_inv_q']:,.0f} in the "
+            f"upper tertile, against {a['lesions']:,} and {b['lesions']:,} lesions. We do not turn these values into a standard error, "
+            "which would ignore patient clustering, the estimation of *q* and the min branch of the bound. For the isotonic rows they "
+            "depend on the clipping bound.")
 
 
 TABLES = {"matched55": t_matched55, "light55": t_light55, "tail55": t_tail55, "t2check55": t_t2check55, "bridge55": t_bridge55, "patient54": t_patient54, "balance54": t_balance54, "dose54": t_dose54, "pad6": t_pad6, "theory": t_theory, "definitions": t_definitions, "size_matched": t_size_matched, "quant": t_quant,
@@ -1256,7 +1316,7 @@ def n_branch54():
             f"was active for at most {100 * mx:.2f} percent of lower-tertile test lesions at any floor from 0.3 to 1, and for none from "
             f"{zero_from:.1f} to 1, under both the common and the input-matched σ̂. Raising σ̂ to *q̂*, using the input-matched σ̂ with or "
             f"without that rule, or dropping the second branch altogether, which gives the bound min{{*q̂*/*s*, 1}}, left the point floors "
-            f"at {fl['tabular'].pop():.2f} for the tabular-input and {fl['image'].pop():.2f} for the image-feature target. On the exact "
+            f"at {fl['tabular'].pop():.2f} for the tabular-input and {fl['image'].pop():.2f} for the image-feature target. On the two-branch "
             f"curve, ψ_L = Δ̂_q + log *s* − *R*₀(*s*) with *R*₀ = {d['tabular']['R0_at_floor']:.3f} and {d['image']['R0_at_floor']:.3f} at "
             f"these floors, so the floors lie just above exp(−Δ̂_q) = {d['tabular']['exp_minus_delta_q']:.3f} and "
             f"{d['image']['exp_minus_delta_q']:.3f}. These are point-estimate checks; the bootstrap keeps the common σ̂.")
@@ -1273,7 +1333,7 @@ def n_proxy54():
             f"{d['padufes_images']:,} PAD-UFES-20 images.").replace("+-", "−").replace("-0.", "−0.")
 
 
-NUMS = {"t2check55": n_t2check55, "bridge55": n_bridge55, "proxy54": n_proxy54, "branch54": n_branch54, "clean54": n_clean54, "patient54": n_patient54, "semi53": n_semi53, "dose46_note": n_dose46_note, "half36": n_half36, "embed52": n_embed52, "semi_null": n_semi_null, "B_primary": n_B_primary, "B30s": n_B30s, "semi_bridge": n_semi_bridge, "platt": n_platt, "B19": n_bootstrap_count}
+NUMS = {"bridge56": n_bridge56, "matched56": n_matched56, "tail56": n_tail56, "t2check55": n_t2check55, "bridge55": n_bridge55, "proxy54": n_proxy54, "branch54": n_branch54, "clean54": n_clean54, "patient54": n_patient54, "semi53": n_semi53, "dose46_note": n_dose46_note, "half36": n_half36, "embed52": n_embed52, "semi_null": n_semi_null, "B_primary": n_B_primary, "B30s": n_B30s, "semi_bridge": n_semi_bridge, "platt": n_platt, "B19": n_bootstrap_count}
 
 
 def main():

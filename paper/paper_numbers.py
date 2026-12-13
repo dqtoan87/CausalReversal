@@ -3341,3 +3341,198 @@ _split_wrap("psi_primary_sentence", [("and no floor up to one met the 95 percent
                                       "and no floor up to one gave both signs in 95 percent of bootstrap replicates")])
 _split_wrap("marg_paragraph", [("There, size did not reach the 95 percent rule at any floor.",
                                 "There, size did not reach the threshold at any floor.")])
+
+
+# ---- sign-prediction baselines, σ̂ versions at s = 0.8, validation source of the matched control, tail (vr56, vr55)
+def _v56():
+    return J("vr56_stored_checks.json")
+
+
+def intro_bridge():
+    t = _v56()["bridge"]["total"]
+    assert t["gap_sign_agree"] == t["n"]
+    return ("For trained networks it is a predicted direction of the gap, which we compare within the cohort. In joint resamples, "
+            "the predicted gap had the observed sign in at least 97.5 percent of resamples for all ten combinations of family and "
+            "concept (Section IV-C).")
+
+
+def _bridge_m2():
+    b = _v56()["bridge"]; t = b["total"]
+    assert t["M2_majority"] == t["minus_G_rule"] == t["n"] and t["offset_rule_same"] == t["same"] and t["miss_all_missed_reversal"]
+    nmiss = t["n"] - t["offset_rule"]
+    worst = max(((f, c, e["n"] - e["offset_rule"]) for f in ("tabular", "image") for c, e in b[f]["concepts"].items()), key=lambda z: z[2])
+    assert worst[:2] == ("tabular", "size")
+    hi = max(abs(x) for x in t["miss_pred_M2_range"])
+    return (f"In the first 50 of these resamples per family, run again with the same seeds, we also predicted the calibrated M2 "
+            f"contrast in each replicate as the calibrated M0 contrast minus Ĝ_k. Its sign matched that of the fitted M2 contrast in "
+            f"{t['offset_rule']} of {t['n']} replicate-cell pairs. This agreement says little beyond the direction of the gap. The M2 sign "
+            f"was the same in all 50 replicates of every cell, so the sign of −Ĝ_k alone matched it in {t['minus_G_rule']} of {t['n']}. "
+            f"The calibrated M0 and M2 contrasts had opposite signs in {t['opposite']} pairs. The prediction reproduced "
+            f"{t['offset_rule_opposite']} of these reversals and predicted no reversal in the other {t['same']}. In all {nmiss} misses, "
+            f"{worst[2]} of them for size with tabular features, the predicted M2 contrast stayed on the side of the M0 contrast, within "
+            f"{hi:.2f} of zero (Supplementary Table S40).")
+
+
+_bridge_sentence_r37 = NUM["bridge_sentence"]
+
+
+def bridge_sentence_r37():
+    import re as _re
+    t, n = _re.subn(r"In the first 50 of these resamples per family, run again with the same seeds,.*\(Supplementary Table S40\)\.",
+                    lambda m: _bridge_m2(), _bridge_sentence_r37())
+    assert n == 1
+    return t
+
+
+def concl_bridge():
+    t = _v56()["bridge"]["total"]
+    assert t["M2_majority"] == t["n"]
+    return ("Estimated with ĝ, it gave the direction of the learner gap in at least 97.5 percent of joint resamples for every "
+            "concept and family. In the 50 replicates per family where we also predicted the sign of the M2 contrast, that sign never "
+            "varied within a cell. These replicates therefore could not show whether the offset predicts when a learner crosses zero.")
+
+
+def t2_rerun_note():
+    v = J("vr55_checks.json")["table2"]["image"]["concepts"]["color_variegation"]["common|gbm_platt"]["point"]
+    o = J("vr30_q_bootstrap.json")["families"]["image"]["concepts"]["color_variegation"]["gbm_platt"]["point"]
+    return (f"For gradient boosting on image features, the table shows the stored run, with a point floor of {u(o)}. A second run "
+            f"with the same code and seeds gave {u(v)} (Supplementary Table S59). These are two observed runs, not an interval.")
+
+
+def _sigma_check():
+    t2 = _v56()["table2"]
+    for f in ("tabular", "image"):
+        for e in t2[f]["by_estimator"].values():
+            assert e["tip_same"] == e["pos08_same"] == e["joint08_same"] == e["cases"]
+        assert t2[f]["nonmonotone_curves"] == 0
+    hi = max(t2[f]["max_abs_diff_from_0.2"] for f in t2)
+    mx = max(max(e["max_abs_diff"].values()) for f in t2 for e in t2[f]["by_estimator"].values())
+    assert mx < 0.3 and hi < 0.005                         # full detail in Supplementary Section S7
+    return "Each stored curve increases with the floor, so the three versions also gave the same sign of ψ̂_L at a floor of 0.8."
+
+
+def math_ceil3(x):
+    import math
+    return f"{math.ceil(x * 1000) / 1000:.3f}"
+
+
+_split_wrap("psi_est_sentence", [
+    ("primary concept and estimator of *q*. At the point floors,", "primary concept and estimator of *q*. " + "{SIGMA} At the point floors,"),
+    ("With gradient boosting for the image-feature target, no floor up to one gave both signs in 95 percent of bootstrap replicates.",
+     "With gradient boosting for the image-feature target, no floor up to one gave a positive lower endpoint in 95 percent of "
+     "bootstrap replicates.")])
+_psi_est_r37 = NUM["psi_est_sentence"]
+NUM["psi_est_sentence"] = lambda: _psi_est_r37().replace("{SIGMA}", _sigma_check())
+_split_wrap("psi_primary_sentence", [("and no floor up to one gave both signs in 95 percent of bootstrap replicates",
+                                      "and no floor up to one gave a positive lower endpoint in 95 percent of bootstrap replicates")])
+
+
+def _tail_parts():
+    T = J("vr55_checks.json")["tail"]
+    a, b = T["tabular"]["color_variegation"], T["image"]["color_variegation"]
+    return (f"Lesions in this range contributed {s(a['mlp_platt|delta_q_tail'])} to Δ̂_q = {u(a['mlp_platt|delta_q'])}, and with image "
+            f"features {s(b['mlp_platt|delta_q_tail'])} to {u(b['mlp_platt|delta_q'])}. These parts weight the range by its share of "
+            f"each tertile, so they are not contrasts within a risk range. The sign of Δ̂_q, and with it the plug-in floor, is thus "
+            f"set where the data hold few events.")
+
+
+_split_wrap("tail_sentence", [
+    ("(Supplementary Table S62). Isotonic", "(Supplementary Table S62). {TAIL} Isotonic"),
+    ("This instability of the plug-in in the rare-event tail is an estimation problem. It is distinct from the width of the oracle set",
+     "The data carry little information on *q* in this tail, so a better calibration alone cannot settle the sign. This limit is "
+     "distinct from the width of the oracle set")])
+_tail_r37 = NUM["tail_sentence"]
+NUM["tail_sentence"] = lambda: _tail_r37().replace("{TAIL}", _tail_parts())
+
+
+def _val_source():
+    m = _v56()["matched"]["families"]
+    d = [m[f][c]["difference"] for f in ("tabular", "image") for c in ("color_variegation", "size")]
+    assert min(d) > 0
+    return (f"With biopsied validation negatives, these effects were {u(min(d))} to {u(max(d))} smaller in magnitude than with random "
+            f"ones in the same replicates, so we report τ_pool(*v*) for each validation source *v*.")
+
+
+_split_wrap("matched_paragraph", [("The mean paired effects ranged from −1.97 to −0.68.",
+                                   "The mean paired effects ranged from −1.97 to −0.68. {VAL}")])
+_matched_r37 = NUM["matched_paragraph"]
+NUM["matched_paragraph"] = lambda: _matched_r37().replace("{VAL}", _val_source())
+_split_wrap("dose_sentence", [("yet its mean contrast did not cross zero and changed sign in only 8 of 20 replicates.",
+                               "yet its mean contrast did not cross zero and changed sign in only 8 of 20 replicates. That "
+                               "configuration also used 1,041 validation negatives and larger batches, so it does not isolate the "
+                               "training size.")])
+
+NUM.update({"intro_bridge": intro_bridge, "bridge_sentence": bridge_sentence_r37, "concl_bridge": concl_bridge,
+            "t2_rerun_note": t2_rerun_note})
+
+_table2_rows_r37 = table2_rows
+
+
+def table2_rows():
+    t = _table2_rows_r37()
+    assert t.count("| Selection dose, learning curve |") == 2
+    t = t.replace("| Selection dose, learning curve |",
+                  "| Selection dose with more recorded negatives; validation negatives and batch size also change |")
+    m = J("vr55_checks.json")["matched"]["families"]
+    rows = []
+    for f in ("tabular", "image"):
+        cells = []
+        for c, lab in (("color_variegation", "color variegation"), ("size", "size")):
+            e = m[f][c]
+            ef = [e[f"effect_biopsied_vs_random|{v}"] for v in ("random", "biopsied")]
+            assert all(x["sign_change"] == 20 for x in ef)
+            cells.append(f"{lab} {s(ef[0]['mean'])} {ci(ef[0]['ci'])} / {s(ef[1]['mean'])} {ci(ef[1]['ci'])}")
+        rows.append(f"| Size-matched control with a shared validation set, τ_pool(*v*), biopsied − random training negatives | {f}; "
+                    f"random / biopsied validation negatives | " + "; ".join(cells) + "; positive random arm and negative biopsied "
+                    "arm in 20 of 20 replicates in each |")
+    return "\n".join(rows) + "\n" + t
+
+
+# ---- shorter wording (same numbers)
+_split_wrap("psi_sim_sentence", [
+    ("point plug-in sets were compared with oracle sets at the true floor, with ψ on the unclipped scale (Supplementary Section S2). "
+     "Each target scenario has 32 settings, each with one oracle set shared by three estimates of *q*, so 96 plug-in sets. ",
+     "we compared 96 point plug-in sets, from 32 settings and three estimates of *q*, with the oracle set at the true floor "
+     "(Supplementary Section S2). "),
+    ("10 of 96 plug-in sets excluded zero, 7 above it and 3 below it, and none of the 32 oracle sets did.",
+     "10 plug-in sets excluded zero, 7 above and 3 below, and no oracle set did."),
+    ("11 plug-in sets excluded zero below it while all 32 oracle sets contained zero.",
+     "11 plug-in sets excluded zero below it while every oracle set contained zero."),
+    ("the plug-in tipping floor was above the oracle one in 86 of 96 sets and below it in 9; with the near-zero target it was below in 32. "
+     "These sets use both *q̂* and σ̂. The simulations evaluate point sets only and do not calibrate the stability threshold",
+     "the plug-in tipping floor exceeded the oracle one in 86 of 96 sets; with the near-zero target it was lower in 32. "
+     "The simulations evaluate point sets only, not the stability threshold"),
+    ("in 20 percent of adversarial synthetic settings.", "in 20 percent of adversarial settings.")])
+_split_wrap("psi_est_sentence", [
+    ("At the point floors, at most 9 lower-tertile lesions per fit had *q̂* ≥ *s*, none in the image-feature perceptron rows. Without the "
+     "second branch each would make the unclipped lower endpoint −∞; with the clipping of Section III-E they add at most 0.005 to the "
+     "lower-stratum mean, so these floors belong to the clipped plug-in (Supplementary Table S59).",
+     "At the point floors, at most 9 lower-tertile lesions per fit had *q̂* ≥ *s*. Clipping caps their part of the lower-stratum mean "
+     "at 0.005, so these are floors of the clipped plug-in (Supplementary Table S59).")])
+_split_wrap("dose_sentence", [
+    (", and within single replicates it did so in 50 to 90 percent of replicates.", "."),
+    ("Whether a contrast crosses zero also depends on its baseline value and on the dose range. The sign changes occur at different doses. ",
+     "Whether a contrast crosses zero also depends on its baseline value and on the dose range. "),
+    (" At η = 0.5, color variegation was close to zero (+0.03 and −0.03), and lesion-skin contrast was already negative (−0.66 and −1.01).", "")])
+_split_wrap("matched_paragraph", [
+    (" Manually tagged training negatives without linked histopathology also gave negative color contrasts in every replicate.", "")])
+_split_wrap("disc_matched", [(" In that design, replacing random by biopsied training negatives is a designed change of the training rule "
+                              "whose effect is identified within the cohort", "")])
+_split_wrap("size_defs_sentence", [("Lesion-skin contrast did too, but two of its M0 estimates, both with median splits, were +0.003 and "
+                                    "+0.012, with intervals that included zero.",
+                                    "Lesion-skin contrast did too, with two M0 estimates near zero.")])
+_split_wrap("site_sentence", [], regex=[(
+    r"the color contrasts kept opposite signs under each capture lighting, with M0 positive and M2 negative in both families\. This held "
+    r"under cross-polarized light \((\d+) test patients\) and under white light \((\d+) patients\)\. The M0 contrast was smaller under "
+    r"white light \([^)]*\), and (\d+) percent of white-light images came from Site 5, so lighting and site cannot be separated",
+    r"M0 was positive and M2 negative for color variegation in both families under cross-polarized light (\1 test patients) and under "
+    r"white light (\2 patients). Lighting and site cannot be separated, because \3 percent of white-light images came from Site 5")])
+_split_wrap("overlap_paragraph", [], regex=[(
+    r"Standardizing the supported lesions on the five measured concepts did not restore the M0 contrast of color variegation "
+    r"\(Supplementary Section S6\)\. In 3 of the 9 settings, all with a σ̂ on the tabular features, standardized concept differences of "
+    r"[\d.]+ to [\d.]+ remained after weighting, so those values are sensitivity values only\.",
+    r"Standardizing the supported lesions on the five measured concepts did not restore the M0 contrast of color variegation, although "
+    r"balance stayed poor in 3 of the 9 settings (Supplementary Section S6).")])
+_split_wrap("dose_sentence", [("so training sets held 460 to 538 lesions, and τ includes the variation in training size that each rule produces.",
+                               "so training sets held 460 to 538 lesions.")])
+_split_wrap("disc_matched", [("training negatives.", "training negatives")])

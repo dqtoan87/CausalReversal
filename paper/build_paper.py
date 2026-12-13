@@ -66,15 +66,17 @@ def main():
     src = re.sub(r"\{\{TABLE:(\w+)\}\}", lambda m: PN.TABLE[m.group(1)](), src)
     body, rest = src.split("<!-- REFERENCES -->")
     order = []
+    key = lambda x: x.strip().lstrip("@").partition(",")[0].strip()       # [@key, locator]
+    loc = lambda x: x.partition(",")[2].strip()
     for m in re.finditer(r"\[@([^\]]+)\]", body):
-        for k in [x.strip().lstrip("@") for x in m.group(1).split(";")]:
+        for k in [key(x) for x in m.group(1).split(";")]:
             if k not in REFS:
                 raise KeyError(k)
             if k not in order:
                 order.append(k)
     num = {k: i + 1 for i, k in enumerate(order)}
     body = re.sub(r"\[@([^\]]+)\]",
-                  lambda m: ", ".join(f"[{num[x.strip().lstrip('@')]}]" for x in m.group(1).split(";")), body)
+                  lambda m: ", ".join(f"[{num[key(x)]}" + (f", {loc(x)}" if loc(x) else "") + "]" for x in m.group(1).split(";")), body)
     refs = "\n\n".join(f"[{num[k]}] {REFS[k]}" for k in order)
     open(os.path.join(HERE, "paper.md"), "w", encoding="utf-8").write(body + "## References\n\n" + refs + "\n" + rest)
     print(f"built paper.md with {len(order)} references")
