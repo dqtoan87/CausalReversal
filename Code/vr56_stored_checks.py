@@ -6,9 +6,11 @@ VR56 — Post-inspection checks computed from stored outputs only (no refitting,
   bridge   Same-replicate prediction of the calibrated M2 sign (Result/vr55/bridge_*.json, 50 replicates per family).
            Compares the offset rule sign(Δ̂_M0 − Ĝ_k) with two simple rules on the SAME replicates:
            sign(−Ĝ_k) (gap direction only) and sign(Δ̂_M0) (no offset), and reports the share of the majority M2 sign in
-           each cell. Results are split by whether the calibrated M0 and M2 contrasts have opposite signs.
+           each cell. Results are split by whether the calibrated M0 and M2 contrasts have opposite signs (observed
+           reversal), crossed with whether sign(Δ̂_M0 − Ĝ_k) differs from sign(Δ̂_M0) (predicted reversal): fields rev_*.
+           Signs are compared strictly; min_abs_* in "total" show that no contrast is zero.
   table2   Replicate-level comparison of the three σ̂ versions of Result/vr55/table2_*.json at the grid floor s = 0.8:
-           sign of the clipped plug-in lower endpoint and the joint event {ψ̂_L(0.8) > 0, Δ̂_M2 < 0}; monotonicity of every
+           indicator of a positive clipped plug-in lower endpoint and the joint event {ψ̂_L(0.8) > 0, Δ̂_M2 < 0}; monotonicity of every
            stored curve; where the curves of the versions differ most.
   matched  Size-matched control with a shared validation set (Result/vr55/matched.json). Within a replicate the malignant
            training draw, the training negatives of each arm, the malignant validation draw and the seed are shared by the two
@@ -62,6 +64,7 @@ def bridge():
             r_negG = np.sign(-a["G"]) == s2
             r_m0 = np.sign(a["d0_cal"]) == s2
             opp = ~r_m0                                     # calibrated M0 and M2 of opposite sign
+            prev = np.sign(pred) != np.sign(a["d0_cal"])    # reversal predicted by the offset rule
             miss = np.flatnonzero(~r_off)
             e = {"n": len(keys),
                  "M2_majority": int(max((s2 > 0).sum(), (s2 < 0).sum())),
@@ -71,7 +74,11 @@ def bridge():
                  "minus_G_rule_opposite": int(r_negG[opp].sum()),
                  "same": int((~opp).sum()), "offset_rule_same": int(r_off[~opp].sum()),
                  "minus_G_rule_same": int(r_negG[~opp].sum()),
+                 # observed reversal (sign of M0 ≠ sign of M2) against predicted reversal (sign of M0 ≠ sign of Δ̂_M0 − Ĝ_k)
+                 "rev_both": int((opp & prev).sum()), "rev_observed_only": int((opp & ~prev).sum()),
+                 "rev_neither": int((~opp & ~prev).sum()), "rev_predicted_only": int((~opp & prev).sum()),
                  "mean_pred_minus_obs_M2": float(np.mean(pred - a["d2_cal"])),
+                 "min_abs_obs_M0": float(np.min(np.abs(a["d0_cal"]))),
                  "min_abs_obs_M2": float(np.min(np.abs(a["d2_cal"]))), "min_abs_pred_M2": float(np.min(np.abs(pred))),
                  "misses": [{"rep": int(keys[i]), "pred_M2": float(pred[i]), "obs_M2": float(a["d2_cal"][i]),
                              "obs_M0": float(a["d0_cal"][i]), "G": float(a["G"][i])} for i in miss]}
@@ -83,6 +90,9 @@ def bridge():
     allmiss = [m for f in out.values() for e in f["concepts"].values() for m in e["misses"]]
     tot["miss_pred_M2_range"] = [min(m["pred_M2"] for m in allmiss), max(m["pred_M2"] for m in allmiss)] if allmiss else None
     tot["miss_all_missed_reversal"] = all(np.sign(m["obs_M0"]) != np.sign(m["obs_M2"]) for m in allmiss)
+    tot["miss_max_abs_pred_M2"] = max(abs(m["pred_M2"]) for m in allmiss) if allmiss else None
+    for k in ("min_abs_obs_M0", "min_abs_obs_M2", "min_abs_pred_M2"):      # sign rule: strict, so no value may be zero
+        tot[k] = min(e[k] for f in out.values() for e in f["concepts"].values())
     out["total"] = tot
     return out
 

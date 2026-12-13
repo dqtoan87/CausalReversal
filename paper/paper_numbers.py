@@ -3536,3 +3536,52 @@ _split_wrap("overlap_paragraph", [], regex=[(
 _split_wrap("dose_sentence", [("so training sets held 460 to 538 lesions, and τ includes the variation in training size that each rule produces.",
                                "so training sets held 460 to 538 lesions.")])
 _split_wrap("disc_matched", [("training negatives.", "training negatives")])
+
+
+# ---- reversal cross-tabulation, pairing of validation sources, indicator at s = 0.8, clipped tail (vr56, vr55)
+def _rev_counts():
+    t = _v56()["bridge"]["total"]
+    assert t["rev_both"] == t["offset_rule_opposite"] and t["rev_neither"] == t["offset_rule_same"] == t["same"]
+    assert t["rev_predicted_only"] == 0 and t["rev_both"] + t["rev_observed_only"] == t["opposite"]
+    assert min(t["min_abs_obs_M0"], t["min_abs_obs_M2"], t["min_abs_pred_M2"]) > 0
+    return t
+
+
+def _rev_sentence():
+    t = _rev_counts()
+    return (f"The prediction found {t['rev_both']} of these {t['opposite']} reversals, and it correctly predicted no reversal in all "
+            f"{t['rev_neither']} pairs without one.")
+
+
+_split_wrap("bridge_sentence", [], regex=[(r"The prediction reproduced \d+ of these reversals and predicted no reversal in the other \d+\.",
+                                           lambda m: _rev_sentence())])
+_split_wrap("intro_matched", [("Both reversals persist", "The color variegation and size reversals persist")])
+_split_wrap("matched_paragraph", [("smaller in magnitude than with random ones in the same replicates, so we report τ_pool(*v*) for each "
+                                   "validation source *v*.",
+                                   "smaller in magnitude than with random ones. The two validation sources share every other draw and "
+                                   "the seed of a replicate, so this difference is paired. We therefore report τ_pool(*v*) for each "
+                                   "validation source *v*.")])
+
+
+def _clip_part():
+    uc = J("vr55_checks.json")["unclipped"]
+    mx = max(max(z["contribution"]) for f in uc.values() for z in f.values())
+    nmax = max(max(z["n_q_ge_floor"]) for f in uc.values() for z in f.values())
+    assert nmax == 9 and 0.005 < mx < 0.0055
+    return f"{mx:.4f}"
+
+
+_split_wrap("psi_est_sentence", [
+    ("the three versions also gave the same tipping floor in every replicate, primary concept and estimator of *q*. "
+     "Each stored curve increases with the floor, so the three versions also gave the same sign of ψ̂_L at a floor of 0.8.",
+     "the three versions, which share *q̂* within a replicate, gave the same tipping floor in every replicate, primary concept and "
+     "estimator of *q*. They also agreed on whether the lower endpoint was positive at a floor of 0.8."),
+    ("Clipping caps their part of the lower-stratum mean at 0.005,", "After clipping, their part of the lower-stratum mean was at most {CLIP},")])
+_psi_est_r38 = NUM["psi_est_sentence"]
+NUM["psi_est_sentence"] = lambda: _psi_est_r38().replace("{CLIP}", _clip_part())
+_split_wrap("dose_sentence", [], regex=[(r", the closest to zero being [−+][\d.]+ for size with image features\.", ".")])
+_split_wrap("disc_overlap", [], regex=[(r"verification-propensity-restricted subsets\. On subsets restricted by the common tabular σ̂, the only "
+                                        r"restriction with refitted learners, the intervals of the M0 contrast reached zero\. With σ̂ fitted on "
+                                        r"each learner's own input, the fixed-learner M0 contrast was itself negative at two thresholds "
+                                        r"\(Section IV-D\)\.",
+                                        "verification-propensity-restricted subsets (Section IV-D).")])

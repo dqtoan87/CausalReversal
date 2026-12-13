@@ -1045,7 +1045,7 @@ def t_tail55():
 def t_t2check55():
     v = _v55(); t2 = v["table2"]; uc = v["unclipped"]
     old = J("vr30_q_bootstrap.json")["families"]
-    out = ["| Features | Estimate of *q* | Concept | Point floor: common σ̂ / σ̂ on own input / no second branch | Point floor, `vr30_q_bootstrap.py` | Lower-tertile lesions with *q̂* ≥ *s*, seeds 0 / 1 / 2 | Their part of the lower-stratum mean |",
+    out = ["| Features | Estimate of *q* | Concept | Point floor: common σ̂ / σ̂ on own input / no second branch | Point floor, `vr30_q_bootstrap.py` | Lower-tertile lesions with *q̂* ≥ *s*, seeds 0 / 1 / 2 | Their part of the lower-stratum mean, largest over seeds |",
            "| --- | --- | --- | --- | ---: | --- | ---: |"]
     fl = lambda x: "none" if x is None or x != x else u(x)
     for f in FAMS2:
@@ -1062,15 +1062,17 @@ def t_t2check55():
 def n_t2check55():
     t2 = _v55()["table2"]
     ag, rp = t2["image"]["variant_agreement"], t2["image"]["reproduction_of_vr30"]["by_estimator"]
-    assert ag["input_eq_common"] == ag["cases"] == ag["floor_eq_input"]
+    agt = t2["tabular"]["variant_agreement"]
+    assert ag["input_eq_common"] == ag["cases"] == ag["floor_eq_input"] and agt["input_eq_common"] == agt["cases"] == agt["floor_eq_input"]
     assert rp["mlp_platt"]["max_abs_curve"] == 0 and rp["mlp_iso"]["max_abs_curve"] == 0
     g = rp["gbm_platt"]
     return (f"Script `vr55_checks.py` ran the three original fits of each family again and, for image features, "
             f"{t2['image']['B']:,} bootstrap replicates of Table 2, with the same seeds. Every replicate kept the common σ̂ and added σ̂ from a "
             f"perceptron on the learner's own input, raised to *q̂* where it was smaller, and the bound without the second branch. "
-            f"Across the original fits and replicates, the tipping floor was the same under the three versions in all "
-            f"{ag['cases']:,} combinations of fit, primary concept and estimator of *q*. {_sigma56()} The perceptron rows reproduced the curves of "
-            f"Table 2 exactly. The gradient-boosting fit on image features did not: its curves differed by up to "
+            f"The tipping floor was the same under the three versions in all {ag['cases']:,} image-feature combinations of fit or "
+            f"replicate, primary concept and estimator of *q*, and in all {agt['cases']} tabular-feature combinations of original fit. "
+            f"{_sigma56()} A separate comparison set this run against the stored run of `vr30_q_bootstrap.py`, both under the common σ̂. "
+            f"The perceptron rows reproduced the curves of Table 2 exactly. The gradient-boosting fit on image features did not: its curves differed by up to "
             f"{g['max_abs_curve']:.2f} and its floor in {g['tip_mismatch']} of {g['pairs']} combinations. Both runs used "
             f"the same code and seeds, so this fit is not bit-reproducible on our hardware. Table 2 reports the run of `vr30_q_bootstrap.py`, and "
             f"Table {{{{T:t2check55}}}} reports both.")
@@ -1084,7 +1086,7 @@ def n_bridge55():
 
 def t_bridge55():
     b = _v55()["bridge"]; b6 = J("vr56_stored_checks.json")["bridge"]
-    out = ["| Features | Concept | Calibrated M0 contrast | Calibrated M2 contrast | Predicted M2 contrast, Δ̂_M0 − Ĝ_k | M2 sign matched: by Δ̂_M0 − Ĝ_k / by −Ĝ_k / by Δ̂_M0 | M0 and M2 of opposite sign: replicates / found by Δ̂_M0 − Ĝ_k |",
+    out = ["| Features | Concept | Calibrated M0 contrast | Calibrated M2 contrast | Predicted M2 contrast, Δ̂_M0 − Ĝ_k | M2 sign matched: by Δ̂_M0 − Ĝ_k / by −Ĝ_k / by Δ̂_M0 | Reversal observed and predicted / observed only / neither / predicted only |",
            "| --- | --- | --- | --- | --- | --- | --- |"]
     for f in FAMS2:
         if f not in b:
@@ -1094,7 +1096,8 @@ def t_bridge55():
             assert e["reversal_correct"] == e["M2_sign_correct"] == e6["offset_rule"] and e["obs_reversals"] == e6["opposite"]
             q = lambda a: f"{s(a[0])} {ci(a[1:])}"
             out.append(f"| {f} | {CL[c]} | {q(e['obs_M0_cal'])} | {q(e['obs_M2_cal'])} | {q(e['pred_M2_cal'])} | "
-                       f"{e6['offset_rule']} / {e6['minus_G_rule']} / {e6['M0_sign_rule']} | {e6['opposite']} / {e6['offset_rule_opposite']} |")
+                       f"{e6['offset_rule']} / {e6['minus_G_rule']} / {e6['M0_sign_rule']} | "
+                       f"{e6['rev_both']} / {e6['rev_observed_only']} / {e6['rev_neither']} / {e6['rev_predicted_only']} |")
     return "\n".join(out)
 
 
@@ -1107,26 +1110,31 @@ def _sigma56():
     mx = max(max(e["max_abs_diff"].values()) for f in t2 for e in t2[f]["by_estimator"].values())
     hi = max(t2[f]["max_abs_diff_from_0.2"] for f in t2)
     import math
-    return (f"Every stored curve increases with the floor, so the sign of ψ̂_L at each grid floor, and the joint event with "
-            f"Δ̂_M2 < 0 at 0.8, were also the same in every combination. The curves differed by up to {mx:.2f} at floors below 0.2, "
-            f"where the second branch binds more often, and by at most {math.ceil(hi * 1000) / 1000:.3f} from 0.2 up. Only these "
-            f"fits and replicates were rerun: the stability thresholds and joint counts of Table 2 use the common σ̂ in all 1,000 "
-            f"replicates of each family.")
+    return (f"Within a fit or replicate, the three versions used the same *q̂*. Every stored curve is nondecreasing in the floor, so "
+            f"the same first positive grid floor gives the same indicator of a positive lower endpoint at every grid floor. At 0.8 "
+            f"this indicator, and the joint event with Δ̂_M2 < 0, were also checked directly and agreed in every combination. Below "
+            f"the tipping floor the versions can still differ in the value of a nonpositive endpoint. The curves differed by up to "
+            f"{mx:.2f} at floors below 0.2, where the second branch binds more often, and by at most "
+            f"{math.ceil(hi * 1000) / 1000:.3f} from 0.2 up. Only these fits and replicates were rerun: the stability thresholds and "
+            f"joint counts of Table 2 use the common σ̂ in all 1,000 replicates of each family.")
 
 
 def n_bridge56():
-    t = J("vr56_stored_checks.json")["bridge"]["total"]
-    b = J("vr56_stored_checks.json")["bridge"]
-    assert t["M2_majority"] == t["minus_G_rule"] == t["n"] and t["offset_rule_same"] == t["same"] and t["miss_all_missed_reversal"]
-    lo = min(e["min_abs_pred_M2"] for f in ("tabular", "image") for e in b[f]["concepts"].values())
-    hi = max(abs(x) for x in t["miss_pred_M2_range"])
-    return (f"The M2 sign was the same in all 50 replicates of every cell. The sign of −Ĝ_k alone therefore matched it in "
-            f"{t['minus_G_rule']} of {t['n']} pairs, and keeping the sign of the M0 contrast matched it in {t['M0_sign_rule']}. Among the "
-            f"{t['opposite']} pairs with calibrated M0 and M2 of opposite sign, Δ̂_M0 − Ĝ_k had the M2 sign in "
-            f"{t['offset_rule_opposite']}; among the other {t['same']} it did in all. Every miss was a reversal that the prediction did not "
-            f"reach: the predicted M2 contrast kept the M0 sign and lay within {hi:.2f} of zero. No contrast was exactly zero, and the "
-            f"smallest predicted M2 contrast in absolute value was {lo:.2f}. These replicates support the direction of the gap, but "
-            f"its magnitude did not improve the prediction of the M2 sign over the direction alone.")
+    b = J("vr56_stored_checks.json")["bridge"]; t = b["total"]
+    assert t["M2_majority"] == t["minus_G_rule"] == t["n"] and t["miss_all_missed_reversal"]
+    assert t["rev_both"] == t["offset_rule_opposite"] and t["rev_neither"] == t["offset_rule_same"] == t["same"]
+    assert t["rev_predicted_only"] == 0 and t["rev_both"] + t["rev_observed_only"] == t["opposite"]
+    assert min(t["min_abs_obs_M0"], t["min_abs_obs_M2"], t["min_abs_pred_M2"]) > 0
+    return (f"A reversal is observed when the calibrated M0 and M2 contrasts have opposite signs, and predicted when Δ̂_M0 − Ĝ_k "
+            f"has the sign opposite to Δ̂_M0. Signs are compared strictly. No contrast was zero: the smallest absolute values were "
+            f"{t['min_abs_obs_M0']:.4f} for the M0, {t['min_abs_obs_M2']:.2f} for the M2 and {t['min_abs_pred_M2']:.2f} for the "
+            f"predicted M2 contrast. Over the 500 pairs, a reversal was observed and predicted in {t['rev_both']}, observed only in "
+            f"{t['rev_observed_only']}, neither in {t['rev_neither']} and predicted only in {t['rev_predicted_only']}. Every miss was "
+            f"thus a reversal that the prediction did not reach. In the misses the predicted M2 contrast kept the M0 sign, at most "
+            f"{t['miss_max_abs_pred_M2']:.2f} from zero. The M2 sign was the same in all 50 replicates of every cell. The sign of "
+            f"−Ĝ_k alone therefore matched it in {t['minus_G_rule']} of {t['n']} pairs, and with the sign of Δ̂_M0 it classified every "
+            f"pair correctly. Keeping the sign of the M0 contrast matched the M2 sign in {t['M0_sign_rule']}. These replicates support "
+            f"the direction of the gap, but its magnitude did not improve the prediction of the M2 sign over the direction alone.")
 
 
 def n_matched56():
@@ -1142,6 +1150,7 @@ def n_matched56():
             "effect of biopsied training negatives was smaller in magnitude. With tabular features the difference was "
             f"{d['tabular', 'color_variegation']} for color variegation and {d['tabular', 'size']} for size. With image features it was "
             f"{d['image', 'color_variegation']} and {d['image', 'size']}. Intervals are bootstrap intervals over the 20 replicates. "
+            "Differences use unrounded effects, so they can differ by 0.01 from differences of the rounded table entries. "
             "The table therefore reports the effect τ_pool(*v*) separately for each validation source *v*.")
 
 

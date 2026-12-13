@@ -531,3 +531,17 @@ Mọi phân tích dưới đây là hậu kiểm (post-inspection), chỉ đọc
 - Chẩn đoán đuôi: trung bình 1/q̂ (Platt, bảng) 88.645 ở tertile dưới và 38.078 ở tertile trên (đã có trong vr55, nay báo ở Bảng
   S62); không quy thành sai số chuẩn.
 - Code availability trỏ tới release v1.18-submission (cần tạo tag khi commit).
+
+## 47. Sửa theo phản biện review_38_3 (2026-12-13)
+
+Hậu kiểm (post-inspection), chỉ đọc đầu ra đã lưu, không huấn luyện lại. `Code/vr56_stored_checks.py` được bổ sung trường,
+chạy lại → `Result/vr56_stored_checks.json`; mọi trường cũ giữ nguyên giá trị. Không đổi so sánh chính, khái niệm, họ learner hay quy tắc nhãn.
+- Bảng chéo đảo dấu M0→M2 (quan sát) × dự báo bởi Δ̂_M0 − Ĝ_k, 500 cặp: cả hai 371, chỉ quan sát 18, không cái nào 111,
+  chỉ dự báo 0 (trường `bridge.*.rev_*`). So dấu chặt; |Δ̂_M0| nhỏ nhất 0,0009, |Δ̂_M2| 0,09, |dự báo| 0,011, nên không có giá trị 0.
+  |dự báo| lớn nhất trong 18 lần trượt 0,278 (`bridge.total.miss_max_abs_pred_M2`).
+- Ba biến thể σ̂ dùng chung q̂ trong mỗi fit/lần lặp. Điều đã kiểm là cùng chỉ báo "cận dưới dương" tại 0,8 (và sự kiện đồng thời),
+  không phải cùng dấu ba mức; sửa cách viết ở mục 46. Số 2.475 tổ hợp chỉ thuộc đặc trưng ảnh; tabular có 27 tổ hợp riêng.
+- Cột cuối Bảng S59 là giá trị lớn nhất qua ba seed; tối đa 0,0054 (không phải 0,005).
+- Đối chứng khớp cỡ: chênh lệch giữa hai nguồn validation dùng giá trị chưa làm tròn (ví dụ 0,7359), nên có thể lệch 0,01
+  so với hiệu các số đã làm tròn trong Bảng S28.
+- Code availability trỏ tới release v1.19-submission (cần tạo tag khi commit).
