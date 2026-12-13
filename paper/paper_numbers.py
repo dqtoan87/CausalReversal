@@ -3816,3 +3816,77 @@ _split_wrap("jb_sentence", [
 _split_wrap("patient_sentence", [
     ("Test patients contributed a median of 240 lesions (interquartile range 97 to 472), and the ten most-imaged patients 23 "
      "percent of test lesions. Weighting patients equally,", "Weighting patients equally,")])
+
+
+# ---- Table 2: exp(−Δ̂_q) to three decimals, so the floor gaps can be recomputed; the two refits named with their scope (vr38, vr55)
+_t_psi_est_r40 = TABLE["psi_est"]
+
+
+def t_psi_est():
+    t = _t_psi_est_r40(); dq = _dq(); v30 = _v30()["families"]
+    lines, done, gaps = t.split("\n"), set(), []
+    for i, line in enumerate(lines):
+        c = line.split(" | ")
+        for f in FAMS:
+            for k in EST:
+                if c[0] == f"| {f}" and c[1].startswith(EST_LAB[k]) and (k != "mlp_platt" or c[1] == EST_LAB[k]):
+                    assert c[2] == u(dq[f][k]) and c[3] == u(np.exp(-dq[f][k])) and (f, k) not in done
+                    c[3] = f"{np.exp(-dq[f][k]):.3f}"; lines[i] = " | ".join(c); done.add((f, k))
+                    gaps.append(float(c[4]) - float(c[3]))
+    assert len(done) == 6
+    g = _same_fit_gaps()                       # the printed values give the same range as the unrounded ones
+    assert f"{min(gaps):.3f}" == f"{min(g):.3f}" and f"{max(gaps):.3f}" == f"{max(g):.3f}"
+    return "\n".join(lines)
+
+
+TABLE.update({"psi_est": t_psi_est})
+
+
+def t2_rerun_note():
+    fl, d, gap = _rerun55()
+    return (f"A refit of *q̂* alone with the same seeds matched Δ̂_q within 10⁻⁴ in all six "
+            f"rows (Supplementary Table S61). The refit with three versions of σ̂ matched Δ̂_q within 10⁻⁴ and the point floor in five rows "
+            f"(Supplementary Tables S59 and S62). The image-feature gradient-boosting fit is not bit-reproducible, and for that row "
+            f"this refit gave Δ̂_q = {d:.3f} and a point floor of {u(fl)}.")
+
+
+NUM.update({"t2_rerun_note": t2_rerun_note})
+
+
+def _lower_n():
+    uc = _v55()["unclipped"]
+    n = {uc[f][f"color_variegation|{k}"]["lower_lesions"] for f in FAMS for k in EST}
+    d38 = J("vr38_logit_tail.json")["families"]
+    assert n == {d38[f][k]["0"]["n"] for f in FAMS for k in EST} and len(n) == 1
+    return n.pop()
+
+
+_split_wrap("psi_est_sentence", [
+    ("With σ̂ from a perceptron on each learner's own input, or with the second branch of *p̄* removed, every point floor was unchanged.",
+     "We refitted the original models with the same seeds and held *q̂* fixed across the primary computation and its two "
+     "variants of Section III-E. "
+     "All three gave the same point floors (Supplementary Table S59)."),
+    ("At the point floors, at most 9 lower-tertile lesions per fit had *q̂* ≥ *s*.",
+     "At the point floors of this refit, at most 9 of the {LOWN} lower-tertile lesions per fit had *q̂* ≥ *s*.")])
+_psi_est_r41 = NUM["psi_est_sentence"]
+NUM["psi_est_sentence"] = lambda: _psi_est_r41().replace("{LOWN}", f"{_lower_n():,}")
+_split_wrap("nuis_sentence", [("We therefore repeated the computation in two ways (Section IV-F and Supplementary Section S7).",
+                               "We therefore repeated the computation in two ways, with *q̂* held fixed (Section IV-F and "
+                               "Supplementary Section S7).")])
+_split_wrap("psi_est_sentence", [("the three versions, which share *q̂* within a replicate, gave the same tipping floor",
+                                    "the three versions gave the same tipping floor")])
+_split_wrap("psi_est_sentence", [(" They also agreed on whether the lower endpoint was positive at a floor of 0.8.", "")])
+
+
+# ---- the lesion count and its part of the stratum mean refer to color variegation, the concept of Table 2 (vr55 refit)
+def _clip_part():
+    uc = _v55()["unclipped"]
+    rows = [uc[f][f"color_variegation|{k}"] for f in FAMS for k in EST]
+    mx = max(max(z["contribution"]) for z in rows)
+    nmax = max(max(z["n_q_ge_floor"]) for z in rows)
+    assert nmax == 9 and 0.005 < mx < 0.0055
+    return f"{mx:.4f}"
+
+
+_split_wrap("psi_est_sentence", [], regex=[(r"at most 9 of the ([\d,]+) lower-tertile lesions per fit had",
+                                            r"at most 9 of the \1 lower-tertile lesions of color variegation per fit had")])

@@ -589,3 +589,19 @@ Không có lần chạy mô hình mới. Không đổi so sánh chính, khái ni
 - Dose: z_k là khái niệm chuẩn hoá đọc từ ảnh phát hành; quy tắc cho P(R = 1 | z_k, x̃, Y = 0) = ρ_η(z_k) nên
   r₀(x̃) = E[ρ_η(z_k) | x̃, Y = 0] không cần điều kiện trên X. Validation của dose: lấy mẫu theo lớp, dùng chung cho mọi mức dose.
 - Code availability trỏ tới release v1.21-submission (cần tạo tag khi commit).
+
+## 50. Sửa theo phản biện review_41_3 (2026-12-13)
+
+Không có lần chạy mô hình mới; chỉ đọc đầu ra đã lưu. Không đổi phân tích đã khóa.
+- Bảng 2 in exp(−Δ̂_q) ba chữ số (0,377; 0,274; 0,739; 0,481; 0,571; 0,834), nên khoảng 0,003–0,011 tính lại được từ số in
+  (assert: khoảng tính từ số in trùng khoảng tính trước làm tròn). Bỏ chênh lệch 0,004 của lần fit lại vr55 khỏi bài chính;
+  Δ̂_q của lần đó in ba chữ số (0,155) ở bài chính, S8 và chú thích S62.
+- Hai lần fit lại được nêu tên và phạm vi: `vr38_logit_tail.py` chỉ fit lại q̂, khớp Δ̂_q < 1e-4 ở sáu hàng (Bảng S61);
+  `vr55_checks.py` fit lại q̂ và tính sàn dưới ba phiên bản σ̂ (cùng q̂ trong một fit), khớp Δ̂_q và sàn ở năm hàng (Bảng S59, S62).
+- Chú thích S59 và S62 (trước đây chỉ gán hàng gradient boosting ảnh cho vr55) nay ghi: mọi mục trừ cột vr30 lấy từ vr55.
+  S62 trùng S61 (trung bình logit q̂ theo tertile < 1e-3, số sự kiện kỳ vọng < 0,05) trừ hàng gradient boosting ảnh (assert).
+  Số tổn thương q̂ ≥ s đếm tại sàn của lần fit lại, trên 27.316 (color variegation) hoặc 26.841 (size) tổn thương tertile dưới.
+- §IV-F: sự bất biến theo phiên bản σ̂ và số 9 / 0,0053 được gắn với lần fit lại vr55 (cùng q̂), không với q̂ của Bảng 2.
+  Số 9 và phần đóng góp nay chỉ tính trên color variegation (khái niệm của Bảng 2): 0,0053; trước đây lấy max trên cả
+  color và size (0,0054 thuộc hàng size của gradient boosting tabular). Bảng S59 vẫn liệt kê cả hai khái niệm.
+- Code availability trỏ tới release v1.22-submission (cần tạo tag khi commit).

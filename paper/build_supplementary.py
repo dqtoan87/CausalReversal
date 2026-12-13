@@ -1400,6 +1400,55 @@ def n_mean54():
 NUMS = {"g57": n_g57, "mean54": n_mean54, "bridge56": n_bridge56, "matched56": n_matched56, "tail56": n_tail56, "t2check55": n_t2check55, "bridge55": n_bridge55, "proxy54": n_proxy54, "branch54": n_branch54, "clean54": n_clean54, "patient54": n_patient54, "semi53": n_semi53, "dose46_note": n_dose46_note, "half36": n_half36, "embed52": n_embed52, "semi_null": n_semi_null, "B_primary": n_B_primary, "B30s": n_B30s, "semi_bridge": n_semi_bridge, "platt": n_platt, "B19": n_bootstrap_count}
 
 
+# ---- sources of Tables S59, S61 and S62: the refit of vr38 (q̂ only) and the refit of vr55 (q̂ and σ̂ versions)
+def _tail_match55():
+    v = _v55()["tail"]; d = J("vr38_logit_tail.json")["families"]; off = []
+    for f in FAMS2:
+        for k in EST3:
+            e = v[f]["color_variegation"]
+            ok = all(abs(e[f"{k}|t{i}"]["mean_logit"] - d[f][k][str(i)]["mean_logit_q"]) < 1e-3
+                     and abs(e[f"{k}|t{i}"]["expected"] - d[f][k][str(i)]["sum_q"]) < 0.05 for i in (0, 1))
+            if not ok:
+                off.append((f, k))
+    assert off == [("image", "gbm_platt")]
+    return v["image"]["color_variegation"]["gbm_platt|delta_q"]
+
+
+def n_src59():
+    uc = _v55()["unclipped"]
+    n = {c: {z["lower_lesions"] for f in uc.values() for key, z in f.items() if key.startswith(c + "|")}
+         for c in ("color_variegation", "size")}
+    assert all(len(s) == 1 for s in n.values())
+    return ("In Table {{T:t2check55}}, every entry except the column for `vr30_q_bootstrap.py` comes from the refit of "
+            "`vr55_checks.py`, which reran the original fits with seeds 0 to 2. Point floors use the seed-averaged curve of this "
+            "refit, and the common σ̂ is the gradient-boosting estimate on tabular features. Lesions with *q̂* ≥ *s* are counted at "
+            f"this point floor among the {n['color_variegation'].pop():,} lower-tertile lesions of color variegation or the "
+            f"{n['size'].pop():,} of size.")
+
+
+def n_src61():
+    import paper_numbers as PN
+    d = J("vr38_logit_tail.json")["families"]; v30 = PN._dq()
+    assert all(abs(d[f][k]["contrast_logit"] - v30[f][k]) < 1e-4 for f in FAMS2 for k in EST3)
+    return ("In Table {{T:tail38}}, values come from a refit of *q̂* by `vr38_logit_tail.py` with seeds 0 to 2, on the test "
+            "population, averaged over seeds. Its Δ̂_q matched Table 2 within 10⁻⁴ in all six rows.")
+
+
+def n_src62():
+    import paper_numbers as PN
+    dq = _tail_match55()
+    fl55 = _v55()["table2"]["image"]["concepts"]["color_variegation"]["common|gbm_platt"]["point"]
+    fl30 = J("vr30_q_bootstrap.json")["families"]["image"]["concepts"]["color_variegation"]["gbm_platt"]["point"]
+    dq30 = PN._dq()["image"]["gbm_platt"]
+    return ("In Table {{T:tail55}}, values come from the refit of `vr55_checks.py` (Table {{T:t2check55}}), on the test "
+            "population, averaged over seeds 0 to 2. Its tertile means of logit *q̂* and expected events match Table {{T:tail38}} "
+            f"except for gradient boosting on image features, where this refit gave Δ̂_q = {dq:.3f} and a point floor of {u(fl55)}. "
+            f"Table 2 takes Δ̂_q = {u(dq30)} and the floor of {u(fl30)} from the stored fits of `vr30_q_bootstrap.py`.")
+
+
+NUMS.update({"src59": n_src59, "src61": n_src61, "src62": n_src62})
+
+
 def main():
     src = open(os.path.join(HERE, "supplementary_src.md"), encoding="utf-8").read()
     out = re.sub(r"\{\{TABLE:(\w+)\}\}", lambda m: TABLES[m.group(1)](), src)
