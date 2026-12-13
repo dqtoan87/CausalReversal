@@ -605,3 +605,15 @@ Không có lần chạy mô hình mới; chỉ đọc đầu ra đã lưu. Khôn
   Số 9 và phần đóng góp nay chỉ tính trên color variegation (khái niệm của Bảng 2): 0,0053; trước đây lấy max trên cả
   color và size (0,0054 thuộc hàng size của gradient boosting tabular). Bảng S59 vẫn liệt kê cả hai khái niệm.
 - Code availability trỏ tới release v1.22-submission (cần tạo tag khi commit).
+
+## 51. Sửa theo phản biện review_42_3 (2026-12-13)
+
+Không có lần chạy mới; không đổi phân tích đã khóa hay số liệu.
+- S7 ("Inputs, branches and clipping", điểm thứ hai): q ≤ σ chỉ suy từ Y ≤ S khi hai xác suất cùng điều kiện trên một đầu vào.
+  σ̂ chung (gradient boosting trên `tabular_X`) và σ̂ input-matched cùng đầu vào với learner tabular; với learner ảnh chỉ
+  σ̂ input-matched cùng đầu vào. Tỷ lệ Platt q̂ > σ̂ trên test (vr48, trung bình seed): tabular 12,7 / 13,6%, ảnh 7,2% là cặp
+  cùng đầu vào (dấu hiệu hai ước lượng fit riêng không thỏa q ≤ σ); ảnh 38,0% với σ̂ chung có thể xảy ra cả ở quần thể.
+  Câu sinh từ `vr48_nuisance_audit.json` (n_qsig48).
+- S7 ("Why the estimates differ"): đại lượng lấy trung bình logit q là tương phản nguy cơ theo nhãn ghi nhận Δ_q, không phải
+  đích bệnh ψ_k (định nghĩa bằng logit p).
+- Code availability trỏ tới release v1.23-submission (cần tạo tag khi commit).
