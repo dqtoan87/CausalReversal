@@ -3605,7 +3605,8 @@ def _g57_sentence():
     assert max(sh["image"]) < 0.06 and max(sh["tabular"]) < 0.00025
     return ("ĝ is a perceptron or gradient-boosting model of *S* among recorded negatives. Its probability is clipped to "
             "[10⁻⁷, 1 − 10⁻⁷] and Platt-calibrated, so log ĝ is finite at every test input. A finite log ĝ does not show that "
-            "*g* > 0 there, so the counts below are a plug-in diagnostic on the full test population. Clipping at 10⁻⁹ or 10⁻⁵ "
+            "*g* > 0 there, so the counts below are a plug-in diagnostic. The predicted gap Ĝ_k is "
+            "*G*_k of Section III-C with ĝ in place of *g*. Clipping at 10⁻⁹ or 10⁻⁵ "
             "instead left the sign of every Ĝ_k unchanged on the original split (Supplementary Section S6).")
 
 

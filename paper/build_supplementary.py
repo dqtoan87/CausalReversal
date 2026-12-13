@@ -1449,17 +1449,18 @@ def n_src62():
 NUMS.update({"src59": n_src59, "src61": n_src61, "src62": n_src62})
 
 
-# ---- q ≤ σ follows from Y ≤ S only when both condition on the same input (Table S58)
+# ---- Y ≤ S implies q ≤ σ when both condition on the same input; with different inputs it need not hold (Table S58)
 def n_qsig48():
     d = J("vr48_nuisance_audit.json")["families"]
     st = {f: d[f]["stats_mean_over_seeds"] for f in ("tabular", "image")}
     pc = lambda f, k: f"{100 * st[f][f'q_gt_sigma_{k}']:.1f}"
     assert st["image"]["q_gt_sigma_common"] > st["image"]["q_gt_sigma_input"]
-    return ("Second, Platt *q̂* exceeded σ̂ for some test lesions (Table {{T:nuis48}}). Because *Y* ≤ *S*, *q* ≤ σ holds in the "
-            "population only when both condition on the same input. Both versions of σ̂ use the input of the tabular learner, and "
-            "the input-matched σ̂ uses that of the image learner. In these same-input pairs, the shares of "
+    return ("Second, Platt *q̂* exceeded σ̂ for some test lesions (Table {{T:nuis48}}). Because *Y* ≤ *S*, conditioning both "
+            "probabilities on the same input implies *q* ≤ σ. The inequality need not hold when they condition on different "
+            "inputs. For the tabular learner, both versions of σ̂ use its input. For the image learner, only the input-matched "
+            "σ̂ does. In these same-input pairs, the shares of "
             f"{pc('tabular', 'common')} and {pc('tabular', 'input')} percent for tabular features and {pc('image', 'input')} percent "
-            "for image features show that two separately fitted estimates do not satisfy this relation. The common σ̂ conditions on "
+            "for image features show that two separately fitted estimates can violate this relation. The common σ̂ conditions on "
             f"different information than the image-feature *q̂*, so its share of {pc('image', 'common')} percent can arise even in "
             "the population. In every case such lesions only push the second branch above one and leave the clipped bound unchanged.")
 

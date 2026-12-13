@@ -127,10 +127,11 @@ def summarize():
     out = {"B": {}, "grid": S_FINE.tolist(), "families": {}}
     rng = np.random.default_rng(3)
     for fam in ("tabular", "image"):
-        reps, origs = [], []
+        byk = {}
         for f in glob.glob(os.path.join(OUTD, f"{fam}_*.json")):
-            for k, v in json.load(open(f))["reps"].items():
-                (origs if int(k) < 0 else reps).append(v)
+            byk.update({int(k): v for k, v in json.load(open(f))["reps"].items()})
+        origs = [byk[k] for k in sorted(byk) if k < 0]
+        reps = [byk[k] for k in sorted(byk) if k >= 0]    # replicate-index order, so the Monte Carlo draws do not depend on file order
         B = len(reps); out["B"][fam] = B
         pct = lambda v, a: [float(np.percentile(v, 100 * a / 2)), float(np.percentile(v, 100 * (1 - a / 2)))]
         fo = {"concepts": {}, "diagnostics": {}}

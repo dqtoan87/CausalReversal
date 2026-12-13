@@ -30,9 +30,10 @@ def main():
     out = {"families": {}}
     rng = np.random.default_rng(5)
     for fam in ("tabular", "image"):
-        reps = []
+        byk = {}
         for f in glob.glob(os.path.join(R.RES, "vr19", f"{fam}_*.json")):
-            reps += [v for k, v in json.load(open(f))["reps"].items() if int(k) >= 0]
+            byk.update({int(k): v for k, v in json.load(open(f))["reps"].items() if int(k) >= 0})
+        reps = [byk[k] for k in sorted(byk)]        # replicate-index order, so the Monte Carlo draws do not depend on file order
         B = len(reps); fo = {"B": B}
         for c in PRIMARY:
             d0 = np.array([r["concepts"][c]["d0"] for r in reps]); d2 = np.array([r["concepts"][c]["d2"] for r in reps])

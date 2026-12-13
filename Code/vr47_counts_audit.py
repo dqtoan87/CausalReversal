@@ -129,9 +129,10 @@ def part_c():
     a = 0.05 / 6
     out = {}
     for fam in ("tabular", "image"):
-        reps = []
+        byk = {}
         for f in glob.glob(os.path.join(R.RES, "vr30", f"{fam}_*.json")):
-            reps += [v for k, v in json.load(open(f))["reps"].items() if int(k) >= 0]
+            byk.update({int(k): v for k, v in json.load(open(f))["reps"].items() if int(k) >= 0})
+        reps = [byk[k] for k in sorted(byk)]        # replicate-index order, so the Monte Carlo draws do not depend on file order
         out[fam] = {"B": len(reps)}
         for c in PRIMARY:
             d0 = np.array([r["concepts"][c]["d0"] for r in reps]); d2 = np.array([r["concepts"][c]["d2"] for r in reps])

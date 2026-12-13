@@ -617,3 +617,22 @@ Không có lần chạy mới; không đổi phân tích đã khóa hay số li�
 - S7 ("Why the estimates differ"): đại lượng lấy trung bình logit q là tương phản nguy cơ theo nhãn ghi nhận Δ_q, không phải
   đích bệnh ψ_k (định nghĩa bằng logit p).
 - Code availability trỏ tới release v1.23-submission (cần tạo tag khi commit).
+
+## 52. Sửa theo phản biện review_43_3 (2026-12-13)
+
+Không fit lại mô hình nào; chỉ chạy lại bước tổng hợp của ba script trên các replicate đã lưu (sửa mã, khai báo hậu nghiệm).
+- Kiểm tra tái lập từ bản clone ẩn danh của v1.23-submission: dựng lại độc lập Bảng 1 (10 hàng) và Bảng 2 (6 hàng) từ
+  `vr19/`, `vr39/`, `vr30/`. Bảng 1 khớp mọi ô. Ở Bảng 2, khoảng Monte Carlo của hai hàng lệch 0,01 vì `summarize()` của
+  vr30 đọc replicate theo thứ tự `glob` của hệ thống tệp rồi lấy lại mẫu theo vị trí. Cùng lỗi ở `vr29_bootstrap_audit.py`
+  và `part_c()` của `vr47_counts_audit.py`. vr43, vr46, vr51, vr55, vr56 đã sắp theo khóa.
+- Sửa: ba hàm trên sắp replicate theo số thứ tự trước khi lấy lại mẫu (seed Monte Carlo giữ nguyên: 5, 3, 470). Chạy lại
+  `vr29_bootstrap_audit.py`, `vr30_q_bootstrap.py --summarize`, `vr47_counts_audit.py` (đủ main; phần a, b trùng từng trường).
+  Chỉ các trường Monte Carlo đổi (vr29: 12 sai số chuẩn tabular; vr30: 20 trường tabular `*_mc_range`, `*_mc_undefined`;
+  vr47: `allsplits_mc/tabular/color_variegation/reproduced` 0,987 → 0,986). Ước lượng điểm, khoảng, số đếm, ngưỡng không đổi.
+  Số in thay đổi: khoảng Monte Carlo của ngưỡng ổn định, tabular perceptron Platt, [0,79; 0,85] → [0,80; 0,85] (Bảng 2 và
+  §IV-F); Bảng S25 (kiểm tra một seed) sai số chuẩn Monte Carlo tabular color 0,032/0,059 → 0,031/0,057, size 0,034 → 0,033.
+  Sau sửa, ba thứ tự tệp (gốc, tăng, giảm) cho cùng JSON (0 trường khác).
+- S7: Y ≤ S với cùng đầu vào là điều kiện đủ cho q ≤ σ; với đầu vào khác, bất đẳng thức không nhất thiết đúng.
+- §IV-C nhắc định nghĩa Ĝ_k (G_k của mục III-C với ĝ thay g). §III-A nói rõ mũi tên nét đứt của Fig. 1(a) là phép đọc
+  tất định concept. S8 nêu thứ tự replicate trong lấy lại mẫu Monte Carlo.
+- Code availability trỏ tới release v1.24-submission (cần tạo tag khi commit).
