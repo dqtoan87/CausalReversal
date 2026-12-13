@@ -490,3 +490,24 @@ Không chạy thí nghiệm mới; chỉ đối chiếu kết quả đã lưu. K
 - Ký hiệu: T^⋆, s_b^⋆, λ_G, chỉ số site h. Thêm Smith & VanderWeele (2019), kiểm tra qua Crossref (Epidemiology 30(4):509–516).
 - Abstract 284 từ, tách cỡ cohort (401,059) khỏi tập test (78,625); bỏ câu phân tích sáu site khỏi Abstract.
 - Hình: 7 hình nhúng đúng tệp và thứ tự trong hai bản Word. Tag v1.14 mở công khai (HTTP 200). Trích dẫn v1.15-submission (chưa tạo tag).
+
+## 45. Sửa theo phản biện review_36_3 (2026-12-13)
+
+Mọi phân tích dưới đây là hậu kiểm (post-inspection), chạy bằng `Code/vr55_checks.py` (supervisor `Code/supervise_vr55.sh`,
+kết quả `Result/vr55_checks.json`, từng lần lặp trong `Result/vr55/`). Không đổi sáu so sánh chính, định nghĩa khái niệm hay họ learner.
+- Đối chứng khớp cỡ, dùng chung validation: 20 lần lặp; mỗi lần dùng chung 178 tổn thương ác tính, một tập validation
+  (74 ác tính, 111 âm tính ghi nhận, lấy ngẫu nhiên hoặc từ 139 tổn thương sinh thiết) và một seed; các nhánh chỉ khác nguồn
+  âm tính huấn luyện. Color và size đổi dấu từ dương (ngẫu nhiên) sang âm (sinh thiết) ở 20/20 lần lặp, cả hai họ, cả hai nguồn
+  validation; hiệu ứng ghép cặp trung bình −1,97 đến −0,68. Bản khóa (validation riêng từng nhánh) giữ nguyên.
+- Ánh sáng chụp: learner cố định, 2.000 lần lấy lại bệnh nhân test; color khác dấu M0/M2 ở cả ảnh phân cực chéo và ánh sáng trắng
+  (≥ 99,1% lần lấy lại). 99% ảnh ánh sáng trắng đến từ Site 5, nên phân tầng ánh sáng gần trùng phân tầng site.
+- Phần đuôi hiếm sự kiện của q̂ (Platt, bảng, tertile dưới): 82% tổn thương có q̂ < 5×10⁻⁴, giữ 2,2/26,9 sự kiện kỳ vọng.
+- Tỉ lệ isotonic ở cận dưới 10⁻⁶ là 42% (trước ghi 37% do sai số so sánh float32); sửa trong Bảng S nuis48 và Results.
+- Bảng 2 với ba biến thể σ̂ (chung GBM, perceptron trên đầu vào riêng nâng lên q̂, bỏ nhánh thứ hai): sàn tipping trùng nhau
+  ở cả 2.475 tổ hợp (3 fit gốc + 272 lần lặp ảnh × 3 khái niệm × 3 ước lượng q) và 27 tổ hợp fit gốc tabular.
+  GBM trên đặc trưng ảnh không tái lập bit-exact (sàn điểm color 0,86 thay vì 0,84; sàn khác ở 239/825 tổ hợp);
+  perceptron tái lập chính xác. Bảng 2 giữ lần chạy vr30 và báo cả hai.
+- Cầu nối cùng lần lặp (dự báo dấu M2 = Δ_M0 hiệu chỉnh − G_k ước lượng bằng ĝ): 50 lần lặp đầu mỗi họ của vr22; dấu M2
+  đúng ở 482/500 cặp (39–50/50 mỗi ô; yếu nhất size–tabular). Lần lặp 38–49 họ tabular chạy thêm một tiến trình song song
+  rồi gộp theo chỉ số lần lặp (kết quả mỗi lần lặp chỉ phụ thuộc chỉ số).
+- Ký hiệu: sàn trung bình tầng π₀¹ ≥ s_T (khác sàn điểm s_min của Mệnh đề 2).

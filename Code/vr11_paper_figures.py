@@ -17,6 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon
+from matplotlib.path import Path as MPath
 
 import vr_common as R
 
@@ -53,16 +54,20 @@ def regions(ax, lim=6):
 
 def fig1():
     fig, (a, b) = plt.subplots(1, 2, figsize=(7.8, 3.4), gridspec_kw={"width_ratios": [1.3, 1]})
-    a.set_axis_off(); a.set_xlim(0, 11); a.set_ylim(-0.6, 7.6)
-    W_, H_ = 2.6, 0.8
+    a.set_axis_off(); a.set_xlim(-0.65, 11.15); a.set_ylim(-1.1, 7.6)
+    W_, H_ = 2.95, 0.8
+    # F and S are named by what the metadata record; the released image X̃ is chosen by a rule that uses the manual
+    # tag and the linked report, so X̃ (and the concepts read from it) sit after verification, with no cycle.
     nodes = {"U": (1.4, 6.6, "Patient $U$", True), "G": (5.5, 6.6, "Site $G_{\\rm site}$", False),
              "D": (1.4, 4.4, "Disease $D$", True), "X": (5.5, 4.4, "Appearance $X$", False),
-             "C": (9.6, 4.4, "Concept $C$", False), "W": (1.4, 2.2, "Clinical $W$", True),
-             "F": (5.5, 2.2, "Flag $F$", False), "S": (5.5, 0.0, "Histopathology $S$", False), "Y": (9.6, 0.0, "Label $Y$", False)}
+             "C": (9.6, 6.6, "Concept $C$", False), "XT": (9.6, 4.4, "Released capture", False),
+             "W": (1.4, 2.2, "Clinical $W$", True),
+             "F": (5.5, 2.2, "Manual tag $F$", False), "S": (5.5, 0.0, "Linked pathology $S$", False),
+             "Y": (9.6, 0.0, "Label $Y$", False)}
     for k, (x, y, lab, latent) in nodes.items():
         a.add_patch(FancyBboxPatch((x - W_ / 2, y - H_ / 2), W_, H_, boxstyle="round,pad=0.03",
                                    fc="#ffffff" if latent else "#f3f2ef", ec=INK, lw=0.9, ls="--" if latent else "-"))
-        a.text(x, y, lab, ha="center", va="center", fontsize=7.0, color=INK)
+        a.text(x, y, lab, ha="center", va="center", fontsize=6.6, color=INK)
     def edge(p, q):
         """Điểm trên cạnh hộp quanh p theo hướng tới q."""
         dx, dy = q[0] - p[0], q[1] - p[1]
@@ -74,15 +79,25 @@ def fig1():
                                     connectionstyle=f"arc3,rad={rad}", linestyle=ls, shrinkA=0, shrinkB=0))
     for u, v in (("U", "D"), ("U", "X"), ("G", "X"), ("G", "D"), ("D", "X"), ("D", "W"), ("F", "S"), ("S", "Y")):
         arr(u, v)
-    arr("X", "C", INK2, ls="--")
-    for u, v, r in (("X", "F", 0.0), ("W", "F", 0.0), ("W", "S", 0.0), ("X", "S", -0.45), ("G", "F", -0.45)):
-        arr(u, v, ORANGE, r)
-    arr("U", "S", ORANGE, 0.55)
+    arr("X", "XT"); arr("XT", "C", INK2, ls="--")
+    for u, v in (("X", "F"), ("W", "F"), ("W", "S")):
+        arr(u, v, ORANGE)
+    # G -> F and X -> S run down the gap right of the middle column, so they cross no label
+    xr = nodes["X"][0] + W_ / 2 + 0.08
+    for pts in ([(xr, 6.6), (7.8, 6.6), (7.8, 2.35), (xr, 2.35)], [(xr, 4.22), (7.35, 4.22), (7.35, 0.22), (xr, 0.22)]):
+        a.add_patch(FancyArrowPatch(path=MPath(pts), arrowstyle="-|>", mutation_scale=8, color=ORANGE, lw=0.9,
+                                    shrinkA=0, shrinkB=0))
+    # U -> S drawn around the left margin so it crosses no node
+    xl = nodes["U"][0] - W_ / 2 - 0.08
+    a.add_patch(FancyArrowPatch(path=MPath([(xl, 6.6), (-0.45, 6.6), (-0.45, 0.0), (5.5 - W_ / 2 - 0.08, 0.0)]),
+                                arrowstyle="-|>", mutation_scale=8, color=ORANGE, lw=0.9, shrinkA=0, shrinkB=0))
+    arr("F", "XT", VIOLET, 0.0); arr("S", "XT", VIOLET, 0.25)
     a.add_patch(FancyArrowPatch(edge(nodes["D"][:2], nodes["Y"][:2]), edge(nodes["Y"][:2], nodes["D"][:2]), arrowstyle="-|>",
-                                mutation_scale=8, color=INK, lw=0.9, connectionstyle="arc3,rad=-0.12", shrinkA=0, shrinkB=0))
+                                mutation_scale=8, color=INK, lw=0.9, connectionstyle="arc3,rad=-0.3", shrinkA=0, shrinkB=0))
     a.text(9.6, 0.75, r"$Y = D \cdot S$", ha="center", fontsize=7.5, color=INK2)
-    a.text(8.0, 7.05, "orange: inputs to\nverification", fontsize=6.8, color=ORANGE)
-    a.text(0.0, 7.4, "a", fontsize=11, fontweight="bold")
+    a.text(0.1, -0.95, "orange: inputs to verification", fontsize=6.8, color=ORANGE)
+    a.text(5.2, -0.95, "violet: choice of the released capture", fontsize=6.8, color=VIOLET)
+    a.text(-0.6, 7.4, "a", fontsize=11, fontweight="bold")
     regions(b, 6)
     b.set_xlim(-4, 4); b.set_ylim(-4, 4)
     b.text(1.0, 3.2, "reversal", color=INK, fontsize=8); b.text(2.6, 1.0, "attenuation", color=INK, fontsize=8)
