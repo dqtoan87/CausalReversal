@@ -162,7 +162,7 @@ def joint_cov(ifs, idx):
 
 
 # ----------------------------------------------------------------------------------
-# Conditional logistic (chép nguyên thuật toán từ Causal_XAI_v3/code/c41_within_patient.py)
+# Conditional logistic
 # ----------------------------------------------------------------------------------
 def _esp_and_incl(w, k):
     """e_k(w) và xác suất bao hàm p_i = w_i·e_{k−1}(w bỏ i)/e_k. Cùng DP prefix/suffix như v3
