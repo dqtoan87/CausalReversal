@@ -662,3 +662,15 @@ Không có lần chạy mới; không đổi phân tích hay số liệu.
   và câu tổng kết cuối.
 - Kiểm tra tái lập: Bảng S25 dựng lại độc lập từ `vr19/` của bản clone v1.25 khớp mọi ô.
 - Code availability trỏ tới release v1.26-submission (cần tạo tag khi commit).
+
+## 55. Abstract viết lại sát đề xuất B của review_44_3 (2026-12-17)
+
+Không có lần chạy mới; không đổi số liệu. Theo yêu cầu của tác giả, Abstract theo cấu trúc và cách diễn đạt của bản B
+(250 từ), với các sửa đổi:
+- bỏ "only" (ô color/tabular đạt tiêu chí trên toàn bộ replicate nhưng chưa phân giải);
+- "disease sign remained unresolved" → dấu phụ thuộc sàn giả định và mô hình nguy cơ nhãn ghi nhận (§IV-F);
+- giữ câu thí nghiệm liều (§IV-B) và câu cận cho tương phản bệnh (Proposition 2);
+- offset nêu điều kiện hỗ trợ "where that probability is positive" thay cho "on common support";
+- thêm "all with opposite-sign point estimates" cho sáu so sánh chính (Bảng 1);
+- "full pool" → "random" như trong bài; "%" → "percent"; "inconclusive" → "unresolved".
+- Code availability trỏ tới release v1.27-submission (cần tạo tag khi commit).
