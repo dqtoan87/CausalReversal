@@ -645,3 +645,20 @@ Không có lần chạy mới; không đổi phân tích hay số liệu.
   Fig. S2 chỉ gồm bốn concept có proxy ảnh được giữ; proxy size không theo size đo được (Spearman −0,003, §S6,
   `vr54_scope_checks.json`; loại theo Mục 4). Learner đặc trưng ảnh vẫn dùng size qua giá trị TBP.
 - Code availability trỏ tới release v1.25-submission (cần tạo tag khi commit).
+
+## 54. Sửa theo phản biện review_44_3 (2026-12-17)
+
+Không có lần chạy mới; không đổi phân tích hay số liệu.
+- §S5 (chẩn đoán biểu diễn, `vr4_finetune.py`, `vr5_representation.py`): đích ridge là số đo concept của hệ thống chụp
+  toàn thân (`df[CONCEPTS[c]]`), không phải proxy ảnh. Readout chung, R² và hướng concept dùng mẫu đều 30.000 tổn thương
+  test của Bảng S11 (`is_uniform`). Hướng layer-3 fit trên mẫu đó cộng các tổn thương test có tag thủ công; bước dịch là
+  ±1 độ lệch chuẩn của hình chiếu activation (`step = std(A @ v)`), hiệu ứng là nửa hiệu hai logit, trung bình trên 3.000
+  tổn thương của mẫu đều. Head swap đánh giá trên cùng 30.000 tổn thương (`vr13_headswap.py`).
+- Câu R² sinh từ `vr5_representation.json` (n_r2_vr5): dải trên sáu fit của hai chế độ, và dải M0, M2 chồng nhau ở cả bốn
+  concept (assert). Thay câu "Concept decodability was the same under both regimes".
+- §V: "no evidence of a general representation-level reversal in the four concepts tested".
+- Abstract viết lại một phần (281 từ): định nghĩa tương phản; 209 bệnh nhân test; số của hai đảo dấu ảnh (Bảng 1);
+  kết quả chẩn đoán offset (≥ 97,5% lần lấy mẫu lại chung, mọi concept và họ, §IV-C); bỏ câu oracle (đã có ở §I, §III-E)
+  và câu tổng kết cuối.
+- Kiểm tra tái lập: Bảng S25 dựng lại độc lập từ `vr19/` của bản clone v1.25 khớp mọi ô.
+- Code availability trỏ tới release v1.26-submission (cần tạo tag khi commit).

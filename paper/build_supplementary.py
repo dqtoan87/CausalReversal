@@ -1468,6 +1468,21 @@ def n_qsig48():
 NUMS.update({"qsig48": n_qsig48})
 
 
+# ---- decodability of the measured concepts after fine-tuning: ranges over the six fits, overlap of M0 and M2 (vr5)
+def n_r2_vr5():
+    d = J("vr5_representation.json")["summary"]["ft"]["probe_r2"]
+    names = {"color_variegation": "color variegation", "lesion_skin_contrast": "lesion-skin contrast",
+             "asymmetry": "asymmetry", "border_irregularity": "border irregularity"}
+    assert list(d) == list(names) and all(len(d[c]["M0"]) == len(d[c]["M2"]) == 3 for c in d)
+    assert all(max(d[c]["M0"]) >= min(d[c]["M2"]) and max(d[c]["M2"]) >= min(d[c]["M0"]) for c in d)
+    rng = [f"{min(d[c]['M0'] + d[c]['M2']):.2f} to {max(d[c]['M0'] + d[c]['M2']):.2f} for {names[c]}" for c in d]
+    return ("Over the six fits of both regimes, cross-validated R² of the measured concept ranged from "
+            + ", ".join(rng[:-1]) + " and " + rng[-1] + ". The ranges under M0 and M2 overlapped for every concept.")
+
+
+NUMS.update({"r2_vr5": n_r2_vr5})
+
+
 def main():
     src = open(os.path.join(HERE, "supplementary_src.md"), encoding="utf-8").read()
     out = re.sub(r"\{\{TABLE:(\w+)\}\}", lambda m: TABLES[m.group(1)](), src)
