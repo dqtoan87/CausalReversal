@@ -2842,11 +2842,11 @@ def _mt_summary():
 
 def matched_paragraph():
     z = _mt_summary()
-    head = ("A size-matched control drew 178 malignant training lesions and 320 recorded negatives per replicate, 80 percent "
+    head = ("A size-matched control drew 178 of the 222 recorded-positive training lesions and 320 recorded negatives per replicate, 80 percent "
             "of the training lesions of M2, so every arm had the class composition of M2. In the version fixed by the analysis "
             "lock, each arm also drew its own validation set. With random recorded negatives, the contrasts of color "
             "variegation and size were positive in 20 of 20 replicates in both families; with biopsied ones they were "
-            "negative in 20 of 20. A post-inspection version shared the malignant lesions, validation set and seed across "
+            "negative in 20 of 20. A post-inspection version shared the recorded-positive lesions, validation set and seed across "
             "arms within each of 20 replicates, so the arms differed only in the source of their training negatives. ")
     if z is None:
         return head + PENDING
@@ -3132,8 +3132,8 @@ def marg_paragraph():
          f"On the test population alone, the point floor for color variegation was {m['pt']:.2f} and the threshold "
          f"{m['jt']:.2f}."),
         ("Sites make the result sensitive.",
-         f"The pooled result depends on how sites are combined. Two sites hold {m['big_n0']} of the {m['n0']} lower-tertile "
-         f"malignant lesions, with RR_Y of {rr[0]:.2f} and {rr[1]:.2f}. A fixed mixture of the six sites with malignant lesions "
+         f"The pooled result depends on how sites are combined. Two sites hold {m['big_n0']} of the {m['n0']} recorded positives "
+         f"in the lower tertile, with RR_Y of {rr[0]:.2f} and {rr[1]:.2f}. A fixed mixture of the six sites with recorded positives "
          f"in the lower tertile is a sensitivity analysis for this site structure, and it changes the target population.")])
 
 
@@ -3621,16 +3621,16 @@ def _s42_sentence():
 def intro_bridge():
     t = _v56()["bridge"]["total"]
     assert t["gap_sign_agree"] == t["n"]
-    return ("For trained networks it is a predicted direction of the gap, which we compare within the cohort. As a plug-in "
-            "diagnostic on the full test population, the predicted gap had the observed sign in at least 97.5 percent of joint "
-            "resamples for all ten combinations of family and concept (Section IV-C).")
+    return ("For trained networks it is a predicted direction of the gap, which we compare within the cohort. In a post-inspection "
+            "plug-in diagnostic on the full test population, the predicted gap had the observed sign in at least 97.5 percent of "
+            "joint resamples for all five concepts, with the tabular and with the image-feature perceptron (Section IV-C).")
 
 
 def concl_bridge():
     t = _v56()["bridge"]["total"]
     assert t["M2_majority"] == t["n"]
-    return ("As a plug-in diagnostic with ĝ on the full test population, it gave the direction of the learner gap in at least "
-            "97.5 percent of joint resamples for every concept and family. In the 50 replicates per family where we also predicted "
+    return ("In a post-inspection check with ĝ on the full test population, it gave the direction of the learner gap in at least "
+            "97.5 percent of joint resamples for all five concepts in both frozen-feature families. In the 50 replicates per family where we also predicted "
             "the sign of the M2 contrast, that sign never varied within a cell. These replicates could not test a prediction of a "
             "change in the M2 sign itself between resamples. The offset is supported here as a diagnostic of the direction of the gap.")
 
@@ -3891,3 +3891,8 @@ def _clip_part():
 
 _split_wrap("psi_est_sentence", [], regex=[(r"at most 9 of the ([\d,]+) lower-tertile lesions per fit had",
                                             r"at most 9 of the \1 lower-tertile lesions of color variegation per fit had")])
+
+
+# ---- scope of the gap-sign count: the two primary families
+_split_wrap("bridge_sentence", [("in 10 of 10 combinations of concept and family.",
+                                 "in 10 of 10 combinations of concept and frozen-feature family.")])

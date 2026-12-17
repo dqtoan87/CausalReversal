@@ -1147,8 +1147,8 @@ def n_matched56():
             e = m[f][c]
             assert e["difference"] > 0 and e["difference_ci"][0] > 0
             d[f, c] = f"{u(e['difference'])} {ci(e['difference_ci'])}"
-    return ("Within a replicate, the two validation sources share the malignant training lesions, the training negatives of each arm, "
-            "the malignant validation lesions and the seed, so their difference is paired too. With biopsied validation negatives, the "
+    return ("Within a replicate, the two validation sources share the recorded-positive training lesions, the training negatives of each arm, "
+            "the recorded-positive validation lesions and the seed, so their difference is paired too. With biopsied validation negatives, the "
             "effect of biopsied training negatives was smaller in magnitude. With tabular features the difference was "
             f"{d['tabular', 'color_variegation']} for color variegation and {d['tabular', 'size']} for size. With image features it was "
             f"{d['image', 'color_variegation']} and {d['image', 'size']}. Intervals are bootstrap intervals over the 20 replicates. "
@@ -1481,6 +1481,19 @@ def n_r2_vr5():
 
 
 NUMS.update({"r2_vr5": n_r2_vr5})
+
+
+def n_readout_ratio():
+    d = J("vr58_readout_ratio.json")
+    assert d["n_probe"] == 30000 and d["max_abs_diff_vs_vr5"] < 1e-9 and d["n_lower_clip"] == 0
+    assert d["all_signs_kept"] and d["n_concepts_opposite_any_seed_dropped"] == 0 and d["seeds"] == [0, 1, 2]
+    return (f"Because the two models are fitted separately, *q̂* exceeded σ̂ for {d['n_q_ge_sigma']:,} of the 30,000 lesions. "
+            f"There the ratio was set to 1 − 10⁻⁶ before the logit, a target of {d['target_at_upper_clip']:.1f}. "
+            "In a post-inspection check that left these lesions out of the fit for this target, every alignment with it kept its sign "
+            "in every seed, so M0 and M2 still agreed in sign in every seed (script `vr58_readout_ratio.py`).")
+
+
+NUMS.update({"readout_ratio": n_readout_ratio})
 
 
 def main():

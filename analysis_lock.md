@@ -674,3 +674,29 @@ Không có lần chạy mới; không đổi số liệu. Theo yêu cầu của 
 - thêm "all with opposite-sign point estimates" cho sáu so sánh chính (Bảng 1);
 - "full pool" → "random" như trong bài; "%" → "percent"; "inconclusive" → "unresolved".
 - Code availability trỏ tới release v1.27-submission (cần tạo tag khi commit).
+
+## 56. Sửa theo phản biện review_45_3 (2026-12-17)
+
+Một kiểm tra mới, hậu nghiệm, chỉ trên đầu ra đã lưu; không đổi phân tích chính hay số liệu đã báo cáo.
+- Abstract (250 từ): hiệu tương phản Bayes-optimal "verified-only minus all-lesion" bằng tương phản tertile của offset
+  −log g, nơi g > 0 (khớp §III-C); câu 97,5% nói rõ là ước lượng plug-in, so dấu với hiệu learner đã hiệu chỉnh, cho năm
+  concept với đầu vào bảng và đặc trưng ảnh (hai họ chính, §IV-C); một câu nêu mọi so sánh được định sau khi xem dữ liệu;
+  câu cuối nói về dấu của cận dưới plug-in, không phải dấu của ψ.
+- §I, §IV-C, §V, §VI: số đếm 97,5% giới hạn ở hai họ chính và ghi là hậu nghiệm. Câu cuối §VI: quan hệ với bệnh phụ
+  thuộc sàn và ước lượng rủi ro "trong phân tích plug-in".
+- Nhãn dương ghi nhận: r₁ = 1 vì mọi tổn thương có Y = 1 đều đã xác minh (Y = D·S), không phải mọi ca ác tính. Các mẫu
+  178/222 và 74 ca của validation trong đối chứng cỡ mẫu và thí nghiệm liều gọi là "recorded-positive"; 222/92/79 là số
+  nhãn dương ghi nhận theo tập; 100/118 ở §IV-G là số nhãn dương ghi nhận của tertile dưới.
+- §S5, đích "verified-lesion risk" của common readout: q̂ và σ̂ là hai mô hình gradient boosting riêng trên 47 cột đầu vào
+  bảng (`vl1_identification.py`, `vl_nuisance.npz`), không dùng bệnh nhân test; tỷ số q̂/σ̂ được clip vào
+  [10⁻⁶, 1 − 10⁻⁶] trước logit. Trên mẫu đều 30.000, q̂ ≥ σ̂ ở 2.908 tổn thương (đích ≈ 13,8), không tổn thương nào
+  ở cận dưới. Kiểm tra hậu nghiệm `Code/vr58_readout_ratio.py` → `Result/vr58_readout_ratio.json`: tái tạo đúng các giá trị
+  readout_S của `vr5_representation.json` (sai khác 0), rồi bỏ 2.908 tổn thương khỏi đích; mọi alignment giữ dấu ở mọi seed,
+  M0 và M2 vẫn cùng dấu ở 3/3 seed cho cả bốn concept.
+- §S5, phạm vi concept: Bảng S13 và Fig. S2 dùng danh sách IMAGE_CONCEPTS (`vr_common.py`) của các phân tích proxy ảnh ở
+  §S6, vốn bỏ size vì proxy ảnh không theo số đo (Spearman −0,003). Các chẩn đoán dùng số đo, nên đây là lựa chọn phạm vi;
+  trong các chẩn đoán biểu diễn chỉ head swap có size.
+- `Code/vr5_representation.py` chỉ đọc seed 0–2 (`SEEDS`). Thư mục `Result/finetune/` có thêm seed 3, 4 (thêm sau cho head
+  swap); không giới hạn thì chạy lại sẽ đổi Bảng S13. Chạy lại với giới hạn cho `vr5_representation.json` trùng từng byte.
+  Log: `Log/run_vr5_vr58_r45.log`.
+- Code availability trỏ tới release v1.28-submission (cần tạo tag khi commit).

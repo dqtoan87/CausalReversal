@@ -35,6 +35,7 @@ import vr_common as R
 
 FT = os.path.join(R.RES, "finetune")
 N_CKA = 8000
+SEEDS = (0, 1, 2)   # Table S13 and Fig. S2; finetune/ also holds seeds 3 and 4, added later for the head swap only
 
 
 def cos(a, b):
@@ -70,7 +71,7 @@ def main():
     tY = R.logit(nz["q"]); tS = R.logit(np.clip(nz["q"] / nz["sigma"], 1e-6, 1 - 1e-6))
     runs = {}
     for f in sorted(os.listdir(FT)):
-        if f.endswith(".npz"):
+        if f.endswith(".npz") and int(f[:-4].rsplit("_s", 1)[-1]) in SEEDS:
             z = np.load(os.path.join(FT, f))
             runs[f[:-4]] = z
     out = {"runs": {}, "cka": {}}
