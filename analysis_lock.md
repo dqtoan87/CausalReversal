@@ -636,3 +636,12 @@ Không fit lại mô hình nào; chỉ chạy lại bước tổng hợp của b
 - §IV-C nhắc định nghĩa Ĝ_k (G_k của mục III-C với ĝ thay g). §III-A nói rõ mũi tên nét đứt của Fig. 1(a) là phép đọc
   tất định concept. S8 nêu thứ tự replicate trong lấy lại mẫu Monte Carlo.
 - Code availability trỏ tới release v1.24-submission (cần tạo tag khi commit).
+
+## 53. Rà lại review_43_3 trên v1.24-submission (2026-12-17)
+
+Không có lần chạy mới; không đổi phân tích hay số liệu.
+- Đối chiếu Fig. S1 (469 + 128 + 51 = 648 quần thể, một điểm bất đồng trên biên) và Fig. S2 (khớp Bảng S13) với văn bản.
+- S5: bỏ câu "Fig. S2 plots them per seed", vì câu này đứng sau câu về CKA mà hình không vẽ CKA. Thêm câu: Bảng S13 và
+  Fig. S2 chỉ gồm bốn concept có proxy ảnh được giữ; proxy size không theo size đo được (Spearman −0,003, §S6,
+  `vr54_scope_checks.json`; loại theo Mục 4). Learner đặc trưng ảnh vẫn dùng size qua giá trị TBP.
+- Code availability trỏ tới release v1.25-submission (cần tạo tag khi commit).
