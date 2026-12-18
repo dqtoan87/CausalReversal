@@ -3893,6 +3893,13 @@ _split_wrap("psi_est_sentence", [], regex=[(r"at most 9 of the ([\d,]+) lower-te
                                             r"at most 9 of the \1 lower-tertile lesions of color variegation per fit had")])
 
 
-# ---- scope of the gap-sign count: the two primary families
+# ---- scope of the gap-sign count: the two frozen-feature families
 _split_wrap("bridge_sentence", [("in 10 of 10 combinations of concept and family.",
                                  "in 10 of 10 combinations of concept and frozen-feature family.")])
+
+
+# ---- size: the separation labels concern the outer-tertile contrast
+_split_wrap("size_defs_sentence", [("The two concepts are robust along different axes. The quantile-separation labels apply to the "
+                                    "outer-tertile contrast.",
+                                    "The quantile-separation labels apply only to the outer-tertile contrast.")])
+

@@ -726,3 +726,18 @@ Không có lần chạy mới; không đổi phân tích hay số liệu.
 - §V thêm kết quả layer-3 shift: đáp ứng đầu ra đổi dấu giữa hai chế độ ở một số concept; đi qua layer 4 và head nên
   đóng góp của biểu diễn chưa phân định (Bảng S13).
 - Code availability trỏ tới release v1.30-submission (cần tạo tag khi commit).
+
+## 59. Sửa theo phản biện review_48_3 (2026-12-18)
+
+Không có lần chạy mới; không đổi phân tích hay số liệu.
+- §III-G tách hai phép kiểm: các fit logistic quần thể trên 48 thiết kế log-linear kiểm dịch chuyển hệ số của Lemma 2
+  (Bảng S3, `vr1_reversal_theory.py`); phase diagram trên 648 quần thể so đảo dấu của bộ học logistic verified-only tối
+  ưu quần thể với vùng đảo dấu tertile của Lemma 1 (§S3, `vr2_phase_diagram.py`).
+- §S2 mô tả thiết kế các dòng Lemma 2 của Bảng S3 (48 thiết kế mỗi dòng, hiệp biến tương quan 0 hoặc 0,5; dòng floor
+  0,5 thay λ bằng đạo hàm trung bình của log(π¹/π⁰) trong nhóm ác tính nên sai số đo xấp xỉ này).
+- §S3 nói rõ phase diagram không kiểm Lemma 2: log(π¹/π⁰) không tuyến tính theo c ở phần lớn lưới (kiểm số bằng lệnh
+  tạm, không đưa vào bài: 630/648; chỉ 18 quần thể có a = b′ = γ = 0 là log-linear; bài chỉ ghi "most").
+- §IV-A bỏ câu "The two concepts are robust along different axes"; nhãn tách lượng tử chỉ áp dụng cho tương phản
+  tertile ngoài.
+- Rút gọn: gộp câu mở đầu Bảng S3, câu kết §S3, câu ngưỡng theo site ở §S7 (0.63 và fixed mixture đã có ở Bảng S68).
+- Code availability trỏ tới release v1.31-submission (cần tạo tag khi commit).
