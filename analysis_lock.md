@@ -713,3 +713,16 @@ Không có lần chạy mới; không đổi phân tích hay số liệu.
 - §V: không khẳng định đảo dấu ở tầng biểu diễn; alignment giữ dấu cho bốn concept; head swap: |hiệu ứng head| >
   |hiệu ứng encoder| ở cả năm concept và mọi seed (tính lại từ `vr13_headswap.json`, khớp Bảng S14).
 - Code availability trỏ tới release v1.29-submission (cần tạo tag khi commit).
+
+## 58. Sửa theo phản biện review_47_3 (2026-12-18)
+
+Không có lần chạy mới; không đổi phân tích hay số liệu.
+- §III-C định nghĩa common class support: các đầu vào có 0 < q < 1 và g > 0, nơi cả hai chế độ thấy cả hai nhãn ghi nhận.
+  Đẳng thức cho tương phản cần luật đánh giá nằm trên miền này và các trung bình tầng hữu hạn. Abstract ("on common
+  class support with finite stratum means", 250 từ), §I và §VI dẫn về điều kiện này thay cho chỉ g > 0.
+- §S7 (RR_D và ψ): p_P = p_E trên miền của E và P(D = 1 | x̃, t) = P(D = 1 | x̃) là điều kiện đủ ("holds if"), có thể
+  nới thành đẳng thức trung bình trong từng tertile; thêm câu: trung bình nguy cơ trùng nhau vẫn cho phép tương phản
+  trung bình logit và log tỷ số nguy cơ khác dấu.
+- §V thêm kết quả layer-3 shift: đáp ứng đầu ra đổi dấu giữa hai chế độ ở một số concept; đi qua layer 4 và head nên
+  đóng góp của biểu diễn chưa phân định (Bảng S13).
+- Code availability trỏ tới release v1.30-submission (cần tạo tag khi commit).
