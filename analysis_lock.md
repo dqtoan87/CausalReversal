@@ -700,3 +700,16 @@ Một kiểm tra mới, hậu nghiệm, chỉ trên đầu ra đã lưu; không 
   swap); không giới hạn thì chạy lại sẽ đổi Bảng S13. Chạy lại với giới hạn cho `vr5_representation.json` trùng từng byte.
   Log: `Log/run_vr5_vr58_r45.log`.
 - Code availability trỏ tới release v1.28-submission (cần tạo tag khi commit).
+
+## 57. Sửa theo phản biện review_46_3 (2026-12-18)
+
+Không có lần chạy mới; không đổi phân tích hay số liệu.
+- Abstract (250 từ): hướng phép trừ theo §III-C và Bảng S39, "all-lesion minus verified-only gap" bằng tương phản tertile của
+  log g (g > 0); câu 97,5% dùng "the predicted gap … the calibrated gap"; câu thí nghiệm liều nói validation của mỗi lượt lặp
+  dùng chung cho các liều. Câu mở đầu rút gọn để giữ 250 từ.
+- §S5: dấu cosine chỉ nói về alignment trong chẩn đoán common readout, không cố định dấu của tương phản sau head; đáp ứng
+  layer-3 đi qua layer 4 và head nên có thể khác chẩn đoán alignment (lesion-skin contrast, Bảng S13). Câu tóm tắt đầu §S5
+  tách riêng ba chẩn đoán.
+- §V: không khẳng định đảo dấu ở tầng biểu diễn; alignment giữ dấu cho bốn concept; head swap: |hiệu ứng head| >
+  |hiệu ứng encoder| ở cả năm concept và mọi seed (tính lại từ `vr13_headswap.json`, khớp Bảng S14).
+- Code availability trỏ tới release v1.29-submission (cần tạo tag khi commit).
