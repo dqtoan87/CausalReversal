@@ -741,3 +741,16 @@ Không có lần chạy mới; không đổi phân tích hay số liệu.
   tertile ngoài.
 - Rút gọn: gộp câu mở đầu Bảng S3, câu kết §S3, câu ngưỡng theo site ở §S7 (0.63 và fixed mixture đã có ở Bảng S68).
 - Code availability trỏ tới release v1.31-submission (cần tạo tag khi commit).
+
+## 60. Sửa theo phản biện review_49_3 (2026-12-18)
+
+Không có lần chạy mới; không đổi phân tích hay số liệu.
+- Bảng S3, dòng "Phase diagram, population learner": tách hai số đếm lấy từ `vr2_phase_diagram.json` — 469 marginal
+  association reversals (category = reversal, vùng của Lemma 1) và 470 learner coefficient reversals
+  (M2_coef_reversed); agreement 647/648 (0.998). Build kiểm khớp với summary của JSON.
+- §S3: quần thể bất đồng nằm gần biên δ = θ, phía attenuation; log OR_{D|S} = θ − δ = +0.05 trong khi hệ số M2 là
+  −0.001 (sinh từ JSON, assert đúng một trường hợp, attenuation, β_M2 < 0 < θ − δ < θ).
+- §S7, Hình S3: chú thích và đoạn dẫn nêu hai trục (π₀¹, γ), A_95 là A lớn nhất trên lưới đạt ngưỡng 95 percent của
+  Bảng S70, và mỗi đường là tập (π₀¹, γ) với A(π₀¹, γ) = A_95 (đúng với `ax.contour(..., levels=[A_max95])` trong
+  `vr41_marginal_site.py`). Miền A < A_95 là bên phải và bên dưới đường (A giảm theo π₀¹, tăng theo γ khi γ > 0).
+- Code availability trỏ tới release v1.32-submission (cần tạo tag khi commit).

@@ -45,6 +45,12 @@ def t_theory():
     nsym = sum(1 for k, v in sym.items() if isinstance(v, bool) and k != "all_passed")
     joint = t["isic2024_slopes"]["joint"]
     rj = [v["identity_residual"] for v in joint.values()]
+    pr = p["rows"]
+    nreg = sum(r["category"] == "reversal" for r in pr)
+    nlearn = sum(bool(r["M2_coef_reversed"]) for r in pr)
+    nagree = sum((r["category"] == "reversal") == bool(r["M2_coef_reversed"]) for r in pr)
+    assert nreg == ps["category_counts"]["reversal"] and len(pr) == ps["n_points"]
+    assert abs(nagree / len(pr) - ps["M2_coef_vs_tertile_theorem4_agreement"]) < 1e-12
     rows = [("Proposition 1, learner gap and general offset", "5,000 random models; symbolic", "exact to machine precision; verified symbolically"),
             ("Lemma 1, identity", f"{a['n_models']:,} random models",
              f"max error {sci(a['max_abs_identity_error'])}; region agreement {a['category_agreement']:.3f}"),
@@ -54,7 +60,8 @@ def t_theory():
             ("Lemma 2, verification floor 0.5", "48 population learners",
              f"max coefficient error {b['floored_max_abs_err_M2']:.3f}; reversal agreement {b['floored_reversal_agreement']:.3f}"),
             ("Phase diagram, population learner", f"{ps['n_points']} populations",
-             f"{ps['category_counts']['reversal']} reversals; agreement {ps['M2_coef_vs_tertile_theorem4_agreement']:.3f}"),
+             f"{nreg} marginal association reversals; {nlearn} learner coefficient reversals; "
+             f"agreement {nagree} of {ps['n_points']} ({ps['M2_coef_vs_tertile_theorem4_agreement']:.3f})"),
             ("Phase diagram, prediction from observables", f"{ps['n_points']} populations",
              f"sign agreement {ps['observable_prediction_agreement']:.3f}"),
             ("Phase diagram, finite-sample perceptron", "24 populations, 300,000 lesions each",
@@ -1494,6 +1501,21 @@ def n_readout_ratio():
 
 
 NUMS.update({"readout_ratio": n_readout_ratio})
+
+
+def n_phase_disagree():
+    rows = J("vr2_phase_diagram.json")["rows"]
+    mis = [r for r in rows if (r["category"] == "reversal") != bool(r["M2_coef_reversed"])]
+    assert len(mis) == 1
+    r = mis[0]
+    gap = r["theta"] - r["delta"]
+    assert r["category"] == "attenuation" and r["M2_coef_reversed"] and r["beta_M2"] < 0 < gap < r["theta"]
+    assert abs(gap - r["logOR_DS"]) < 1e-9
+    return (f"The remaining population lies close to the boundary δ = θ, on the attenuation side (Fig. S1). "
+            f"There log OR_{{D|S}} = θ − δ is {s(gap)}, whereas the verified-only learner slope is {s(r['beta_M2'], 3)}.")
+
+
+NUMS.update({"phase_disagree": n_phase_disagree})
 
 
 def main():
