@@ -3903,3 +3903,452 @@ _split_wrap("size_defs_sentence", [("The two concepts are robust along different
                                     "outer-tertile contrast.",
                                     "The quantile-separation labels apply only to the outer-tertile contrast.")])
 
+
+
+# ======================================================================
+# Final wording of the result sentences. Image-feature disease bounds come from vr59 (upper bound min{q̂/s, 1}, no σ̂);
+# refit centers, effects from the neutral dose, the tag and link steps and the count benchmark come from vr60.
+import re as _re60
+
+
+def _v59():
+    d = J("vr59_image_bounds.json")
+    assert d["B"] == 1000 and d["bound"] == "min{q/s, 1}"
+    return d
+
+
+def _p59():
+    return J("vr59_image_points.json")
+
+
+def _v60():
+    return J("vr60_stored_checks.json")
+
+
+def _psi_cell(f, c, k):
+    """Table 2 and Table S21: tabular rows from vr30 (σ̂ on the tabular input), image rows from vr59 (floor branch only)."""
+    if f == "tabular":
+        e = dict(_v30()["families"][f]["concepts"][c][k])
+        if c == "color_variegation":
+            e["delta_q"] = _dq_tab()[k]
+        return e
+    return _v59()["concepts"][c][k]
+
+
+def _dq_tab():
+    """Δ̂_q of the tabular rows: seed-averaged curve of ψ̂_L at a floor of one in vr30/, checked against the refit of vr38."""
+    c = _v30_mean_curves()["tabular"]; d38 = J("vr38_logit_tail.json")["families"]["tabular"]; out = {}
+    for k in EST:
+        out[k] = float(c[k][-1])
+        assert abs(out[k] - d38[k]["contrast_logit"]) < 1e-4
+    return out
+
+
+def _logloss(f, k):
+    return (_v30()["families"][f] if f == "tabular" else _v59())["diagnostics"][k]["logloss"]
+
+
+def _one(pattern, text):
+    m = _re60.findall(pattern, text)
+    assert len(m) == 1, (pattern, len(m))
+    return m[0]
+
+
+# ---- Section IV-A: gap at the level of the labels; center of the refitted contrasts
+def _center_sentence(m=None):
+    r = _v60()["refit_center"]; im = r["image"]; n = 0
+    for f in FAMS:
+        for c in CL:
+            g = r[f][c]["gap"]["q_bonf"]; n += int(g[0] > 0 or g[1] < 0)
+    assert n == 10
+    co, si = im["color_variegation"], im["size"]
+    assert co["separated_quantiles"] and si["separated_quantiles"] and co["separated_reflected"] and not si["separated_reflected"]
+    assert si["M0"]["reflected"][0] > 0 and si["M2"]["reflected"][0] < 0 < si["M2"]["reflected"][1]
+    return (f"The gap Δ_M0 − Δ_M2 was more stable than the two signs: its 0.42 to 99.58 percent interval excluded zero in all 10 "
+            f"cells. Refitting also moved the center of the primary M0 contrasts toward zero. With image features, the mean over replicates "
+            f"was {s(co['M0']['mean'])} for color variegation and {s(si['M0']['mean'])} for size, against point estimates of "
+            f"{s(co['M0']['point'])} and {s(si['M0']['point'])}. As a sensitivity check, we reflected each interval about its point "
+            f"estimate. The reflected intervals kept the signs of color variegation apart, but for size the M2 interval became "
+            f"[{u(si['M2']['reflected'][0])}, {s(si['M2']['reflected'][1])}] (Supplementary Table {_stab('center60')}).")
+
+
+_split_wrap("jb_sentence", [
+    ("The gap Δ_M0 − Δ_M2 was more stable than the full reversal: its 95 percent resampling quantile interval excluded zero in all "
+     "10 primary and secondary cells.", "{CENTER}"),
+    ("In three other cells, whose labels were also resolved, the 0.42 to 99.58 percent resampling quantile interval of Δ_M0 reached "
+     "zero once training variability was included. Lesion-skin contrast had opposite point signs in both families, but its "
+     "intervals did not separate them.",
+     "In three other cells, size with tabular features and lesion-skin contrast in both families, the interval of Δ_M0 reached zero."),
+    ("The remaining cell, color variegation with tabular features, sits on the boundary. Its lower endpoint of Δ_M0 was +0.01, but "
+     "this label was reproduced in only 72 percent of Monte Carlo resamples, so we report it as unresolved",
+     "Color variegation with tabular features sits on the boundary. Its lower endpoint of Δ_M0 was +0.01, and its label was "
+     "reproduced in only 72 percent of Monte Carlo resamples, so we report it as unresolved")])
+_jb_60 = NUM["jb_sentence"]
+NUM["jb_sentence"] = lambda: _jb_60().replace("{CENTER}", _center_sentence())
+
+
+def _size_val():
+    e = J("vr47_counts_audit.json")["allsplits_mc"]["image"]["size"]
+    assert e["label"] == "Bonferroni" and e["reproduced"] > 0.99 and e["d0_bonf"][0] > 0
+    return (f"The label of size with image features did not change, with a lower endpoint of Δ_M0 of {s(e['d0_bonf'][0])}, and it was "
+            f"resolved.")
+
+
+_split_wrap("resample_sentence", [
+    ("This label is unresolved: it was reproduced in only 57 percent of Monte Carlo resamples.",
+     "This label is unresolved: it was reproduced in only 57 percent of Monte Carlo resamples. {SIZEVAL}"),
+    (" The quantile-separation labels rest on the bootstrap alone (Supplementary Section S6).", " (Supplementary Section S6)."),
+    (" for color variegation and for size.", " for color variegation and for size{END}")])
+_rs_60 = NUM["resample_sentence"]
+NUM["resample_sentence"] = lambda: _rs_60().replace("{SIZEVAL}", _size_val()).replace("{END} (", " (")
+
+
+# ---- Section IV-B: source of training negatives, with the tagged arm; dose effects from the neutral rule
+def matched_paragraph():
+    z = _mt_summary(); m = z["m"]["families"]; VS = ("random", "biopsied")
+    assert min(z["n_neg"]) == 20 and max(z["hi"]) < 0 and min(z["sc"]) == max(z["sc"]) == 20
+    d = [J("vr56_stored_checks.json")["matched"]["families"][f][c]["difference"] for f in FAMS for c in ("color_variegation", "size")]
+    assert min(d) > 0
+    tc = [m[f]["color_variegation"][f"tagged|{v}"] for f in FAMS for v in VS]
+    bc = [m[f]["color_variegation"][f"biopsied|{v}"]["mean"] for f in FAMS for v in VS]
+    ts = [m[f]["size"][f"tagged|{v}"]["n_pos"] for f in FAMS for v in VS]
+    assert all(x["n_pos"] == 0 for x in tc)
+    return (
+        "A size-matched control drew 178 of the 222 recorded-positive training lesions and 320 recorded negatives per replicate, so "
+        "every arm had the class composition of M2. In the version fixed by the analysis lock, each arm also drew its own validation "
+        "set. With random recorded negatives, the contrasts of color variegation and size were positive in 20 of 20 replicates in "
+        "both families; with biopsied ones they were negative in 20 of 20. A post-inspection version shared the recorded-positive "
+        "lesions, validation set and seed across arms, so the arms differed only in the source of their training negatives. Replacing "
+        "random by biopsied training negatives then changed both contrasts from positive to negative in 20 of 20 replicates, in both "
+        "families and with random or biopsied validation negatives. The mean paired effects "
+        f"τ̂_pool(*v*) ranged from {u(min(z['mean']))} to {u(max(z['mean']))}. They were {u(min(d))} to {u(max(d))} smaller in "
+        "magnitude with biopsied than with random validation negatives. The effect is identified by design within the released "
+        "cohort. It is not the M0–M2 comparison, which also changes training size and class balance. The biopsied arms reuse most of "
+        "the same 400 lesions, so the replicates describe variability given that pool.\n\n"
+        "A third arm drew manually tagged negatives without linked histopathology. Its color contrast was also negative in 20 of 20 "
+        f"replicates in each of the four settings, with means of {u(min(x['mean'] for x in tc))} to {u(max(x['mean'] for x in tc))} "
+        f"against {u(min(bc))} to {u(max(bc))} for the biopsied arm. Color variegation thus reverses with negatives that were never "
+        f"linked to histopathology. Size was less consistent in this arm, with {min(ts)} to {max(ts)} of 20 replicates positive across "
+        "the settings. " + _lsc_sentence().replace(", so the control separates size from selection less clearly there", ""))
+
+
+def _tau_ref(c, f, k):
+    return _v60()["dose"][f"{f}|{c}|320"][k]
+
+
+def dose_sentence():
+    cells = [(c, f) for f in FAMS for c in PRIMARY]
+    t = {k: {(c, f): _tau_ref(c, f, k) for c, f in cells} for k in ("tau(0.5,0)", "tau(1,0)", "tau(1,-1)")}
+    rng = lambda k, f: f"{u(min(t[k][c, f]['mean'] for c in PRIMARY))} to {u(max(t[k][c, f]['mean'] for c in PRIMARY))}"
+    hi = max(x["ci"][1] for x in t["tau(1,0)"].values())
+    full = [x for x in t["tau(1,0)"].values() if x["n_pos_at_reference"] == 20]
+    part = t["tau(1,0)"]["lesion_skin_contrast", "image"]
+    assert len(full) == 5 and all(x["n_pos_to_neg"] == 20 for x in full) and part["n_pos_at_reference"] == part["n_pos_to_neg"] == 16
+    half = [x["n_pos_to_neg"] for x in t["tau(0.5,0)"].values()]
+    ex = list(t["tau(1,-1)"].values())
+    assert all(x["n_pos_to_neg"] == 20 for x in ex) and hi < 0
+    old = _dose_35()
+    n_dir = _one(r"moved in the predicted direction in (\d+ of the \d+) combinations", old)
+    d = J("vr54_scope_checks.json")["dose"]; co, si = d["color_variegation"], d["size"]
+    for c in ("color_variegation", "lesion_skin_contrast"):
+        assert d[c]["inclusion_ratio"]["0.5"] < d[c]["B_V_train"] < d[c]["inclusion_ratio"]["1.0"]
+    assert 1 < si["B_V_train"] < si["inclusion_ratio"]["0.5"] and si["share_capped"]["n_1.0"] == 213
+    sm = {f: _v60()["dose"][f"{f}|size|320"]["mean"] for f in FAMS}
+    big = _v60()["dose"]["image|color_variegation|3000"]
+    assert big["mean"]["1.0"] > 0 and big["tau(1,-1)"]["n_pos_to_neg"] == 8
+    return (
+        "The design fixes 320 recorded negatives in expectation; realized counts ranged from 282 to 360 per fit. Intervals are "
+        "bootstrap intervals over the 20 paired replicates and do not reflect patient sampling. At the neutral rule η = 0, which "
+        f"favors no concept, the mean contrast of every selected concept was positive. Moving to η = 1 had a mean effect τ̂_k(1, 0) of "
+        f"{rng('tau(1,0)', 'tabular')} with tabular features and {rng('tau(1,0)', 'image')} with image features, and every upper 95 percent endpoint was at most "
+        f"{u(hi)}. In five of the six combinations the contrast went from positive to negative in 20 of 20 replicates. For lesion-skin "
+        f"contrast with image features, it did so in all {part['n_pos_to_neg']} replicates that were positive at η = 0. At η = 0.5 "
+        f"every mean effect was already negative, but only {min(half)} to {max(half)} of 20 replicates changed sign. Between the two "
+        f"extreme doses, τ̂_k(1, −1) ranged from {u(min(x['mean'] for x in ex))} to {u(max(x['mean'] for x in ex))}, and the contrast "
+        f"changed sign in 20 of 20 replicates in all six combinations. The contrasts of the five concepts moved in the predicted "
+        f"direction in {n_dir} combinations of family, selected concept and responding concept (Supplementary Tables "
+        f"{_stab('spill46')} and {_stab('dose60')}).\n\n"
+        "The ratio of mean inclusion probability between the upper and lower tertiles sets these doses beside the release-level "
+        "verification ratio *B*_V among training recorded negatives. For color variegation, *B*_V was "
+        f"{co['B_V_train']:.2f}, between the ratios of {co['inclusion_ratio']['0.5']:.2f} at η = 0.5 and "
+        f"{co['inclusion_ratio']['1.0']:.2f} at η = 1, and lesion-skin contrast was similar. For size, *B*_V was "
+        f"{si['B_V_train']:.2f}, between no selection and the ratio of {si['inclusion_ratio']['0.5']:.2f} at η = 0.5, where the mean "
+        f"contrast was still {s(sm['tabular']['0.5'])} and {s(sm['image']['0.5'])}. It turned negative only at η = 1, where the ratio was "
+        f"{si['inclusion_ratio']['1.0']:.0f} and 213 of the 320 expected recorded negatives entered with probability one. These "
+        "ratios bracket *B*_V. We did not measure the contrast at a matching dose, and equal ratios need not select the same lesions "
+        f"within a tertile (Supplementary Table {_stab('dose54')}). With 3,000 expected recorded negatives, color variegation with "
+        f"image features had τ̂(1, −1) = {u(big['tau(1,-1)']['mean'])} {ci(big['tau(1,-1)']['ci'])}, yet its mean contrast did not "
+        "cross zero and changed sign in only 8 of 20 replicates. That configuration also used more validation negatives and larger "
+        "batches, so it does not isolate the training size.")
+
+
+# ---- Section IV-C: predicted gap, count benchmark, tag and link steps
+def bridge_sentence():
+    t = _v56()["bridge"]["total"]; b = _v60()["sign_benchmark"]
+    v22 = J("vr22_pointwise_bridge.json")["families"]; v33 = J("vr33_bridge_alt.json")["families"]
+    sl = " and ".join(f"{u(v22[f]['pointwise_slope'])} {ci(v22[f]['pointwise_slope_ci'])} for {f} features" for f in FAMS)
+    cal = {k: [v33[f][f"{k}|all"]["concept_calibration"] for f in FAMS] for k in ("mlp", "gbm")}
+    assert all(v22[f]["concepts"][c]["sign_agreement_frac"] >= 0.975 for f in FAMS for c in CL)
+    assert all(v33[f][f"{k}|all"]["n_concepts_975"] == 5 for f in FAMS for k in ("mlp", "gbm"))
+    assert [v33[f][f"{k}|support"]["n_concepts_975"] for f in FAMS for k in ("mlp", "gbm")] == [4, 5, 5, 5]
+    nG = [x["sign_G"] for f in FAMS for x in b[f]["concepts"].values()]
+    nL = [x["sign_logB"] for f in FAMS for x in b[f]["concepts"].values()]
+    assert all(b[f]["B"] == 200 for f in FAMS) and min(nL) >= 199 and min(nG) >= 195 and t["M2_majority"] == t["n"]
+    im, tb = b["image"], b["tabular"]
+    assert im["n_reps_G_smaller"] >= 190 and tb["n_reps_G_smaller"] < 100 and tb["mae_G"][0] > tb["mae_logB"][0]
+    assert t["offset_rule"] == 482 and t["n"] == 500
+    return (
+        "Proposition 1 is exact only for Bayes-optimal learners, so for trained networks we compare predicted and observed directions. "
+        "The gap is computed from Platt-calibrated logits on the full test population. ĝ is a perceptron or gradient-boosting model "
+        "of *S* among recorded negatives, clipped to [10⁻⁷, 1 − 10⁻⁷] and Platt-calibrated. The predicted gap Ĝ_k is *G*_k of "
+        "Section III-C with ĝ in place of *g*. Because log ĝ is finite even where *g* may be zero, this is a plug-in diagnostic. "
+        "With a perceptron for ĝ, the predicted gap had the observed sign in at least 97.5 percent of 200 joint resamples in 10 of 10 "
+        "combinations of concept and frozen-feature family. With gradient boosting it did so in 10 of 10 over 100 resamples. On the "
+        "test lesions above the 1st percentile of the common σ̂, a different evaluation population, the tabular perceptron agreed for "
+        f"4 of 5 concepts and the other three settings for 5 of 5 (Supplementary Table {_stab('bridge33')}). The ten cells share "
+        "patients and include correlated concepts, so they are not independent tests. No prediction was locked before the learners "
+        "were inspected.\n\n"
+        "The sign alone does not need an input-specific propensity. The log ratio of verification shares between the two tertiles, "
+        f"counted on the same resampled training lesions, matched the observed sign in at least {min(nL)} of the 200 resamples in "
+        "every cell. The two quantities differ in magnitude. With image features, the mean absolute error over the five gaps was "
+        f"{u(im['mae_G'][0])} for Ĝ_k and {u(im['mae_logB'][0])} for the count ratio, and Ĝ_k was closer in {im['n_reps_G_smaller']} of "
+        f"200 resamples. With tabular features it was not closer ({u(tb['mae_G'][0])} against {u(tb['mae_logB'][0])}; Supplementary "
+        f"Table {_stab('sign60')}). In this cohort the offset thus adds no sign information. Its use is to state which quantity on the "
+        "learner's input equals the gap, and under which conditions.\n\n"
+        f"Magnitude also depended on the model for ĝ, with calibration slopes of observed on predicted gap of "
+        f"{u(min(cal['mlp']))} to {u(max(cal['mlp']))} for the perceptron and {u(min(cal['gbm']))} to {u(max(cal['gbm']))} for "
+        "gradient boosting. Lesion by lesion, "
+        f"the calibrated logit gap rose with log ĝ with slope {sl}. Trained learners did not attain slope one even in semi-synthetic "
+        "designs where the identity holds exactly (Supplementary Section S2). In the first 50 resamples per family, the calibrated M0 "
+        f"contrast minus Ĝ_k had the sign of the fitted M2 contrast in {t['offset_rule']} of {t['n']} replicate-cell pairs. That sign "
+        "never varied within a cell, so these replicates cannot test a prediction of a change in it (Supplementary Table "
+        f"{_stab('bridge55')}).")
+
+
+def stage_sentence():
+    z = _v60()["stages"]["cohort"]; c, si, l = z["color_variegation"], z["size"], z["lesion_skin_contrast"]
+    for e in (c, si, l):
+        assert abs(e["ratio_tag"] * e["ratio_link"] - e["B_V"]) < 1e-9
+    assert c["ratio_link_ci"][0] > 1 and l["ratio_link_ci"][0] < 1 < l["ratio_link_ci"][1]
+    return (
+        "Because *S* = 1 implies *F* = 1 in the release, *B*_V is the product of two ratios: the share of recorded negatives that carry "
+        "a manual tag, and the share of tagged ones with linked histopathology. For color variegation, upper-tertile recorded negatives were "
+        f"tagged {u(c['ratio_tag'])} times as often as lower-tertile ones, and tagged ones were linked {u(c['ratio_link'])} times as "
+        f"often. For size the two ratios were {u(si['ratio_tag'])} and {u(si['ratio_link'])}, and for lesion-skin contrast "
+        f"{u(l['ratio_tag'])} and {u(l['ratio_link'])} (Supplementary Table {_stab('stage60')}). Much of the dependence on appearance "
+        "thus enters with the tag, which fits the reversal of color variegation in the tagged arm of Section IV-B. Both steps also "
+        "reflect recording and release rules, so neither can be assigned to the decision to biopsy.")
+
+
+def site_sentence():
+    old = NUM_site_prev()
+    n, pc = _one(r"\((\d+) test patients\)", old), _one(r"because (\d+) percent of white-light images", old)
+    w = _one(r"white light \((\d+) patients\)", old); k = _one(r"positive in all (\d+) acquisition sites", old)
+    return (f"The adjusted log odds ratio of verification between the outer tertiles of color variegation was positive in all {k} "
+            "acquisition sites where it could be estimated, with substantial heterogeneity. Leaving out one site at a time and "
+            "retraining kept the signs of both color contrasts in both families. With the learners held fixed, the signs also stayed "
+            f"opposite under cross-polarized light ({n} test patients) and under white light ({w}). Lighting and site cannot be "
+            f"separated, because {pc} percent of white-light images came from Site 5 (Supplementary Section S6).")
+
+
+NUM_site_prev = NUM["site_sentence"]
+
+
+# ---- Section IV-D
+def overlap_paragraph():
+    old = NUM_overlap_prev()
+    keep = _one(r"kept (\d+ to \d+) percent of test lesions", old)
+    lo = _one(r"it was between (−0\.\d+ and −0\.\d+) at the 5th and 10th thresholds", old)
+    n2 = _one(r"joint intervals below zero in (\d+ of \d+) combinations", old)
+    n0 = _one(r"joint interval of M0 reached zero in (\d+ of \d+) combinations", old)
+    tb = _one(r"the tabular-feature M0 contrast stayed between (\+[\d.]+ and \+[\d.]+),", old)
+    assert "Size with image features kept 95 percent intervals on opposite sides of zero at every threshold under every estimate of σ" in old
+    assert n2 == "18 of 18" and n0 == "15 of 18"
+    v19 = J("vr19_primary_bootstrap.json")["families"]
+    for q in ("0.01", "0.05", "0.1"):
+        for f in FAMS:
+            x = v19[f]["concepts"]["color_variegation"]["support"][q]["d0_ci95"]
+            assert x[0] <= 0 <= x[1]
+        x = v19["image"]["concepts"]["size"]["support"][q]
+        assert x["d0_ci95"][0] > 0 > x["d2_ci95"][1]
+    w = J("vr9_closing.json")["families"]["head_image"]["concepts"]["size"]["within_slope"]
+    p = J("vr40_support_composition.json")["partial_full"]; bal = J("vr54_scope_checks.json")["balance"]["balanced"]["size"]
+    assert w["M0"] > 0 and w["M2"] > 0 and p["image|M2|size"]["est"] > 0
+    return (
+        "M2 learns from verified lesions but is evaluated on the whole test population. We therefore restricted the evaluation to test "
+        "lesions whose σ̂ reached the 1st, 5th or 10th percentile among verified training lesions. This changes the evaluation "
+        "population. It does not show that both classes are present, because σ = *q* + (1 − *q*)*g* can be large while *g* is small. "
+        "σ̂ was fitted either on the tabular features for both families (common σ̂), which admits joint intervals, or on each learner's "
+        f"own input (input-matched σ̂), which kept {keep} percent of test lesions.\n\n"
+        f"The M2 contrast stayed below zero, with joint intervals below zero in {n2} combinations of primary comparison and threshold. "
+        "Size with image features kept 95 percent intervals on opposite sides of zero at every threshold and under every estimate of σ, "
+        "with refitted learners under the common σ̂ and with fixed learners otherwise. The M0 contrast of color variegation fell "
+        "instead. With refitted learners its joint interval reached zero at every threshold in both families. With the input-matched σ̂ and fixed "
+        f"learners, it was between {lo} at the 5th and 10th percentiles, the same sign as M2. The fall depended on σ̂: with σ̂ fitted "
+        f"on image features, the tabular-feature M0 contrast stayed between {tb}. Standardizing the restricted lesions on the five "
+        "measured concepts did not restore the M0 contrast (Supplementary Section S6).\n\n"
+        "The result for size is tied to the marginal tertile contrast. The within-patient slopes of size with image features were both "
+        f"positive ({s(w['M0'])} and {s(w['M2'])}). Weighting the tertiles toward the same distribution of the other four concepts also "
+        f"gave two positive values ({s(p['image|M0|size']['est'])} and {s(p['image|M2|size']['est'])}), but a standardized difference of "
+        f"{bal['max_smd_after']:.2f} remained. These values therefore do not settle whether size reverses with the other concepts held "
+        f"fixed (Supplementary Tables {_stab('partial40')} and {_stab('balance54')}).")
+
+
+NUM_overlap_prev = NUM["overlap_paragraph"]
+
+
+# ---- Section III-E and IV-F
+def nuis_sentence():
+    return ("For tabular features, σ̂ is an out-of-fold gradient-boosting estimate on the same input. It is held fixed in every "
+            "bootstrap replicate, so the stability threshold defined below is conditional on it. For image features no estimate of σ "
+            "enters. There we use the outer bound *p* ≤ min{*q*/*s*_min, 1}, which follows from the floor alone and equals *p̄* "
+            "wherever *q*/*s*_min is the active branch.")
+
+
+def psi_primary_sentence():
+    a, b = (_psi_cell(f, "color_variegation", "mlp_platt") for f in FAMS); sa, sb = (_psi_cell(f, "size", "mlp_platt") for f in FAMS)
+    sp = lambda e: [e["support"][q]["point"] for q in ("0.01", "0.05", "0.1")]
+    A, B_ = sp(a), sp(b)
+    assert A[0] == A[0] and all(x != x or x is None for x in A[1:]) and all(x == x for x in B_)
+    assert _fl(sa["lcb_floor"]) == "none" and _fl(sb["lcb_floor"]) != "none"
+    return (
+        "With the primary plug-in, the Platt-calibrated M0, the lower endpoint for color variegation became positive at a floor of "
+        f"{u(a['point'])} for the tabular-input target and {u(b['point'])} for the image-feature target. With training, validation and "
+        f"test patients resampled together, the stability threshold was " + (f"{u(a['lcb_floor'])} for both" if u(a['lcb_floor']) == u(b['lcb_floor']) else f"{u(a['lcb_floor'])} and {u(b['lcb_floor'])}") + ", with Monte Carlo "
+        f"ranges of {ci(a['lcb_floor_mc_range'])} and {ci(b['lcb_floor_mc_range'])}. It is not a confidence bound for the floor or for ψ. "
+        f"At a floor of 0.8, ψ̂_L was positive and Δ̂_M2 negative in the same one-seed replicate in {a['joint_counts']['0.8']} and "
+        f"{b['joint_counts']['0.8']} of 1,000 replicates. On the restricted test subsets of Section IV-D, the floor rose to "
+        f"{u(A[0])} at the 1st percentile with tabular features, and no floor up to one sufficed at the 5th and 10th. With image "
+        f"features it rose to {u(B_[0])}, {u(B_[1])} and {u(B_[2])}. Color variegation was chosen as the worked example after "
+        f"inspection. For size, the point floor was {u(sa['point'])} with tabular and {u(sb['point'])} with image features. Only the "
+        f"image-feature target had a stability threshold, {u(sb['lcb_floor'])} (Supplementary Section S7).")
+
+
+def _gaps60():
+    g = []
+    for f in FAMS:
+        for k in EST:
+            e = _psi_cell(f, "color_variegation", k)
+            lo, hi = (e["point"] - np.exp(-(e["delta_q"] + d)) for d in (-5e-5, 5e-5))
+            assert f"{lo:.3f}" == f"{hi:.3f}", (f, k, lo, hi)
+            g.append(e["point"] - np.exp(-e["delta_q"]))
+    assert min(g) > 0 and max(g) < 0.0115
+    return g
+
+
+def _above60():
+    """Lower-tertile lesions of color variegation with q̂ ≥ s at the point floor: tabular fits of vr55, image fits of vr59."""
+    uc = [_v55()["unclipped"]["tabular"][f"color_variegation|{k}"] for k in EST]
+    uc += [_p59()["unclipped"][f"color_variegation|{k}"] for k in EST]
+    assert len({z["lower_lesions"] for z in uc}) == 1
+    for k in EST:
+        assert _fl(_p59()["unclipped"][f"color_variegation|{k}"]["floor"]) == _fl(_psi_cell("image", "color_variegation", k)["point"])
+    return max(max(z["n_q_ge_floor"]) for z in uc), uc[0]["lower_lesions"], max(max(z["contribution"]) for z in uc)
+
+
+def psi_est_sentence():
+    e = {(f, k): _psi_cell(f, "color_variegation", k) for f in FAMS for k in EST}
+    g = _gaps60(); n, low, part = _above60()
+    ll = {k: [_logloss(f, k) for f in FAMS] for k in EST}
+    assert all(ll["gbm_platt"][i] > max(ll["mlp_platt"][i], ll["mlp_iso"][i]) for i in (0, 1))
+    z = e["image", "gbm_platt"]; th = _fl(z["lcb_floor"]); und = z["lcb_floor_mc_undefined"]
+    if th == "none":
+        bo = "With gradient boosting on image features, no floor up to one gave a positive lower endpoint in 95 percent of replicates. "
+    else:
+        assert z["n_pos_at_1"] >= 950 and 0.01 < und < 0.99, (z["n_pos_at_1"], und)
+        bo = (f"With gradient boosting on image features, the stability threshold was {th}, at the edge of the criterion: ψ̂_L was positive "
+              f"at a floor of one in {z['n_pos_at_1']} of 1,000 replicates, and {round(100 * und)} percent of Monte Carlo resamples gave no threshold. ")
+    return (
+        "The floor also moved with the estimator of *q* (Table 2). For the tabular-input target it was "
+        f"{u(e['tabular', 'mlp_iso']['point'])} with isotonic calibration and {u(e['tabular', 'gbm_platt']['point'])} with gradient "
+        f"boosting, against {u(e['tabular', 'mlp_platt']['point'])} with Platt calibration. For the image-feature target it was "
+        f"{u(e['image', 'mlp_iso']['point'])} and {u(e['image', 'gbm_platt']['point'])} against {u(e['image', 'mlp_platt']['point'])}. "
+        + bo +
+        "Gradient boosting had the highest log-loss of the three, but we do not privilege any of them.\n\n"
+        "The expansion of Section III-E explains this sensitivity. Where *q̂*/*s* is active and small, ψ̂_L(*s*) ≈ Δ̂_q + log *s* and "
+        "ψ̂_U(*s*) ≈ Δ̂_q − log *s*. The floor then lies close to exp(−Δ̂_q), a value set by the estimator of *q*. In Table 2 it lies "
+        f"{min(g):.3f} to {max(g):.3f} above that value. The approximation is not exact: at the point floors, up to {n} of the {low:,} lower-tertile lesions "
+        f"per fit had *q̂* ≥ *s*. After clipping, they contributed at most {part:.4f} to the lower-stratum mean, so these are floors of "
+        f"the clipped plug-in (Supplementary Table {_stab('clip59')}).")
+
+
+def tail_sentence():
+    e = _v55()["tail"]["tabular"]["color_variegation"]["mlp_platt|t0"]
+    n48 = J("vr48_nuisance_audit.json")["families"]["tabular"]["s_star"]; iso = _v55()["tail"]["tabular"]["iso_at_lower_all_test"]
+    assert _fl(n48["iso_1e-6"]) == _fl(_psi_cell("tabular", "color_variegation", "mlp_iso")["point"])
+    return (
+        "The differences arise where the data hold few events. With Platt calibration and tabular features, "
+        f"{round(100 * e['share_below_5e-4'])} percent of lower-tertile lesions had *q̂* < 5 × 10⁻⁴. They held {e['expected_tail']:.1f} of "
+        f"the {e['expected']:.1f} expected events, yet contributed {u(e['tail_contribution'])} of the stratum mean logit of "
+        f"{u(e['mean_logit'])} (Supplementary Table {_stab('tail55')}). Calibration approximately matches aggregate event risk, a sum of "
+        "*q*. It does not fix the mean of logit *q*, which is steep near zero. Isotonic calibration put "
+        f"{round(100 * iso)} percent of tabular test lesions at its lower bound of 10⁻⁶. Bounds of 10⁻⁵ or 10⁻⁷ moved the floor from "
+        f"{u(n48['iso_1e-6'])} to {u(n48['iso_1e-5'])} or {u(n48['iso_1e-7'])} (Supplementary Section S7). Better calibration alone "
+        "therefore cannot settle the sign. This limit is distinct from the width of the oracle set. For a given observed-data law, "
+        "evaluation law and floor, that width does not shrink with more data.")
+
+
+def t2_source():
+    return ("In Table 2, the columns of each row come from one run: the original fits with seeds 0 to 2 and 1,000 one-seed bootstrap "
+            "replicates that resample all three splits (Supplementary Table " + _stab("repro") + "). Tabular rows use *p̄* with σ̂ on "
+            "the tabular input, and image rows use min{*q̂*/*s*, 1}.")
+
+
+def t_psi_est():
+    out = ["| Features | Estimate of *q* | Δ̂_q | exp(−Δ̂_q) | Plug-in point tipping floor | Stability threshold [Monte Carlo range] | "
+           "Joint count at 0.8 | Test log-loss |", "| --- | --- | ---: | ---: | ---: | --- | ---: | ---: |"]
+    for f in FAMS:
+        for k in EST:
+            e = _psi_cell(f, "color_variegation", k)
+            lab = EST_LAB[k] + (", clipped at 10⁻⁶" if (f, k) == ("tabular", "mlp_iso") else "")
+            th = _fl(e["lcb_floor"]); r = e["lcb_floor_mc_range"]
+            assert e["lcb_floor_mc_undefined"] == 0 or th == "none" or (f, k) == ("image", "gbm_platt")
+            th += "" if th == "none" else f" [{u(r[0])}, " + ("none" if e["lcb_floor_mc_undefined"] > 0.025 else u(r[1])) + "]"
+            out.append(f"| {f} | {lab} | {u(e['delta_q'])} | {np.exp(-e['delta_q']):.3f} | {_fl(e['point'])} | {th} | "
+                       f"{e['joint_counts']['0.8']} of 1,000 | {_logloss(f, k):.4f} |")
+    return "\n".join(out)
+
+
+def _contain_sentence(m=None):
+    z = _v60()["containment"]
+    assert all(z[k]["sets"] == 96 for k in ("aligned", "null", "reversed"))
+    return (f"At this true floor the plug-in set contained ψ in {z['aligned']['contains']} of 96 sets with the positive target, "
+            f"{z['null']['contains']} with the near-zero one and {z['reversed']['contains']} with the negative one. Missing the target "
+            "and excluding zero on the wrong side are different failures.")
+
+
+_split_wrap("psi_sim_sentence", [
+    ("No plug-in set excluded zero on the side opposite to a target near +0.6 or −0.3.",
+     "No plug-in set excluded zero on the side opposite to a target near +0.6 or −0.3. {CONTAIN}")])
+_sim_60 = NUM["psi_sim_sentence"]
+NUM["psi_sim_sentence"] = lambda: _sim_60().replace("{CONTAIN}", _contain_sentence())
+
+
+# ---- Section IV-G
+_split_wrap("marg_paragraph", [
+    ("At the point estimates, RR_D > 1 needs a floor above 1/RR_Y = 0.51.",
+     "At the point estimates, a floor above 1/RR_Y = 0.51 guarantees RR_D > 1. Below it RR_D can still exceed one, depending on *A*."),
+    ("All 1,728 others met both signs from a floor of 0.77. The criterion counts all 2,000 resamples, so the largest joint "
+     "frequency was 86 percent and the 95 percent criterion was not met. Size met it at 0.72 with 1,900 of 2,000, exactly at the "
+     "boundary, and only 52 percent of Monte Carlo resamples of the resample indicators met it at all.",
+     "The other 1,728 met both signs from a floor of 0.77, at most 86 percent of all resamples, so the 95 percent criterion was not "
+     "met. Size met it only at the boundary, with 1,900 of 2,000 resamples at a floor of 0.72."),
+    ("and the benign-ratio benchmark for *A*", "and *B*_V as a benchmark for *A*")])
+
+
+# ---- Introduction, Discussion and Conclusion: static text checked against the stored results
+def headswap_sentence():
+    h = _v60()["headswap"]["color_variegation"]
+    runs = [r for r in J("vr13_headswap.json")["runs"] if r["head"] == "M2"]
+    assert len(runs) == 10 and all(r["delta"]["color_variegation"] < 0 for r in runs)
+    return ("In a head swap, new linear heads were trained on the frozen fine-tuned encoders. Heads trained under M2 gave a negative color "
+            "contrast on either encoder in all five seeds. But heads retrained under M0 gave a contrast of only "
+            f"{s(h['mean_retrained_M0'])}, against {s(h['mean_finetuned_M0'])} for the fine-tuned networks on the same seeds. The swap "
+            "therefore does not locate the reversal within the original networks (Supplementary Section S5).")
+
+
+NUM.update({"matched_paragraph": matched_paragraph, "dose_sentence": dose_sentence, "bridge_sentence": bridge_sentence,
+            "stage_sentence": stage_sentence, "site_sentence": site_sentence, "overlap_paragraph": overlap_paragraph,
+            "nuis_sentence": nuis_sentence, "psi_primary_sentence": psi_primary_sentence, "psi_est_sentence": psi_est_sentence,
+            "tail_sentence": tail_sentence, "t2_source": t2_source, "headswap_sentence": headswap_sentence})
+TABLE.update({"psi_est": t_psi_est})

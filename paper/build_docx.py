@@ -29,10 +29,11 @@ FIGS = {"1": "fig1_mechanism.png", "2": "fig2_learned_reversal.png", "3": "fig3_
         "S1": "figS1_phase_diagram.png", "S2": "figS2_finetune.png", "S3": "figS3_logit_benchmark.png"}
 DOCS = {"paper": ("paper.md", "paper.docx", True), "supplementary": ("supplementary.md", "supplementary.docx", False)}
 
-# a subscript follows an italic letter (*a*), a Greek letter, ĝ, E, OR or RR
-SUB = re.compile(r"(\*[A-Za-z]\*|[ΔψπκμτσθE]|ĝ|OR|RR)_(\{[^}]*\}|[A-Za-z0-9ηω]+)")
+# a subscript follows an italic letter (*a*), a Greek letter, ĝ, Ĝ, â, E, P, OR or RR; a hat or bar may follow the letter
+HAT = "[\u0300-\u036f]?"
+SUB = re.compile(r"(\*[A-Za-z]" + HAT + r"\*|[ΓΔΣψπκμτσθλβρ]" + HAT + r"|(?<![A-Za-z0-9_])[EP]|[ĝĜâ]|OR|RR)_(\{[^}]*\}|[A-Za-z0-9ηωξφ]+)")
 # plain-text symbols that need italics and a subscript
-PLAIN = [(re.compile(r"τ̂_k"), "τ̂~k~"), (re.compile(r"\*z\*_k,i"), "*z*~k,i~"), (re.compile(r"π_η,i"), "π~η,i~"),
+PLAIN = [(re.compile(r"\*a\*_k\^Z"), "*a*~k~^Z^"), (re.compile(r"Δ̂\*_m\b"), "Δ̂\\*~m~"), (re.compile(r"\*z\*_k,i"), "*z*~k,i~"), (re.compile(r"([πρ])_η,i"), r"\1~η,i~"), (re.compile(r"τ²_site"), "τ²~site~"), (re.compile(r"π\^G"), "π^G^"),
          (re.compile(r"θ\*_m\b"), "θ\\*~m~"), (re.compile(r"(?<![\w*`])s_(low|high)\b"), r"*s*~\1~"),
          (re.compile(r"(?<![\w*`])z_k\b"), "*z*~k~"), (re.compile(r"(?<![\w*`])Q_\{([^}]*)\}"), r"*Q*~\1~"),
          (re.compile(r"(?<![\w*`])Q_a\b"), "*Q*~a~")]

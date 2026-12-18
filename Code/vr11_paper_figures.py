@@ -100,10 +100,10 @@ def fig1():
     a.text(-0.6, 7.4, "a", fontsize=11, fontweight="bold")
     regions(b, 6)
     b.set_xlim(-4, 4); b.set_ylim(-4, 4)
-    b.text(1.0, 3.2, "reversal", color=INK, fontsize=8); b.text(2.6, 1.0, "attenuation", color=INK, fontsize=8)
-    b.text(1.2, -2.5, "amplification", color=INK, fontsize=8); b.text(-3.6, -3.2, "reversal", color=INK, fontsize=8)
+    b.text(0.4, 3.2, "reversal", color=INK, fontsize=8); b.text(3.9, 1.0, "attenuation", color=INK, fontsize=8, ha="right")
+    b.text(1.2, -2.5, "amplification", color=INK, fontsize=8); b.text(-0.3, -3.2, "reversal", color=INK, fontsize=8, ha="right")
     b.text(-3.8, -1.0, "attenuation", color=INK, fontsize=8); b.text(-3.6, 2.5, "amplification", color=INK, fontsize=8)
-    b.text(2.2, 2.9, r"$\delta = \theta$", color=INK, fontsize=8, rotation=45)
+    b.text(2.15, 2.75, r"$\delta = \theta$", color=INK, fontsize=8, rotation=41)
     b.set_xlabel(r"$\theta = \log \mathrm{OR}_D$  (true disease contrast)")
     b.set_ylabel(r"$\delta = \log B - \log A$  (differential verification)")
     b.text(-4.9, 4.3, "b", fontsize=11, fontweight="bold")
@@ -144,11 +144,10 @@ def fig_external():
         r1 = e["reference_A1"]["0.5"]; x, y = r1["theta"], r1["delta"]
         b.scatter([x], [y], s=46, marker="o", facecolors=SURF, edgecolors=INK, linewidth=1.1, zorder=4,
                   label=r"ISIC-2024, $A = 1$" if c == "color_variegation" else None)
-        off = {"color_variegation": (10, 3), "size": (8, -10), "lesion_skin_contrast": (-6, 9)}[c]
-        b.annotate(CL[c], (x, y), xytext=off, textcoords="offset points", fontsize=6.8, ha="right" if off[0] < 0 else "left")
+        b.text(x + 0.06, y + 0.13, CL[c], fontsize=6.6, rotation=45, rotation_mode="anchor", transform_rotates_text=True)
     b.set_xlim(-0.6, 2.8); b.set_ylim(-0.6, 2.8)
     b.set_xlabel(r"$\theta = \log \mathrm{OR}_D$"); b.set_ylabel(r"$\delta = \log B - \log A$")
-    b.legend(frameon=False, fontsize=6.5, loc="upper left")
+    b.legend(frameon=False, fontsize=6.5, loc="lower right", borderaxespad=0.2, labelspacing=0.3)
     fig.tight_layout(); save(fig, "fig4_external_boundary.png")
 
 
@@ -190,7 +189,7 @@ def fig4():
         a.plot(etas, m, marker=mk, color=col, lw=1.6, ms=5, label=f"{fam}, learned")
         d0 = m[list(etas).index(0.0)]
         sl = r["pred"]["slope"]
-        a.plot(etas, d0 + sl * etas, color=col, lw=1.1, ls="--", label=f"{fam}, predicted from input")
+        a.plot(etas, d0 + sl * etas, color=col, lw=1.1, ls="--", label=f"{fam}, predicted slope through $\\eta = 0$")
     a.axhline(0, color=INK2, lw=0.9); a.grid(color=GRID, lw=0.6); a.set_xlim(etas.min() - 0.2, etas.max() + 0.2)
     a.set_xlabel(r"Selection dose $\eta$ on recorded-negative training lesions"); a.set_ylabel(r"Learned logit $\Delta$, color variegation")
     a.legend(frameon=False, fontsize=6.6)

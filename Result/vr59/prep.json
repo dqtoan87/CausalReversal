@@ -1,0 +1,5 @@
+{
+ "sha256_features": "08e7e1559bba50d23d12508a5153383f9e33ecbbb074c1cf6cdb8b80ea16ea01",
+ "sha256_pca": "df0a5db95dd27762f0515ad9443ddb483bf4d5d3ff1df866bb3fb3f26ba99fde",
+ "pca": "PCA(64, random_state=0), one BLAS thread, every fourth training lesion"
+}

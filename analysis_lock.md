@@ -754,3 +754,20 @@ Không có lần chạy mới; không đổi phân tích hay số liệu.
   Bảng S70, và mỗi đường là tập (π₀¹, γ) với A(π₀¹, γ) = A_95 (đúng với `ax.contour(..., levels=[A_max95])` trong
   `vr41_marginal_site.py`). Miền A < A_95 là bên phải và bên dưới đường (A giảm theo π₀¹, tăng theo γ khi γ > 0).
 - Code availability trỏ tới release v1.32-submission (cần tạo tag khi commit).
+
+## 61. Bổ sung hậu nghiệm: cận bệnh cho đặc trưng ảnh và kiểm tra trên kết quả lưu trữ (2026-12-18)
+
+Mọi phần dưới đây được thêm sau khi đã xem kết quả chính. Không đổi định nghĩa estimand, phân chia bệnh nhân, quy tắc
+nhãn của Bảng 1 hay phân tích chính.
+- `vr59_image_bounds.py` (tóm tắt ở `vr59_summary.py`, chạy bằng `supervise_vr59.sh`): cận trên của nguy cơ bệnh cho đặc
+  trưng ảnh dùng min{q̂/s, 1} thay cho p̄ với σ̂ tính trên đặc trưng bảng. Lý do: Mệnh đề 2 cần q và σ trên cùng một đầu
+  vào; σ̂ bảng không có điều kiện trên đặc trưng ảnh. Cận mới chỉ cần sàn và q, nên luôn hợp lệ và không hẹp hơn p̄.
+  1.000 lần lặp, cùng cách rút bệnh nhân và seed với `vr30_q_bootstrap.py`; mọi bảng có cận ảnh đọc từ lần chạy này.
+  PCA của gradient boosting tính với một luồng BLAS để lặp lại được.
+- σ̂ bảng chỉ còn dùng cho cận của đặc trưng bảng và để định nghĩa các tập con test (§IV-D, hai sàn của §S7).
+- `vr60_stored_checks.py` (không refit): tâm và khoảng phản xạ của bootstrap chính; hiệu ứng liều so với η = 0; mốc so sánh
+  dấu bằng tỷ số tỷ lệ xác minh; phân rã B_V = tỷ số gắn thẻ × tỷ số liên kết; so head swap với mạng fine-tune cùng seed;
+  số tập plug-in chứa ψ; số ca theo lớp và tertile.
+- Phần half-sampling (`vr36_subsample.py`) chỉ báo khoảng 2,5 đến 97,5 phần trăm và tần suất dấu, không gắn nhãn tách.
+- Hình 3(a) và Hình 4 chỉ đổi chú giải và vị trí nhãn, không đổi dữ liệu vẽ.
+- Code availability trỏ tới release v1.33-submission (cần tạo tag khi commit).
