@@ -1317,7 +1317,7 @@ def n_semi53():
             f"{tot('aligned', 'tip_higher')}. With the near-zero target, it was below in {tot('null', 'tip_lower')} of {n}. Every plug-in set "
             f"combines *q̂* with σ̂, so these counts do not isolate the estimate of *q*. Every set of this test, also for image features, uses both branches of *p̄*. "
             "The bound min{*q̂*/*s*, 1} of the image rows of Table 2 is never below the plug-in *p̄* with the same *q̂* and floor. At each input it gives an interval that contains "
-            "the two-branch one, and so a wider set for ψ. With that bound, the wrong signs would thus stay at zero, the exclusions of zero could only fall and the sets "
+            "the two-branch one, and so a wider set for ψ. With that bound and the same draws, weights and clipping, the wrong signs would thus stay at zero, the exclusions of zero could only fall and the sets "
             "containing ψ could only rise. This test uses point sets at the true floor. It does not examine the bootstrap stability threshold or the joint counts of Table 2.")
 
 
@@ -1941,14 +1941,15 @@ def n_export61():
 
 def t_refit61():
     d = _v61(); fx = d["fixed"]["families"]
-    out = ["| Features | Concept | Original learners, Δ_M0 / Δ_M2 | Refitted Δ_M0 [95%] | Refitted Δ_M2 [95%] | Opposite signs | Separated at 95% / at 0.42 and 99.58% | Calibrated gap / Ĝ_k / log count ratio, medians | Point tipping floor / stability threshold |",
+    out = ["| Features | Concept | Original learners, Δ_M0 / Δ_M2: all test lesions; restricted | Refitted Δ_M0 [95%] | Refitted Δ_M2 [95%] | Opposite signs | Separated at 95% / at 0.42 and 99.58% | Calibrated gap / Ĝ_k / log count ratio, medians | Point tipping floor / stability threshold |",
            "| --- | --- | --- | --- | --- | ---: | --- | --- | --- |"]
     for f in FAMS2:
         for c in CL:
             e = d["families"][f]["concepts"][c]; x = fx[f][c]; ys = lambda v, r_: ("yes" if v else "no") + ("" if r_ >= 0.95 else ", unresolved")
             tag = "" if c in PRIMARY_SUPP else "; outside the family"
             fl = "outside the analysis" if "psi" not in e else f"{_f(e['psi']['point_floor'])} / {_f(e['psi']['stability'])}"
-            out.append(f"| {f} | {CL[c]} | {s(x['M0']['point'])} / {s(x['M2']['point'])} | {s(e['M0']['point'])} {ci(e['M0']['ci95'])} | {s(e['M2']['point'])} {ci(e['M2']['ci95'])} | "
+            a = J("vr60_stored_checks.json")["refit_center"][f][c]
+            out.append(f"| {f} | {CL[c]} | {s(a['M0']['point'])} / {s(a['M2']['point'])}; {s(x['M0']['point'])} / {s(x['M2']['point'])} | {s(e['M0']['point'])} {ci(e['M0']['ci95'])} | {s(e['M2']['point'])} {ci(e['M2']['ci95'])} | "
                        f"{e['n_opposite']:,} of {d['families'][f]['B']:,} | {ys(e['sep95'], e['mc_reproduce_95'])} / {ys(e['sep_bonf'], e['mc_reproduce_bonf'])}{tag} | "
                        f"{s(e['gap_cal']['median'])} / {s(e['G']['median'])} / {s(e['logB']['median'])} | {fl} |")
     return "\n".join(out)
@@ -2114,10 +2115,12 @@ def n_aggregation64():
     d = J("vr64_stored_checks.json")["aggregation"]; rows = [e for c in PRIMARY_SUPP for e in d[c]]
     grp = max(abs(e["test"][k] - e["train_pool"][k]) for e in rows for k in ("mean_of_log", "log_of_mean")); x = d["size"][2]
     assert grp == abs(x["test"]["log_of_mean"] - x["train_pool"]["log_of_mean"])
+    j = J("vr65_stored_checks.json")["jensen"]["size"]["1.0"]; assert max(j[g]["J_lower"] for g in j) < 0.01
     ordr = [abs(e[g]["mean_of_log"] - e[g]["log_of_mean"]) for e in rows if e is not x for g in ("test", "train_pool")]
     return (f"The choice of lesions moved a prediction by at most {u(grp)}. The order of averaging moved it by {u(x['train_pool']['mean_of_log'] - x['train_pool']['log_of_mean'])} on the training pool and "
-            f"{u(x['test']['mean_of_log'] - x['test']['log_of_mean'])} on the test lesions for size from 0 to 1, and by at most {u(max(ordr))} in the other cells. With the rule known, the large gap between the two "
-            "predictions for this dose therefore comes from averaging before or after the logarithm. For image features, a third difference enters. The offset replaces *z*_k by its "
+            f"{u(x['test']['mean_of_log'] - x['test']['log_of_mean'])} on the test lesions for size from 0 to 1, and by at most {u(max(ordr))} in the other cells. For this dose, the order of averaging thus explains most "
+            f"of the difference between the two predictions computed from the known rule, and the choice of lesions a small part. Script `vr65_stored_checks.py` gives *J*_t by tertile. At η = 1 for size, it was {u(j['test']['J_upper'])} in the upper "
+            f"tertile on the test lesions and {u(j['train_pool']['J_upper'])} on the training pool, and below 0.01 in the lower tertile on both. At η = 0 the rule is constant and *J*_t = 0. For image features, a third difference enters. The offset replaces *z*_k by its "
             f"ridge estimate from the input, which gave {u(x['image_input_offset'])} instead of {u(x['test']['mean_of_log'])} in this cell. These numbers compare predictions. They do not explain why a trained "
             "network is closer to one of them.")
 
@@ -2166,6 +2169,45 @@ def n_sigma63():
             "depends on the estimate of σ.")
 
 
+def t_pools65():
+    d = J("vr65_stored_checks.json")["pools"]; ks = ("random", "tagged", "biopsied"); pc = lambda k, n: f"{n:,} ({100 * n / d[k]['lesions']:.1f}%)"
+    row = lambda lab, f: f"| {lab} | " + " | ".join(f(k) for k in ks) + " |"
+    out = ["| Attribute | All recorded negatives | Manually tagged, no linked histopathology | Biopsied |", "| --- | ---: | ---: | ---: |",
+           row("Lesions", lambda k: f"{d[k]['lesions']:,}"), row("Patients", lambda k: f"{d[k]['patients']:,}"),
+           row("Diameter below 2.5 mm", lambda k: pc(k, d[k]["below_cut"])), row("White light", lambda k: pc(k, d[k]["white"]))]
+    out += [row(x, lambda k, x=x: pc(k, d[k]["site"][x])) for x in d["random"]["site"]]
+    out += [row(f"{CL[c]}, {n} tertile", lambda k, c=c, t=t: pc(k, d[k]["tertiles"][c][t])) for c in PRIMARY_SUPP for t, n in (("0", "lower"), ("1", "upper"))]
+    return "\n".join(out)
+
+
+def n_pools65():
+    d = J("vr65_stored_checks.json")["pools"]; ks = ("random", "tagged", "biopsied"); p = lambda f: [100 * f(d[k]) / d[k]["lesions"] for k in ks]
+    b, w, c = p(lambda e: e["below_cut"]), p(lambda e: e["white"]), p(lambda e: e["tertiles"]["color_variegation"]["1"]); w5 = min(d[k]["site_white"]["Site 5"] / d[k]["white"] for k in ks)
+    s4 = p(lambda e: e["site"]["Site 4"]); tr = lambda x: f"{x[0]:.1f}, {x[1]:.1f} and {x[2]:.1f} percent"
+    return (f"In the order all, tagged and biopsied, {tr(b)} of the lesions are below 2.5 mm, {tr(w)} were imaged under white light, {tr(s4)} come from Site 4 and {tr(c)} lie in the upper tertile of color variegation. "
+            f"Site 5 holds at least {math_floor(100 * w5)} percent of the white-light lesions of each pool, so lighting cannot be separated from site in any of them.")
+
+
+def n_protocols65():
+    d = J("vr65_stored_checks.json")["protocols"]; a, b = d["test_only"], d["refit"]
+    assert b["M0"]["min"] > 0 and all(e["refit_big"][1] < 0 for e in d["cells"].values())
+    return (f"The three protocols separate two changes. For the six primary comparisons, restricting only the test lesions of the original learners moved Δ_M0 by at most {u(a['M0']['max_abs'])} and Δ_M2 by at most {u(a['M2']['max_abs'])}. "
+            f"On the same restricted test lesions, refitting with filtered training and validation data raised Δ_M0 by {u(b['M0']['min'])} to {u(b['M0']['max'])} and moved Δ_M2 by at most {u(b['M2']['max_abs'])}, and all six M2 point estimates stayed negative. "
+            "Training and validation changed together, so this step does not isolate the effect of the training lesions.")
+
+
+def n_comp65():
+    d = J("vr40_support_composition.json")["support"]; c = "color_variegation"
+    k = {(f, n, q): d[f"{f}|M0|{n}|{q}|{c}"] for f in FAMS2 for n in ("mlp_tab", "mlp_img", "nuisance") for q in ("0.01", "0.05", "0.1")}
+    up = [x for x, e in k.items() if e["raw"] < 0 < e["transported"]]; dn = [x for x, e in k.items() if e["raw"] > 0 > e["transported"]]
+    assert up == [("tabular", "nuisance", "0.1")] and len(dn) == 3 and all(x[0] == "image" and x[1] != "mlp_img" for x in dn) and len(k) == 18
+    e = k[up[0]]
+    return (f"It changed the sign of the M0 point contrast in {len(up) + len(dn)} of {len(k)} settings, all with a σ̂ on the tabular features. With tabular features and the common estimate at the 10th percentile, it moved from {s(e['raw'])} to "
+            f"{s(e['transported'])} {ci(e['transported_ci'])}. In three settings with image features it moved from positive to negative. The sign thus has to be read with the estimate of σ and the threshold.")
+
+
+TABLES.update({"pools65": t_pools65})
+NUMS.update({"pools65": n_pools65, "protocols65": n_protocols65, "comp65": n_comp65})
 TABLES.update({"aggregation64": t_aggregation64})
 NUMS.update({"aggregation64": n_aggregation64, "samefits64": n_samefits64, "lower64": n_lower64})
 NUMS.update({"families63": n_families63, "arms63": n_arms63, "light63": n_light63, "sigma63": n_sigma63})

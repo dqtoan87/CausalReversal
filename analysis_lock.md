@@ -829,3 +829,15 @@ Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sá
 - Bài chính nêu thêm kết quả đã có ở các Bảng phụ lục: độ loang màu đổi sang dấu âm ở M0 khi giới hạn test theo σ̂ trên đầu vào của
   chính learner; tỷ lệ chứa giá trị thật của tập plug-in; tổ hợp site cố định.
 - Code availability trỏ tới release v1.36-submission (cần tạo tag khi commit).
+
+## 65. Bổ sung hậu nghiệm từ kết quả lưu trữ: khoảng Jensen, ba giao thức quanh 2,5 mm và nguồn mẫu âm (2026-12-19)
+
+Không huấn luyện learner nào. Mọi phần dưới đây được thêm sau khi đã xem kết quả ở mục 64, nên là phân tích mô tả hậu nghiệm.
+Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính.
+- `vr65_stored_checks.py`, phần `jensen`: J_t = log E[rho | t] - E[log rho | t] ở tertile dưới và trên, cho từng liều, trên test và trên
+  kho âm tính huấn luyện. Hiệu J_1 - J_0 là chênh lệch giữa log tỷ số trung bình và tương phản của trung bình log.
+- Phần `protocols`: thay đổi của sáu so sánh chính khi chỉ giới hạn test (learner gốc), rồi khi giới hạn cả train và validation và fit lại.
+  Train và validation đổi cùng lúc, nên không tách riêng tác động của tập train.
+- Phần `pools`: site, ánh sáng, đường kính và tertile của ba kho âm tính huấn luyện trong đối chứng cùng cỡ mẫu. Đây là thuộc tính đi kèm của
+  nguồn mẫu âm, không phải yếu tố được thao tác riêng.
+- Code availability trỏ tới release v1.37-submission (cần tạo tag khi commit).

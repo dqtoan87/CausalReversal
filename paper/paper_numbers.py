@@ -21,7 +21,7 @@ FAMS = ("tabular", "image")
 EST = ("mlp_platt", "mlp_iso", "gbm_platt")
 EST_LAB = {"mlp_platt": "perceptron, Platt", "mlp_iso": "perceptron, isotonic", "gbm_platt": "gradient boosting, Platt"}
 CO, SI, LS = PRIMARY
-WORD = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
+WORD = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
 _cache = {}
 
 
@@ -168,7 +168,7 @@ TABLE = {"primary": t_primary, "psi_est": t_psi_est}
 # ------------------------------------------------------------------ values
 def values():
     v = {}
-    v60, v61, v63, v64 = (J(f"{n}.json") for n in ("vr60_stored_checks", "vr61_export_rule", "vr63_stored_checks", "vr64_stored_checks"))
+    v60, v61, v63, v64, v65 = (J(f"{n}.json") for n in ("vr60_stored_checks", "vr61_export_rule", "vr63_stored_checks", "vr64_stored_checks", "vr65_stored_checks"))
     cnt = J("vr61/counts.json"); full, big = v60["stages"]["cohort"], cnt["populations"]["at_least_2.5"]
     v["n_test"] = f"{J('vr54_scope_checks.json')['patient']['n_lesions']:,}"
     # primary comparisons
@@ -181,6 +181,7 @@ def values():
     v["i_s_wp0"], v["i_s_wp2"] = s(w["M0"]), s(w["M2"])
     w = J("vr9_closing.json")["families"]["head_image"]["concepts"][SI]["slope"]; v["i_s_sl2"] = s(w["M2"])
     v["bi_opp"] = f"{v60['refit_center']['image']['border_irregularity']['n_opposite']:,}"; v["i_c_mc30"] = f"{round(100 * allsplits('image', CO)['reproduced'])}"
+    v["gap_min"] = f"{min(v60['refit_center'][f][c]['gap']['n_sign_of_point'] for f in FAMS for c in CL):,}"
     v["t_c_mc"] = f"{round(100 * prim('tabular', CO)['label_stability'])}"
     # designed selection
     m = J("vr55_checks.json")["matched"]["families"]; vs = ("random", "biopsied")
@@ -208,10 +209,15 @@ def values():
         q = pair(f, SI); v[f"dp_{k}_s_obs"], v[f"dp_{k}_s_off"] = u(q["observed"]), u(q["offset"])
         e = v64["closeness"][f]["without_size_0_to_1"]; v[f"cl_{k}_off"], v[f"cl_{k}_cnt"] = u(e["err_offset"]), u(e["err_count"])
     v["dp_s_cnt"] = u(pair("image", SI)["count"])
-    v["dp_s_off_max1"] = u(math.ceil(10 * max(pair(f, SI)["err_offset"] for f in FAMS)) / 10, 1)
     v["cl_n"] = str(sum(v64["closeness"][f]["n_offset_closer"] for f in FAMS)); a = v64["aggregation"][SI][2]
     for k, g in (("te", "test"), ("tr", "train_pool")):
-        v[f"ag_{k}_ml"], v[f"ag_{k}_lm"] = u(a[g]["mean_of_log"]), u(a[g]["log_of_mean"])
+        v[f"ord_{k}"] = u(abs(a[g]["mean_of_log"] - a[g]["log_of_mean"]))
+    for k, m in (("ml", "mean_of_log"), ("lm", "log_of_mean")):
+        v[f"grp_{k}"] = u(abs(a["test"][m] - a["train_pool"][m]))
+    for k, f in (("t", "tabular"), ("i", "image")):
+        v[f"cl_{k}_w"] = WORD[v64["closeness"][f]["n_offset_closer"]]
+    for k, e in v65["pools"].items():
+        v[f"pl_{k}"] = u(100 * e["below_cut"] / e["lesions"], 1)
     e = v64["same_fits"]["image"][CO]; v["gap_raw"], v["gap_cal"] = s(e["gap_raw"]), s(e["gap_calibrated"])
     for k, c in (("c", CO), ("s", SI), ("l", LS)):
         v[f"tag_{k}"], v[f"link_{k}"] = u(full[c]["ratio_tag"]), u(full[c]["ratio_link"])
@@ -228,9 +234,9 @@ def values():
     for k, c in (("c", CO), ("s", SI)):
         e = restricted("image", c); v[f"r_i_{k}0"], v[f"r_i_{k}2"] = s(e["M0"]["point"]), s(e["M2"]["point"])
         z = v63["support"]["at_least_2.5"][c]; v[f"sup_{k}_n"], v[f"sup_{k}_p"] = (str(z[f"t0_y{y}"]["lesions"]) for y in (0, 1))
-        v[f"bv_big_{k}"], v[f"bv_all_{k}"] = u(big[c]["B_V"]["point"]), u(full[c]["B_V"])
         e = v64["lower_tertile"][c]; v[f"sm_{k}"] = f"{e['n_lower_below']} of {e['n_lower']}"
-    e = _fixed61("image", SI); v["fx_i_s0"], v["fx_i_s2"] = s(e[0]), s(e[1])
+    p = v65["protocols"]; v["pr_t0"], v["pr_t2"] = u(p["test_only"]["M0"]["max_abs"]), u(p["test_only"]["M2"]["max_abs"])
+    v["pr_r0lo"], v["pr_r0hi"], v["pr_r2"] = u(p["refit"]["M0"]["min"]), u(p["refit"]["M0"]["max"]), u(p["refit"]["M2"]["max_abs"])
     lab = [labels(f, c) for f in FAMS for c in PRIMARY]
     v["n_sep30"], v["n_sep61"] = (WORD[sum(x[i] == "yes" for x in lab)] for i in (1, 2))
     v["m2_big"] = str(v63["support"]["at_least_2.5"]["all"]["lesions"])
@@ -349,6 +355,9 @@ def check_claims():
     assert all(pair(f, SI)["err_count"] > 4 and pair(f, SI)["err_offset"] < 0.2 for f in FAMS)
     v64 = J("vr64_stored_checks.json"); a = v64["aggregation"][SI][2]; z = v64["closeness"]
     assert a["pair"] == [0.0, 1.0] and u(a["test"]["mean_of_log"]) == u(pair("tabular", SI)["offset"]) and u(a["train_pool"]["log_of_mean"]) == u(pair("tabular", SI)["count"])
+    z65 = J("vr65_stored_checks.json")["jensen"]; js = [g[k] for c in z65.values() for e in c.values() for g in e.values() for k in ("J_lower", "J_upper")]
+    assert min(js) > -1e-9 and all(z65[SI]["1.0"][g]["J_lower"] < 0.01 for g in ("test", "train_pool"))
+    assert all(e["observed"] < 0 and e["ci"][1] < 0 and e["offset"] < 0 for f in FAMS for c in PRIMARY for e in J("vr63_stored_checks.json")["dose_pairs"]["cells"][f"{f}|{c}"])
     assert all(abs(a["test"][k] - a["train_pool"][k]) < 0.3 for k in ("mean_of_log", "log_of_mean")) and all(a[g]["mean_of_log"] - a[g]["log_of_mean"] > 4.4 for g in ("test", "train_pool"))
     assert all(z[f]["n_cells"] == 9 for f in FAMS) and z["tabular"]["without_size_0_to_1"]["err_offset"] > z["tabular"]["without_size_0_to_1"]["err_count"]
     assert z["image"]["without_size_0_to_1"]["err_offset"] < z["image"]["without_size_0_to_1"]["err_count"]
@@ -375,7 +384,12 @@ def check_claims():
     assert abs(v9["head_image"]["concepts"][SI]["slope"]["M2"]) < 0.05
     sc = J("vr54_scope_checks.json")["site"]
     assert sc[CO]["B"] == 2000 and sc[CO]["threshold"] is None and sc[SI]["max_joint"] == 1900
-    assert all(restricted(f, c)["M0"]["point"] * restricted(f, c)["M2"]["point"] < 0 for f, c in all10)
+    assert all(restricted(f, c)["M0"]["point"] * restricted(f, c)["M2"]["point"] < 0 and np.prod(_fixed61(f, c)) < 0 for f, c in all10)
+    v65 = J("vr65_stored_checks.json"); p = v65["protocols"]
+    for f, c in cells:
+        e = p["cells"][f"{f}|{c}"]
+        assert e["original_all_test"] == [prim(f, c)["d0_orig"], prim(f, c)["d2_orig"]] and e["original_test_big"] == list(_fixed61(f, c)) and e["refit_big"] == [restricted(f, c)[m]["point"] for m in ("M0", "M2")]
+    assert p["refit"]["M0"]["min"] > 0 and p["test_only"]["M0"]["min"] > 0
     dm = v63["diameter"]
     assert dm["below"]["untagged"] == dm["missing"]["all"] == 0 and dm["min_untagged"] == 2.5
     assert dm["below"]["all"] == J("vr61/counts.json")["below"]["lesions"] and v63["support"]["at_least_2.5"]["all"]["lesions"] == v61["families"]["image"]["n_original"][1]
