@@ -771,3 +771,28 @@ nhãn của Bảng 1 hay phân tích chính.
 - Phần half-sampling (`vr36_subsample.py`) chỉ báo khoảng 2,5 đến 97,5 phần trăm và tần suất dấu, không gắn nhãn tách.
 - Hình 3(a) và Hình 4 chỉ đổi chú giải và vị trí nhãn, không đổi dữ liệu vẽ.
 - Code availability trỏ tới release v1.33-submission (cần tạo tag khi commit).
+
+## 62. Bổ sung hậu nghiệm: ngưỡng xuất ảnh 2,5 mm, sai số tổng hợp và thang đầu ra (viết trước khi chạy `vr61`, 2026-12-18)
+
+Bối cảnh. Theo bài mô tả SLICE-3D, công cụ xuất ảnh giữ mọi tổn thương có thẻ bất kể kích thước, còn tổn thương phát hiện tự động
+chỉ được xuất khi lớn hơn 2,5 mm. Số đếm trên bản phát hành (đã xem trước khi viết mục này): 4.563 tổn thương có
+`clin_size_long_diam_mm` < 2,5, tất cả đều có thẻ; trong đó 204 có mô bệnh học và 101 ác tính. Các số đếm B_V và RR_Y khi bỏ nhóm
+này cũng đã xem. Chưa xem bất kỳ kết quả learner nào trên quần thể này khi viết mục này.
+
+Câu hỏi: đảo dấu M0–M2 có còn khi quy tắc xuất theo kích thước như nhau cho tổn thương có thẻ và không có thẻ?
+- `vr61_export_rule.py`: giữ tổn thương có đường kính lớn nhất ≥ 2,5 mm ở train, validation và test. Điểm cắt tertile, chuẩn hóa,
+  phân chia bệnh nhân và cấu hình learner giữ nguyên. Ba seed gốc cho ước lượng điểm; 1.000 lần lặp một seed lấy lại bệnh nhân
+  của cả ba split, cùng bộ sinh số với `vr30_q_bootstrap.py`, cho mỗi họ. Đầu ra: Δ_M0, Δ_M2 thô của năm concept; khoảng cách đã
+  hiệu chỉnh, Ĝ_k và log tỷ số đếm; đường cong ψ̂_L với min{q̂/s, 1} cho cả hai họ.
+- Nhãn tách dấu dùng đúng hai mức của Bảng S21 (95% và 0,42–99,58%). Kết quả được báo cáo dù giữ hay mất đảo dấu. Nếu một concept
+  mất dấu trái chiều ở ước lượng điểm, câu kết luận về concept đó phải giới hạn vào quần thể phát hành đầy đủ.
+- Số đếm: B_V, tỷ số thẻ, tỷ số liên kết, RR_Y và log OR trong nhóm đã xác minh, có và không có nhóm dưới 2,5 mm.
+- `vr60_stored_checks.py`: hàng tổng hợp của Bảng S42 dùng trung bình qua 200 lượt (trước là trung vị), cùng phép tính với các
+  hàng concept; số lượt Ĝ_k gần hơn không đổi định nghĩa.
+- `vr62_output_scale.py` (không refit): tương phản tertile tính bằng trung vị logit và bằng trung bình xác suất, từ logit test
+  đã lưu của ba fit gốc, để xác định phạm vi theo thang của kết luận.
+Mọi phần trên là hậu nghiệm, nằm ngoài họ sáu so sánh chính.
+- Bảng S62 có thêm phép đếm trên cận hai nhánh cuối cùng của đặc trưng bảng (`tabular_cap` trong `vr60_stored_checks.py`, không refit).
+- Ký hiệu: đích bệnh sau khi cắt xác suất viết là ψ_k^ε, ước lượng plug-in là ψ̂_L^ε; phần dư của khai triển đổi từ R₀, R₁ sang
+  ζ₀, ζ₁; chỉ báo split huấn luyện đổi từ H sang H_tr.
+- Code availability trỏ tới release v1.34-submission (cần tạo tag khi commit).

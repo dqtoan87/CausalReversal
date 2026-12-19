@@ -458,8 +458,8 @@ def t_sub36():
 
 def t_dose46():
     d = J("vr46_dose_fixed_val.json")["families"]
-    out = ["| Features | Selected concept | Expected recorded negatives | Mean raw Δ at η = −1 / −0.5 / 0 / +0.5 / +1 | Observed slope [range] | Predicted slope | Observed over predicted [95% interval] | τ̂(1, −1) [95% interval] | Mean contrast crosses zero | Replicates changing sign | Calibrated τ̂(1, −1) |",
-           "| --- | --- | ---: | --- | --- | ---: | --- | --- | --- | ---: | ---: |"]
+    out = ["| Features, selected concept | Expected recorded negatives | Mean raw Δ at η = −1 / −0.5 / 0 / +0.5 / +1 | Observed slope [range] | Predicted slope | Observed over predicted [95% interval] | τ̂(1, −1) [95% interval] | Replicates changing sign | Calibrated τ̂(1, −1) |",
+           "| --- | ---: | --- | --- | ---: | --- | --- | ---: | ---: |"]
     for f in FAMS2:
         for k in PRIMARY_SUPP:
             for n in ("320", "1000", "3000"):
@@ -468,9 +468,9 @@ def t_dose46():
                     continue
                 r, p = c["raw"], c["pred"]
                 mb = r["mean_by_eta"]; mb = [mb[str(e)] if isinstance(mb, dict) else mb[i] for i, e in ((0, -1.0), (1, -0.5), (2, 0.0), (3, 0.5), (4, 1.0))]
-                out.append(f"| {f} | {CL[k]} | {int(n):,} | " + " / ".join(s(x) for x in mb) + f" | {s(r['obs_slope'])} {ci(r['obs_range95'])} | {s(p['slope'])} | "
+                out.append(f"| {f}, {CL[k].lower()} | {int(n):,} | " + " / ".join(s(x) for x in mb) + f" | {s(r['obs_slope'])} {ci(r['obs_range95'])} | {s(p['slope'])} | "
                            f"{u(p['ratio_raw'])} {ci(p['ratio_raw_ci95'])} | {s(r['tau_hat'])} {ci(r['tau_ci95'])} | "
-                           f"{'yes' if r['crosses_zero'] else 'no'} | {r['n_sign_change']} of {c['n_rep']} | {s(c['cal']['tau_hat'])} |")
+                           f"{r['n_sign_change']} of {c['n_rep']} | {s(c['cal']['tau_hat'])} |")
     return "\n".join(out)
 
 
@@ -494,19 +494,6 @@ def t_dose32():
             k, n = key.split("|")
             for sp, v in c["pred"].items():
                 out.append(f"| {f} | {CL[k]} | {int(n):,} | {s(c['obs_slope'])} {ci(c['obs_range95'])} | {lab[sp]} | {s(v['slope'])} {ci(v['range95'])} | {u(v['ratio'])} {ci(v['ratio_ci95'])} |")
-    return "\n".join(out)
-
-
-def t_spill32():
-    d = J("vr32_dose_nuisance.json")["families"]
-    out = ["| Features | Selected concept | Prediction | " + " | ".join(CL[j] for j in CL) + " |", "| --- | --- | --- | " + " | ".join("---" for _ in CL) + " |"]
-    for f in FAMS2:
-        for key, c in d.get(f, {}).items():
-            k, n = key.split("|")
-            if n != "320":
-                continue
-            for sp, v in c["pred"].items():
-                out.append(f"| {f} | {CL[k]} | {dict(exact='Bayes-optimal shift').get(sp, sp)} | " + " | ".join(f"{s(v['spill'][j][0])} / {s(v['spill'][j][1])}" for j in CL) + " |")
     return "\n".join(out)
 
 
@@ -648,7 +635,7 @@ def t_sharp42():
 
 def t_semi34():
     d = J("vr53_semisynth_target.json")["designs"]
-    out = ["| Disease risk built from | Features | Estimate of *q* | Scenario | Mean ψ_L minus oracle | Contains ψ | Excludes zero | Oracle excludes zero | Excludes zero, oracle does not | Wrong sign | Tipping floor below oracle |",
+    out = ["| Disease risk built from | Features | Estimate of *q* | Scenario | Mean ψ̂_L^ε minus oracle ψ_L | Contains ψ | Excludes zero | Oracle excludes zero | Excludes zero, oracle does not | Wrong sign | Tipping floor below oracle |",
            "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     fin = lambda x: x is not None and np.isfinite(x)
     for g, dl in (("mlp", "perceptron"), ("gbm", "gradient boosting")):
@@ -730,18 +717,6 @@ def t_eiv27():
     return "\n".join(out)
 
 
-def t_tau44():
-    d = J("vr44_dose_estimand.json")["families"]
-    out = ["| Features | Concept | Mean Δ at η = −1 / η = 1 | τ̂_joint(1, −1) [95% interval] | Predicted | Observed / predicted | Replicates with Δ > 0 at η = −1 and Δ < 0 at η = 1 |",
-           "| --- | --- | --- | --- | ---: | ---: | ---: |"]
-    for f in FAMS2:
-        for c in PRIMARY_SUPP:
-            e = d[f][c]
-            out.append(f"| {f} | {CL[c]} | {s(e['delta_lo_mean'])} / {s(e['delta_hi_mean'])} | {s(e['tau_hat'])} {ci(e['tau_ci95'])} | "
-                       f"{s(e['tau_pred'])} | {u(e['tau_hat'] / e['tau_pred'])} | {e['n_sign_change']} of 20 |")
-    return "\n".join(out)
-
-
 def t_mc43():
     """Kiểm toán Monte Carlo của bootstrap ba seed chính (vr43): sai số MC của đầu mút Bonferroni, tỉ lệ tái lập nhãn."""
     d = J("vr43_three_seed_primary.json")
@@ -752,21 +727,6 @@ def t_mc43():
             e = d["families"][f]["concepts"][c]; m = e["mc_se_endpoints"]
             out.append(f"| {f} | {CL[c]} | {d['B'][f]:,} | {'yes' if e['robust_bonf'] else 'no'} | {u(e['label_stability'])} | "
                        f"{u(m[0], 3)} / {u(m[1], 3)}, {u(m[2], 3)} / {u(m[3], 3)} | {'yes' if e['label_stability'] >= 0.95 else 'no'} |")
-    return "\n".join(out)
-
-
-def t_mc29():
-    d = J("vr29_bootstrap_audit.json")["families"]
-    out = ["| Features | Concept | Separation label | Monte Carlo resamples reproducing this label | Monte Carlo SE of endpoints, Δ_M0 lower / upper, Δ_M2 lower / upper | Replicate tipping floors *s*_b^⋆, quantiles 5 / 25 / 50 / 75 / 95 | ψ_L(*s*) > 0 and Δ_M2 < 0 at *s* = 0.5 / 0.7 / 0.9 |",
-           "| --- | --- | --- | ---: | --- | --- | --- |"]
-    fl = lambda x: "none" if x is None else u(x)
-    for f in FAMS2:
-        for c in PRIMARY_SUPP:
-            e = d[f][c]; m = e["mc_se_endpoints"]
-            out.append(f"| {f} | {CL[c]} | {'yes' if e['robust_label'] else 'no'} | {u(e['label_stability'])} | "
-                       f"{u(m['d0_lower'], 3)} / {u(m['d0_upper'], 3)}, {u(m['d2_lower'], 3)} / {u(m['d2_upper'], 3)} | "
-                       + " / ".join(fl(e["sstar_quantiles"][q]) for q in ("5", "25", "50", "75", "95")) + " | "
-                       + " / ".join(u(e["joint_psiL_pos_d2_neg"][s_]) for s_ in ("0.5", "0.7", "0.9")) + " |")
     return "\n".join(out)
 
 
@@ -794,7 +754,6 @@ def t_twofloor25():
 
 
 PRIMARY_SUPP = ["color_variegation", "size", "lesion_skin_contrast"]
-
 
 
 def t_mc47():
@@ -827,7 +786,9 @@ def t_site47():
                    + " / ".join(f"{e['weights'][x]:.2f}" for x in e["supported_sites"]) + " |")
     sites = J("vr47_counts_audit.json")["site_common_weights"]["sites"]
     assert all(d[c]["excluded_sites"] == [sites[2]] for c in ("color_variegation", "size"))
-    return "\n".join(out)
+    cells = [[x.strip() for x in r.strip().strip("|").split("|")] for r in [out[0]] + out[2:]]      # one column per concept: twelve columns do not fit a page
+    return "\n".join(["| " + " | ".join(["Quantity"] + [r[0] for r in cells[1:]]) + " |", "| --- | --- | --- |"]
+                     + ["| " + " | ".join(r[k] for r in cells) + " |" for k in range(1, len(cells[0]))])
 
 
 def t_nuis48():
@@ -1181,8 +1142,7 @@ TABLES = {"matched55": t_matched55, "light55": t_light55, "tail55": t_tail55, "t
           "pad": t_pad, "headswap": t_headswap, "repr": t_repr, "dose": t_dose, "bridge": t_bridge,
           "within": t_within, "sites": t_sites, "overlap": t_overlap, "joint": t_joint, "joint19": t_joint19, "psi": t_psi,
           "support19": t_support19, "dose21": t_dose21, "ess21": t_ess21, "arms21": t_arms21, "pointwise22": t_pointwise22,
-          "sitehet": t_sitehet, "loso": t_loso, "psisim": t_psisim, "psistress": t_psistress, "full24": t_full24, "full30": t_full30, "qdiag30": t_qdiag30, "marginal35": t_marginal35, "sub36": t_sub36, "dose32": t_dose32, "dose46": t_dose46, "spill46": t_spill46, "spill32": t_spill32, "bridge33": t_bridge33, "semi34": t_semi34, "seed39": t_seed39, "theory42": t_theory42, "sharp42": t_sharp42, "comp40": t_comp40, "partial40": t_partial40, "site41": t_site41, "local34": t_local34, "semibridge34": t_semibridge34, "sigma37": t_sigma37, "tail38": t_tail38, "dose26": t_dose26, "lc26": t_lc26, "gumbel26": t_gumbel26, "eiv27": t_eiv27, "mc29": t_mc29, "mc43": t_mc43, "tau44": t_tau44, "psisens25": t_psisens25, "twofloor25": t_twofloor25, "mc47": t_mc47, "site47": t_site47, "nuis48": t_nuis48, "ind49": t_ind49, "ind49b": t_ind49b, "alt": t_alt, "clip50": t_clip50, "vr51": t_vr51, "vr51p": t_vr51p}
-
+          "sitehet": t_sitehet, "loso": t_loso, "psisim": t_psisim, "psistress": t_psistress, "full24": t_full24, "full30": t_full30, "qdiag30": t_qdiag30, "marginal35": t_marginal35, "sub36": t_sub36, "dose32": t_dose32, "dose46": t_dose46, "spill46": t_spill46, "bridge33": t_bridge33, "semi34": t_semi34, "seed39": t_seed39, "theory42": t_theory42, "sharp42": t_sharp42, "comp40": t_comp40, "partial40": t_partial40, "site41": t_site41, "local34": t_local34, "semibridge34": t_semibridge34, "sigma37": t_sigma37, "tail38": t_tail38, "dose26": t_dose26, "lc26": t_lc26, "gumbel26": t_gumbel26, "eiv27": t_eiv27, "mc43": t_mc43, "psisens25": t_psisens25, "twofloor25": t_twofloor25, "mc47": t_mc47, "site47": t_site47, "nuis48": t_nuis48, "ind49": t_ind49, "ind49b": t_ind49b, "alt": t_alt, "clip50": t_clip50, "vr51": t_vr51, "vr51p": t_vr51p}
 
 
 def n_platt():
@@ -1341,7 +1301,7 @@ def n_branch54():
             f"{zero_from:.1f} to 1, under both the common and the input-matched σ̂. Raising σ̂ to *q̂*, using the input-matched σ̂ with or "
             f"without that rule, or dropping the second branch altogether, which gives the bound min{{*q̂*/*s*, 1}}, left the point floors "
             f"at {fl['tabular'].pop():.2f} for the tabular-input and {fl['image'].pop():.2f} for the image-feature target. On the computed "
-            f"curve, ψ̂_L was {s(d['tabular']['psi_L_at_exp_minus_delta_q'], 4)} and {s(d['image']['psi_L_at_exp_minus_delta_q'], 4)} at "
+            f"curve, ψ̂_L^ε was {s(d['tabular']['psi_L_at_exp_minus_delta_q'], 4)} and {s(d['image']['psi_L_at_exp_minus_delta_q'], 4)} at "
             f"exp(−Δ̂_q) = {d['tabular']['exp_minus_delta_q']:.3f} and {d['image']['exp_minus_delta_q']:.3f}, and "
             f"{s(d['tabular']['psi_L_at_floor'], 4)} and {s(d['image']['psi_L_at_floor'], 4)} at the point floors. Each floor is thus "
             f"the first grid floor above exp(−Δ̂_q). This compares the computed curve with exp(−Δ̂_q) directly. It does not use the "
@@ -1359,7 +1319,6 @@ def n_proxy54():
             f"component has fewer than 30 pixels or more than 98 percent of the image. Such an image drops out of the image features, "
             f"which happened for {d['padufes_mask_failures']} of "
             f"{d['padufes_images']:,} PAD-UFES-20 images.").replace("+-", "−").replace("-0.", "−0.")
-
 
 
 def n_g57():
@@ -1542,7 +1501,7 @@ def _q30(f):
 def t_psi():
     d = J("vr19_primary_bootstrap.json")["families"]["tabular"]["concepts"]
     v24 = J("vr24_full_bootstrap.json")["families"]["tabular"]["concepts"]; p = _p59()["bounds"]
-    out = ["| Features | Upper bound on disease risk | Concept | ψ bounds at *s*_min = 0.5 | ψ bounds at *s*_min = 0.7 | ψ bounds at *s*_min = 0.9 | Plug-in tipping floor |",
+    out = ["| Features | Upper bound on disease risk | Concept | [ψ̂_L^ε, ψ̂_U^ε] at *s*_min = 0.5 | at *s*_min = 0.7 | at *s*_min = 0.9 | Plug-in tipping floor |",
            "| --- | --- | --- | --- | --- | --- | ---: |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
@@ -1650,18 +1609,6 @@ def t_twofloor25():
     return "\n".join(out)
 
 
-def t_mc29():
-    d = J("vr29_bootstrap_audit.json")["families"]
-    out = ["| Features | Concept | Separation label | Monte Carlo resamples reproducing this label | Monte Carlo SE of endpoints, Δ_M0 lower / upper, Δ_M2 lower / upper |",
-           "| --- | --- | --- | ---: | --- |"]
-    for f in FAMS2:
-        for c in PRIMARY_SUPP:
-            e = d[f][c]; m = e["mc_se_endpoints"]
-            out.append(f"| {f} | {CL[c]} | {'yes' if e['robust_label'] else 'no'} | {u(e['label_stability'])} | "
-                       f"{u(m['d0_lower'], 3)} / {u(m['d0_upper'], 3)}, {u(m['d2_lower'], 3)} / {u(m['d2_upper'], 3)} |")
-    return "\n".join(out)
-
-
 def t_sub36():
     d = J("vr36_subsample.json")["families"]
     out = ["| Features | Concept | Δ_M0, rescaled 2.5 to 97.5% interval | Δ_M2, rescaled 2.5 to 97.5% interval | Half-samples with opposite signs of Δ_M0 and Δ_M2 |",
@@ -1711,7 +1658,7 @@ def t_sign60():
             e = b[f]["concepts"][c]
             out.append(f"| {f} | {CL[c]} | {s(e['gap_median'])} | {s(e['G_median'])} | {s(e['logB_median'])} | {e['sign_G']} / {e['sign_logB']} of 200 | "
                        f"{u(e['abs_err_G'])} / {u(e['abs_err_logB'])} |")
-        out.append(f"| {f} | mean of the five concepts |  |  |  |  | {u(b[f]['mae_G'][0])} / {u(b[f]['mae_logB'][0])}; Ĝ_k closer in {b[f]['n_reps_G_smaller']} of 200 |")
+        out.append(f"| {f} | mean over the five concepts and the 200 resamples |  |  |  |  | {u(b[f]['mae_G']['mean'])} / {u(b[f]['mae_logB']['mean'])}; Ĝ_k closer in {b[f]['n_reps_G_smaller']} of 200 |")
     return "\n".join(out)
 
 
@@ -1728,20 +1675,22 @@ def t_stage60():
 
 
 def t_clip59():
-    tb = _v55()["unclipped"]["tabular"]; im = _p59()["unclipped"]
-    out = ["| Features | Estimate of *q* | Concept | Point tipping floor | Lower-tertile lesions with *q̂* ≥ *s* at that floor, seeds 0 / 1 / 2 | Their part of the lower-stratum mean, largest over seeds |",
-           "| --- | --- | --- | ---: | --- | ---: |"]
+    tb = _v60()["tabular_cap"]; im = _p59()["unclipped"]
+    out = ["| Features | Estimate of *q* | Concept | Point tipping floor | Lesions with *q̂* ≥ *s* at that floor, seeds 0 / 1 / 2 | Final bound at one, seeds 0 / 1 / 2 | Part of the lower-stratum mean from lesions with *q̂* ≥ *s*, largest over seeds |",
+           "| --- | --- | --- | ---: | --- | --- | ---: |"]
+    sl = lambda a: " / ".join(str(n) for n in a)
     for f in FAMS2:
         for k in EST3:
             for c in ("color_variegation", "size"):
-                z = (tb if f == "tabular" else im)[f"{c}|{k}"]
-                assert _f(z["floor"]) == _f(_q30(f)["concepts"][c][k]["point"]), (f, c, k)
-                out.append(f"| {f} | {EST3_LAB[k]} | {CL[c]} | {_f(z['floor'])} | " + " / ".join(str(n) for n in z["n_q_ge_floor"]) + f" | {max(z['contribution']):.4f} |")
+                z = (tb if f == "tabular" else im)[f"{c}|{k}"]; n1 = z["n_bound_at_one"] if f == "tabular" else z["n_q_ge_floor"]
+                mx = max(z["contribution_two_branch"] if f == "tabular" else z["contribution"])
+                assert _f(z["floor"]) == _f(_q30(f)["concepts"][c][k]["point"]) and mx <= 0.0055, (f, c, k)
+                out.append(f"| {f} | {EST3_LAB[k]} | {CL[c]} | {_f(z['floor'])} | {sl(z['n_q_ge_floor'])} | {sl(n1)} | {mx:.4f} |")
     return "\n".join(out)
 
 
 TABLES.update({"psi": t_psi, "full30": t_full30, "qdiag30": t_qdiag30, "sharp42": t_sharp42, "tail38": t_tail38, "tail55": t_tail55,
-               "psisens25": t_psisens25, "twofloor25": t_twofloor25, "mc29": t_mc29, "sub36": t_sub36, "center60": t_center60,
+               "psisens25": t_psisens25, "twofloor25": t_twofloor25, "sub36": t_sub36, "center60": t_center60,
                "dose60": t_dose60, "sign60": t_sign60, "stage60": t_stage60, "clip59": t_clip59})
 
 
@@ -1824,6 +1773,137 @@ def n_center60():
 
 
 NUMS.update({"sigma59": n_sigma59, "image59": n_image59, "headswap60": n_headswap60, "counts60": n_counts60, "contain60": n_contain60, "center60": n_center60})
+
+
+# ---- output scale (vr62), export rule (vr61) and audits reported in one sentence
+def t_scale62():
+    d = J("vr62_output_scale.json")["families"]
+    out = ["| Features | Concept | Median logit, Δ_M0 / Δ_M2 | Mean probability, log ratio, Δ_M0 / Δ_M2 | Opposite signs, percent of 2,000 resamples: mean logit / median logit / mean probability |",
+           "| --- | --- | --- | --- | --- |"]
+    for f in FAMS2:
+        for c in CL:
+            e = d[f][c]; pr = lambda k: f"{s(e['M0'][k]['point'])} / {s(e['M2'][k]['point'])}"
+            out.append(f"| {f} | {CL[c]} | {pr('median_logit')} | {pr('mean_prob')} | "
+                       + " / ".join(f"{100 * e['share_opposite'][k]:.1f}" for k in ("mean_logit", "median_logit", "mean_prob")) + " |")
+    return "\n".join(out)
+
+
+def n_scale62():
+    d = J("vr62_output_scale.json"); fam = d["families"]; assert d["B"] == 2000
+    pt = lambda f, c, m, k: fam[f][c][m][k]["point"]; opp = lambda f, c, k: pt(f, c, "M0", k) * pt(f, c, "M2", k) < 0
+    assert all(opp(f, c, "median_logit") for f in FAMS2 for c in CL) and all(opp(f, c, "mean_prob") for f in FAMS2 for c in PRIMARY_SUPP)
+    sec = ("asymmetry", "border_irregularity"); assert all(pt(f, c, m, "mean_prob") > 0 for f in FAMS2 for c in sec for m in ("M0", "M2"))
+    lo = {k: min(fam[f][c]["share_opposite"][k] for f in FAMS2 for c in PRIMARY_SUPP) for k in ("median_logit", "mean_prob")}
+    return (f"Table {{{{T:scale62}}}} shows that the six primary cells kept opposite signs under both, in at least "
+            f"{math_floor(100 * lo['median_logit'])} percent of test-patient resamples for the median logit and "
+            f"{math_floor(100 * lo['mean_prob'])} percent for the mean probability. Asymmetry and border irregularity kept them for the median logit only. "
+            "On the probability scale, their contrasts were positive under both learners in both families. A reversal of these two concepts "
+            "is therefore a statement about the logit scale.")
+
+
+def n_sign60():
+    b = _v60()["sign_benchmark"]; n = [e[k] for f in FAMS2 for e in b[f]["concepts"].values() for k in ("sign_G", "sign_logB")]
+    assert all(b[f]["B"] == 200 for f in FAMS2)
+    for f in FAMS2:
+        for k, kc in (("mae_G", "abs_err_G"), ("mae_logB", "abs_err_logB")):
+            assert abs(b[f][k]["mean"] - np.mean([e[kc] for e in b[f]["concepts"].values()])) < 1e-9
+    im, tb = b["image"], b["tabular"]
+    return (f"In Table {{{{T:sign60}}}}, each has the observed sign in at least {min(n)} of 200 resamples in every cell. The error of a concept is the "
+            "absolute difference between the prediction and the observed gap on the calibrated scale, averaged over the 200 resamples, none of "
+            "which was missing. The last row of each family averages the five concepts with equal weight. Ĝ_k counts as closer in a resample "
+            f"when its error averaged over the five concepts is the smaller one. With image features this mean error was {u(im['mae_G']['mean'])} for "
+            f"Ĝ_k against {u(im['mae_logB']['mean'])}, and Ĝ_k was closer in {im['n_reps_G_smaller']} resamples. With tabular features it was "
+            f"{u(tb['mae_G']['mean'])} against {u(tb['mae_logB']['mean'])}, and Ĝ_k was closer in {tb['n_reps_G_smaller']}. These errors describe "
+            "one-seed calibrated learners and cannot be combined with the raw three-seed contrasts of Table 1.")
+
+
+def n_mc29():
+    d = J("vr29_bootstrap_audit.json")["families"]; e = [d[f][c] for f in FAMS2 for c in PRIMARY_SUPP]
+    import math
+    lo = min(x["label_stability"] for x in e); se = max(v for x in e for v in x["mc_se_endpoints"].values()); assert lo >= 0.99
+    return (f"It reproduced every label in at least {math.floor(100 * lo)} percent of resamples, with Monte Carlo standard errors of the endpoints of at most "
+            f"{math.ceil(1000 * se) / 1000:.3f} (`vr29_bootstrap_audit.json`).")
+
+
+def n_joint44():
+    d = J("vr44_dose_estimand.json")["families"]; e = [d[f][c] for f in FAMS2 for c in PRIMARY_SUPP]
+    p = J("vr32_dose_nuisance.json")["families"]; ok = []
+    for f, sp in (("tabular", "exact"), ("image", "ridge")):
+        for c in PRIMARY_SUPP:
+            ok += [a * b > 0 for a, b in p[f][f"{c}|320"]["pred"][sp]["spill"].values()]
+    assert max(x["tau_ci95"][1] for x in e) < 0 and len(ok) == 30
+    return (f"With 320 expected recorded negatives, the paired effects τ̂_joint(1, −1) on the calibrated contrast of the selected concept ranged from "
+            f"{u(min(x['tau_hat'] for x in e))} to {u(max(x['tau_hat'] for x in e))}. Every bootstrap interval over the 20 replicates lay below zero, and the "
+            f"contrast changed sign in at least {min(x['n_sign_change'] for x in e)} of 20 replicates. The slopes of the five concepts had the predicted "
+            f"direction in {sum(ok)} of 30 combinations (`vr44_dose_estimand.json`, `vr32_dose_nuisance.json`).")
+
+
+def _v61():
+    return J("vr61_export_rule.json")
+
+
+def t_export61():
+    k = J("vr61/counts.json"); p = k["populations"]["at_least_2.5"]; b = k["below"]["by_tertile"]
+    out = ["| Concept | Lower-tertile linked lesions below 2.5 mm, recorded positives / negatives | Tag ratio [95%] | Link ratio [95%] | *B*_V [95%] | RR_Y [95%] | Verified-only log odds ratio [95%] | Joint threshold |",
+           "| --- | --- | --- | --- | --- | --- | --- | ---: |"]
+    for c in CL:
+        e, z = p[c], b[c]["0"]; q = lambda n: f"{u(e[n]['point'])} {ci(e[n]['ci'])}"
+        out.append(f"| {CL[c]} | {z['malignant']} of {z['malignant_all']} / {z['linked_negative']} of {z['linked_negative_all']} | {q('tag_ratio')} | {q('link_ratio')} | {q('B_V')} | "
+                   f"{q('RR_Y')} | {q('log_or_verified')} | {'none' if e['threshold95'] is None else u(e['threshold95'])} |")
+    return "\n".join(out)
+
+
+def n_export61():
+    k = J("vr61/counts.json"); b, p = k["below"], k["populations"]["at_least_2.5"]; sp = b["by_split"]
+    assert b["untagged"] == 0
+    return (f"In the release, {b['lesions']:,} lesions have a measured long diameter below 2.5 mm (`clin_size_long_diam_mm`). All of them are tagged, and "
+            f"{b['linked']} have linked histopathology, {b['malignant']} of them malignant. The training, validation and test splits hold "
+            f"{sp['train']['lesions']:,}, {sp['val']['lesions']:,} and {sp['test']['lesions']:,} of these lesions. Below 2.5 mm a tag is thus a condition for release, "
+            f"not a recorded choice among released lesions. At or above 2.5 mm the size rule is the same with and without a tag. That population holds "
+            f"{p['lesions']:,} lesions, {p['linked']} linked and {p['malignant']} malignant. The rule that chooses the capture still uses the tag there, so the "
+            "restriction removes one release rule and not all of them. This analysis was added after inspection, with its protocol written before "
+            "any learner was refitted on this population. Table {{T:export61}} repeats the counts of Tables {{T:stage60}} and {{T:marginal35}} there. "
+            "For color variegation and size, most linked lesions of the lower tertile are below 2.5 mm, so *B*_V and RR_Y rise several-fold without them. For "
+            "asymmetry, RR_Y moves from above to below one.")
+
+
+def t_refit61():
+    d = _v61(); fx = d["fixed"]["families"]
+    out = ["| Features | Concept | Original learners, Δ_M0 / Δ_M2 | Refitted Δ_M0 [95%] | Refitted Δ_M2 [95%] | Opposite signs | Separated at 95% / at 0.42 and 99.58% | Calibrated gap / Ĝ_k / log count ratio, medians | Point tipping floor / stability threshold |",
+           "| --- | --- | --- | --- | --- | ---: | --- | --- | --- |"]
+    for f in FAMS2:
+        for c in CL:
+            e = d["families"][f]["concepts"][c]; x = fx[f][c]; ys = lambda v, r_: ("yes" if v else "no") + ("" if r_ >= 0.95 else ", unresolved")
+            fl = "outside the analysis" if "psi" not in e else f"{_f(e['psi']['point_floor'])} / {_f(e['psi']['stability'])}"
+            out.append(f"| {f} | {CL[c]} | {s(x['M0']['point'])} / {s(x['M2']['point'])} | {s(e['M0']['point'])} {ci(e['M0']['ci95'])} | {s(e['M2']['point'])} {ci(e['M2']['ci95'])} | "
+                       f"{e['n_opposite']:,} of {d['families'][f]['B']:,} | {ys(e['sep95'], e['mc_reproduce_95'])} / {ys(e['sep_bonf'], e['mc_reproduce_bonf'])} | "
+                       f"{s(e['gap_cal']['median'])} / {s(e['G']['median'])} / {s(e['logB']['median'])} | {fl} |")
+    return "\n".join(out)
+
+
+def n_refit61():
+    d = _v61(); fam = d["families"]; fx = d["fixed"]
+    assert all(v["M0"]["point"] * v["M2"]["point"] < 0 for f in FAMS2 for c, v in fam[f]["concepts"].items())
+    sh = min(fx["families"][f][c]["share_opposite"] for f in FAMS2 for c in PRIMARY_SUPP); nt = fam["image"]["n_original"]
+    im, tb = fam["image"], fam["tabular"]
+    return (f"Script `vr61_export_rule.py` then repeated the main comparison without the lesions below 2.5 mm. The original learners were first "
+            f"evaluated on the {fx['kept']:,} remaining test lesions. All five concepts kept opposite point signs in both families, and every "
+            f"primary cell kept them in {'all' if sh == 1 else f'at least {math_floor(100 * sh)} percent of'} 2,000 test-patient resamples. Both learners and ĝ were then refitted without "
+            f"these lesions in training, validation and test. Cut points, z-scores, patient split and settings were unchanged. M2 trained on {nt[1]} verified "
+            f"lesions, {nt[2]} of them malignant. Point estimates average seeds 0 to 2. Intervals come from {fam['image']['B']:,} one-seed replicates per family that "
+            "resample the patients of all three splits, so they compare with Table {{T:full30}} and not with Table 1. In these replicates the calibrated gap had a "
+            f"mean absolute error over the five concepts of {u(im['mae_G'])} for Ĝ_k and {u(im['mae_logB'])} for the count ratio with image features, and "
+            f"{u(tb['mae_G'])} and {u(tb['mae_logB'])} with tabular ones. In Table {{{{T:refit61}}}}, \"unresolved\" marks a label reproduced in fewer than 95 percent of Monte "
+            "Carlo resamples of the replicates. The tipping floors use the floor-only bound min{*q̂*/*s*, 1} and Platt calibration for both families.")
+
+
+def math_floor(x):
+    import math
+    return math.floor(x + 1e-9)
+
+
+TABLES.update({"scale62": t_scale62, "export61": t_export61, "refit61": t_refit61})
+NUMS.update({"scale62": n_scale62, "sign60": n_sign60, "mc29": n_mc29, "joint44": n_joint44, "export61": n_export61, "refit61": n_refit61})
 
 
 def main():

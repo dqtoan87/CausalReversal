@@ -10,7 +10,7 @@ Quang Toan Dao and Viet Anh Nguyen, Institute of Information Technology, Vietnam
 | Path | Contents |
 | --- | --- |
 | `Code/` | Analysis scripts `vr*.py`, their drivers `run_*.sh` and `supervise_*.sh`, the shared modules (`sv_common.py`, `vl_common.py`, `vl_models.py`) and the scripts that build the frozen inputs (`vl0_embed.py`, `vl1_identification.py`, `vl3_learning.py`, `sv2_bracket.py`) |
-| `Result/` | JSON output of every script, including per-replicate bootstrap files in `vr19/`, `vr24/`, `vr30/`, `vr36/`, `vr39/`, `vr46/`, `vr51/`, `vr55/` and `vr59/`, and the frozen patient split `vl_split.json` |
+| `Result/` | JSON output of every script, including per-replicate bootstrap files in `vr19/`, `vr24/`, `vr30/`, `vr36/`, `vr39/`, `vr46/`, `vr51/`, `vr55/`, `vr59/` and `vr61/`, and the frozen patient split `vl_split.json` |
 | `paper/` | Manuscript and supplement sources (`paper_src.md`, `supplementary_src.md`), the builders that fill in every number from the JSON files, the built `paper.md` and `supplementary.md`, and the figures |
 | `analysis_lock.md` | Analysis lock: primary, secondary and exploratory outcomes and the claims allowed for each |
 
@@ -58,7 +58,7 @@ python3 -m pytest -q test_reversal_theory.py
 
 The reported results were produced with Python 3.13.9, PyTorch 2.10.0 (CUDA 12.8), torchvision 0.25.0, scikit-learn 1.7.2, NumPy 2.3.5 and SciPy 1.18.0 on one NVIDIA A100 GPU. From a clean copy of this repository and the ISIC-2024 archive, `vl0_embed.py --datasets isic2024` followed by `vr50_logit_clip.py` reproduces the point estimates of Table 1 to within 10⁻⁶ (`Result/vr54_scope_checks.json`, key `clean_rebuild_points`).
 
-Each script writes its JSON to `Result/`. The long bootstrap runs are split into ranges that can run in parallel and resume where they stopped; the `run_*.sh` drivers show the ranges used. The primary three-seed bootstrap of Table 1 needs `vr19_primary_bootstrap.py` and `vr39_seed_variance.py` over replicates 0 to 4,999, followed by `vr43_three_seed_primary.py`. The image-feature disease bounds of Table 2 come from `supervise_vr59.sh`, then `vr59_image_bounds.py point` and `vr59_image_bounds.py summarize`. A GPU is used for the learners when one is available.
+Each script writes its JSON to `Result/`. The long bootstrap runs are split into ranges that can run in parallel and resume where they stopped; the `run_*.sh` drivers show the ranges used. The primary three-seed bootstrap of Table 1 needs `vr19_primary_bootstrap.py` and `vr39_seed_variance.py` over replicates 0 to 4,999, followed by `vr43_three_seed_primary.py`. The image-feature disease bounds of Table 2 come from `supervise_vr59.sh`, then `vr59_image_bounds.py point` and `vr59_image_bounds.py summarize`. The refits on lesions of at least 2.5 mm come from `vr61_export_rule.py counts`, `vr61_export_rule.py fixed` and `supervise_vr61.sh`, then `vr61_export_rule.py summarize`. A GPU is used for the learners when one is available.
 
 ## License
 

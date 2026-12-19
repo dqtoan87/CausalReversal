@@ -12,11 +12,15 @@ Parts of the output (Result/vr60_stored_checks.json):
   stages         Recorded negatives by tertile: share with a manual tag, share with linked histopathology among the tagged,
                  and the factorization B_V = ratio of tag shares x ratio of link shares (cohort, training pool, test).
   sign_benchmark log(g_1/g_0) from counts of the resampled training patients of vr22, against G_k of the same replicate, on the
-                 observed calibrated gap of that replicate (Result/vr22_pointwise_bridge.json.partial, not distributed; the
+                 observed calibrated gap of that replicate, errors averaged over replicates for each concept and over
+                 replicates and concepts for the pooled row (Result/vr22_pointwise_bridge.json.partial, not distributed; the
                  first 50 replicates are also in vr55/).
   headswap       Table S14: contrasts of the retrained M0-M0 and M2-M2 pairs against the fine-tuned networks on the same seeds.
   containment    Table S7: sets that contain the true psi, by target scenario.
   class_counts   Verified training lesions and patients by recorded label and tertile.
+  tabular_cap    Table S62, tabular rows: lower-tertile test lesions with q-hat >= s at the point floor, those for which the second
+                 branch q-hat + 1 - sigma-hat also reaches one, and the part of all lesions with q-hat >= s in the lower-stratum
+                 mean of the clipped two-branch bound (vr55/qhat_tabular_s*.npz and vl_nuisance.npz, not distributed).
 Run from Code/:  python3 vr60_stored_checks.py
 """
 from __future__ import annotations
@@ -151,9 +155,8 @@ def sign_benchmark(df, fold):
                                  "corr_G_gap": float(np.corrcoef(G, gap)[0, 1]), "corr_logB_gap": float(np.corrcoef(lb, gap)[0, 1])}
         eb, eg = np.array(eb).mean(0), np.array(eg).mean(0)            # mean absolute error over the five concepts, per replicate
         d = eg - eb
-        fo["mae_G"] = [float(np.median(eg)), *np.percentile(eg, [2.5, 97.5]).tolist()]
-        fo["mae_logB"] = [float(np.median(eb)), *np.percentile(eb, [2.5, 97.5]).tolist()]
-        fo["mae_diff_G_minus_logB"] = [float(np.median(d)), *np.percentile(d, [2.5, 97.5]).tolist()]
+        for k, v in (("mae_G", eg), ("mae_logB", eb), ("mae_diff_G_minus_logB", d)):     # mean over replicates, as in the rows by concept
+            fo[k] = {"mean": float(v.mean()), "range95": np.percentile(v, [2.5, 97.5]).tolist()}
         fo["n_reps_G_smaller"] = int(np.sum(d < 0))
         out[fam] = fo
     return out
@@ -194,10 +197,26 @@ def class_counts(df, fold):
     return out
 
 
+def tabular_cap(df):
+    sig = np.load(os.path.join(R.RES, "vl_nuisance.npz"), allow_pickle=False)["sigma"].astype(float)
+    ref = jload("vr55_checks.json")["unclipped"]["tabular"]; hi = 1 - 1e-7; out = {}
+    for key, v in ref.items():
+        c, e = key.split("|"); s = v["floor"]; r = {"floor": s, "n_q_ge_floor": [], "n_bound_at_one": [], "contribution_two_branch": []}
+        for k in range(3):
+            z = np.load(os.path.join(R.RES, "vr55", f"qhat_tabular_s{k}.npz")); te = z["te"]
+            m = R.SV.tertile(df, R.CONCEPTS[c]).fillna(-1).to_numpy()[te] == 0
+            q, sg = z[e][m].astype(float), sig[te][m]; a = q >= s; U = np.clip(np.minimum(q / s, q + 1 - sg), 1e-7, hi)
+            r["n_q_ge_floor"].append(int(a.sum())); r["n_bound_at_one"].append(int((a & (U >= hi)).sum()))
+            r["contribution_two_branch"].append(float(R.logit(U)[a].sum() / m.sum()))
+        assert r["n_q_ge_floor"] == v["n_q_ge_floor"], key
+        out[key] = r
+    return out
+
+
 def main():
     df, fold = R.load_isic(); fold = np.asarray(fold)
     out = {"refit_center": refit_center(), "dose": dose(), "stages": stages(df, fold), "sign_benchmark": sign_benchmark(df, fold),
-           "headswap": headswap(), "containment": containment(), "class_counts": class_counts(df, fold)}
+           "headswap": headswap(), "containment": containment(), "class_counts": class_counts(df, fold), "tabular_cap": tabular_cap(df)}
     R.save_json(out, "vr60_stored_checks.json")
 
 
