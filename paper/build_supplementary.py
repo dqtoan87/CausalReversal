@@ -2090,7 +2090,19 @@ def n_dosepairs63():
             f"absolute error over the other eight cells was {u(k64['tabular']['without_size_0_to_1']['err_offset'])} for the offset and {u(k64['tabular']['without_size_0_to_1']['err_count'])} for the count ratio "
             f"with tabular features, and {u(k64['image']['without_size_0_to_1']['err_offset'])} and {u(k64['image']['without_size_0_to_1']['err_count'])} with image features. "
             "The count ratio was closer in the other six: in five of the six for color variegation and lesion-skin contrast with tabular features, where the offset is "
-            "the exact Bayes shift, and for lesion-skin contrast with image features from 0 to 0.5. Trained networks can thus miss the offset by more than a cruder quantity does.")
+            "the exact Bayes shift, and for lesion-skin contrast with image features from 0 to 0.5. Trained networks can thus miss the offset by more than a cruder quantity does. " + _cal68())
+
+
+def _cal68():
+    """The same comparison on the Platt-calibrated logits of the same fits (vr68)."""
+    d = J("vr68_family_contrast.json"); z = d["dose_against_count"]; sl = d["platt_slopes"]; e = lambda f, p, k: u(z[f"{f}|calibrated"][p][k])
+    neg = {k: v["1"]["n_negative"] for k, v in sl.items()}
+    assert all(x["n_negative"] == 0 for v in sl.values() for k, x in v.items() if k != "1") and {k for k, n in neg.items() if n} == {"tabular|size", "image|size"} and sum(neg.values()) == 29
+    assert all(z[f"{f}|calibrated"]["n_same_sign"] == 9 for f in FAMS2) and z["image|calibrated"]["n_offset_closer"] == 9
+    return (f"The result was similar on the Platt-calibrated logits of the same fits (`vr68_family_contrast.py`). The offset was closer in all nine cells with image features and in {WORDS68[z['tabular|calibrated']['n_offset_closer']]} of nine with tabular ones. "
+            f"Its mean absolute error was {e('image', 'all', 'err_offset')} against {e('image', 'all', 'err_count')} for the count ratio with image features, and {e('tabular', 'all', 'err_offset')} against {e('tabular', 'all', 'err_count')} with tabular ones. "
+            f"Without size from 0 to 1, the values were {e('image', 'without_size_0_to_1', 'err_offset')} and {e('image', 'without_size_0_to_1', 'err_count')}, and {e('tabular', 'without_size_0_to_1', 'err_offset')} and {e('tabular', 'without_size_0_to_1', 'err_count')}. "
+            f"The calibrated scale has a defect for size. At η = 1, the Platt slope was negative in {neg['tabular|size']} of 20 tabular and {neg['image|size']} of 20 image fits, which reverses the sign of a calibrated contrast.")
 
 
 def math_floor(x):
@@ -2273,8 +2285,11 @@ def t_family68():
     out = ["| Design | Comparison | Concept | Observed difference [95%] | Difference of the offsets | Absolute error, offset / no difference | Replicates with the offset closer |",
            "| --- | --- | --- | --- | ---: | --- | ---: |"]
     for r in d["dose"]["rows"]:
-        out.append(f"| dose | doses {lab(r['pair'])} | {CL[r['concept']]} | {s(r['observed'])} {ci(r['ci'])} | {s(r['offset'])} | {errs(r['err_offset'], r['err_zero'])} | {r['n_rep_offset_closer']} of 20 |")
-    z = d["dose"]["total"]; out.append(f"| dose | mean over the nine cells |  |  |  | {errs(z['mae_offset'], z['mae_zero'])} |  |")
+        out.append(f"| dose, raw | doses {lab(r['pair'])} | {CL[r['concept']]} | {s(r['observed'])} {ci(r['ci'])} | {s(r['offset'])} | {errs(r['err_offset'], r['err_zero'])} | {r['n_rep_offset_closer']} of 20 |")
+    z = d["dose"]["total"]; out.append(f"| dose, raw | mean over the nine cells |  |  |  | {errs(z['mae_offset'], z['mae_zero'])} |  |")
+    for r in d["dose_calibrated"]["rows"]:
+        out.append(f"| dose, calibrated | doses {lab(r['pair'])} | {CL[r['concept']]} | {s(r['observed'])} {ci(r['ci'])} | {s(r['offset'])} | {errs(r['err_offset'], r['err_zero'])} | {r['n_rep_offset_closer']} of 20 |")
+    z = d["dose_calibrated"]["total"]; out.append(f"| dose, calibrated | mean over the nine cells |  |  |  | {errs(z['mae_offset'], z['mae_zero'])} |  |")
     for r in d["gap"]["rows"]:
         out.append(f"| gap | M0 minus M2 | {CL[r['concept']]} | {s(r['observed_median'])} {ci(r['observed_q'])} | {s(r['offset_median'])} | {errs(r['err_offset'], r['err_zero'])} | {r['n_rep_offset_closer']} of 200 |")
     z = d["gap"]["total"]; out.append(f"| gap | mean over the five concepts |  |  |  | {errs(z['mae_offset'], z['mae_zero'])} | {z['n_rep_offset_closer']} of 200 |")
@@ -2286,18 +2301,21 @@ def t_family68():
 
 
 def n_family68():
-    d = _v68(); a, g, r, b = d["dose"]["total"], d["gap"]["total"], d["source"]["random"]["total"], d["source"]["biopsied"]["total"]
-    assert a["same_sign"] == a["n_cells"] == a["observed_negative"] == a["offset_negative"] == 9
-    big = sum(x["ci"][1] < 0 for x in d["dose"]["rows"]); assert g["diff_q"][0] < 0 < g["diff_q"][1]
-    return ("**Difference between the two inputs.** This comparison was added after inspection (script `vr68_family_contrast.py`, stored outputs only). A count ratio uses no learner input, so it predicts the same effect in both feature families, that is, a difference of zero. "
-            "The offset is computed on each learner's own input and can predict a difference. For each concept we took the effect with tabular features minus the effect with image features and compared it with the difference of the two offsets (Table {{T:family68}}). "
-            "Within a replicate, the two families use the same training and validation lesions, because every draw is made before any step that depends on the input. In the joint resamples they also use the same test patients. The differences are therefore paired, and intervals are taken over them. "
-            f"\n\nIn the dose experiment, the offset had the sign of the observed difference in all nine cells and was closer than zero in {WORDS68[a['offset_closer']]}. Its mean absolute error was {u(a['mae_offset'])}, against {u(a['mae_zero'])} for no difference. All nine observed and predicted differences were negative, "
-            f"and {WORDS68[big]} of the nine intervals excluded zero. The cells share doses and replicates, so they show one pattern: the effect is weaker with image features, which encode the selected concept only in part. They are not nine independent tests. "
-            f"For the calibrated M0–M2 gap, the mean error over the five concepts was {u(g['mae_offset'])} against {u(g['mae_zero'])}, and the offset was closer in {g['n_rep_offset_closer']} of 200 resamples. The interval of the difference between the two errors, {ci(g['diff_q'])}, contained zero. "
-            f"When the source of the negatives changed, no difference was the better prediction. The mean errors were {u(r['mae_offset'])} against {u(r['mae_zero'])} with random and {u(b['mae_offset'])} against {u(b['mae_zero'])} with biopsied validation negatives, and the offset was closer in {WORDS68[r['offset_closer']]} of six cells in each case. "
+    d = _v68(); a, k, g, r, b = d["dose"]["total"], d["dose_calibrated"]["total"], d["gap"]["total"], d["source"]["random"]["total"], d["source"]["biopsied"]["total"]
+    assert all(x["same_sign"] == x["n_cells"] == x["observed_negative"] == x["offset_negative"] == 9 for x in (a, k)) and all(y["observed"] < 0 for x in d["dose_against_count"].values() for y in x["rows"])
+    assert a["diff_ci"][1] < 0 and k["diff_ci"][0] < 0 < k["diff_ci"][1] and g["diff_q"][0] < 0 < g["diff_q"][1] and g["diff_q"] != k["diff_ci"]
+    return ("**Difference between the two pipelines.** This comparison was added after inspection (script `vr68_family_contrast.py`, stored outputs only). A count ratio uses no learner input, so it predicts the same effect in both feature families, that is, a difference of zero. "
+            "The offset is computed on each learner's own input and can predict a difference. For each concept we took the effect in the tabular pipeline minus the effect in the image pipeline and compared it with the difference of the two offsets (Table {{T:family68}}). "
+            "Within a replicate, the two families use the same training and validation lesions, because every draw is made before any step that depends on the input. In the joint resamples they also use the same test patients. The differences are therefore paired. "
+            "They compare two fitted pipelines, not two inputs. The perceptrons also differ in hidden width, 128 and 256 units (Table {{T:settings}}), and in the scale of their output. Multiplying the logits of one pipeline by a positive constant keeps every sign within it but can change which pipeline has the larger effect. "
+            f"\n\nIn the dose experiment, the mean effect was smaller in magnitude in the image pipeline in all nine cells, and the offsets predicted this order in each of them. On the raw logit, the offset was closer than zero in {WORDS68[a['offset_closer']]} cells, with a mean absolute error of {u(a['mae_offset'])} against {u(a['mae_zero'])} for no difference. "
+            f"The 95 percent bootstrap interval over the paired replicates for the difference between these two errors was {ci(a['diff_ci'])}. On the Platt-calibrated logit of the same fits, the order was again the same in all nine cells, but the offset was closer in {WORDS68[k['offset_closer']]} only, with errors of {u(k['mae_offset'])} and {u(k['mae_zero'])} and an interval of {ci(k['diff_ci'])}. "
+            "The offset thus predicted which pipeline had the weaker effect on both scales, but its advantage in magnitude was clear on the raw logit only. The cells share doses and replicates, so they show one pattern, not nine independent tests. The design does not show why the effect is weaker in the image pipeline. "
+            f"\n\nFor the calibrated M0–M2 gap, the two errors were computed within each joint resample and averaged over the five concepts. Their means over the 200 resamples were {u(g['mae_offset'])} and {u(g['mae_zero'])}, and the offset was closer in {g['n_rep_offset_closer']} of 200. "
+            f"The interval {ci(g['diff_q'])} gives the 2.5 and 97.5 percent quantiles of the error difference over the resamples, each of which redraws training and test patients and refits the models with one seed. It describes the spread of this difference from one resample to the next, not the precision of its mean, and it contained zero. "
+            f"\n\nWhen the source of the negatives changed, no difference was the better prediction. The mean errors were {u(r['mae_offset'])} against {u(r['mae_zero'])} with random and {u(b['mae_offset'])} against {u(b['mae_zero'])} with biopsied validation negatives, and the offset was closer in {WORDS68[r['offset_closer']]} of six cells in each case. "
             f"With the calibrated three-seed ĝ_arm, its errors were {u(r['mae_offset_calibrated_g'])} and {u(b['mae_offset_calibrated_g'])}. "
-            "\n\nThe observed difference also reflects how each pipeline learns and the scale of its output. The three designs differ in the rule, in how its probability is obtained and in the response of the learners. The comparison therefore does not isolate the error of ĝ_arm.")
+            "The three designs differ in the rule, in how its probability is obtained and in the response of the learners. The comparison therefore does not isolate the error of ĝ_arm.")
 
 
 WORDS68 = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}

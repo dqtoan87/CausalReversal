@@ -1,4 +1,4 @@
-# Whitelist: only code, manuscript and JSON results are tracked.
+# Whitelist: only code, manuscript, JSON results and one per-replicate CSV summary are tracked.
 *
 !*/
 !/README.md
@@ -12,6 +12,7 @@
 !/paper/*.md
 !/paper/figures/*.png
 !/Result/*.json
+!/Result/vr68_family_replicates.csv
 !/Result/vr19/*.json
 !/Result/vr24/*.json
 !/Result/vr30/*.json

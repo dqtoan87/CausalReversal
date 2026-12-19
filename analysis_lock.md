@@ -883,3 +883,20 @@ estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính.
 - Báo cáo cả ba thiết kế, kể cả kết quả bất lợi cho offset. Chín ô của thiết kế liều cùng một dấu và dùng chung lượt rút, nên đọc là một mẫu
   hình, không phải chín phép kiểm độc lập.
 - Code availability trỏ tới release v1.40-submission (cần tạo tag khi commit).
+
+## 69. Bổ sung hậu nghiệm từ kết quả lưu trữ: thang đầu ra của so sánh hai pipeline và tệp tóm tắt theo lượt (2026-12-19)
+
+Không khớp lại learner hay mô hình phụ nào. Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính. Viết sau khi đã xem
+kết quả của Mục 68 trên logit thô.
+- `vr68_family_contrast.py` nay gồm hai bước. `--replicates` gom mỗi lượt, so sánh, thang và concept thành một dòng trong
+  `Result/vr68_family_replicates.csv` (1.600 dòng, không có dữ liệu mức tổn thương). Bước mặc định chỉ đọc tệp này và các JSON có trong kho.
+  Mọi giá trị của Mục 68 giữ nguyên.
+- Thêm thang đã hiệu chuẩn Platt cho thiết kế liều. Hiệu giữa hai pipeline: sai số trung bình của offset 0,31 so với 0,39 của dự đoán bằng 0,
+  gần hơn ở 5/9 ô (logit thô: 0,19 so với 0,64, 7/9 ô). Khoảng bootstrap của hiệu hai sai số: [−0,18; 0,01] (thô: [−0,53; −0,34]). Lợi thế của
+  offset về độ lớn vì vậy chỉ rõ trên logit thô. Thứ tự giữa hai pipeline giống nhau ở cả chín ô trên cả hai thang.
+- So với tỷ số đếm trên thang đã hiệu chuẩn: offset gần hơn ở 9/9 ô ảnh và 5/9 ô bảng (thô: 8/9 và 4/9). Ở η = 1 của size, hệ số Platt âm ở
+  17/20 lượt bảng và 12/20 lượt ảnh, nên đảo dấu tương phản đã hiệu chuẩn (đã ghi ở Mục 20).
+- Cách đọc: đây là hiệu giữa hai pipeline đã khớp (khác đầu vào, độ rộng lớp ẩn và thang đầu ra), không phải hiệu ứng riêng của đầu vào.
+- Đính chính về mốc thời gian: đối chứng khớp cỡ với validation riêng từng nhánh được thêm SAU khóa, cùng ngày (Mục 7), không phải do bản khóa
+  cố định. Cụm "bản khóa" cho đối chứng này ở Mục 45 cần đọc theo nghĩa đó. Bài chính và phụ lục nay ghi đúng như vậy.
+- Code availability trỏ tới release v1.41-submission (cần tạo tag khi commit).

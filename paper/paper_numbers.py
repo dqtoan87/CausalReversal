@@ -234,10 +234,13 @@ def values():
         for k, f in (("t", "tabular"), ("i", "image")):
             e = z[f"{f}|primary|raw|{a}"]; v[f"raw_{k}_{a[0]}_o"], v[f"raw_{k}_{a[0]}_c"] = u(e["offset"]["mean_abs_err"]), u(e["count"]["mean_abs_err"])
     # difference between the two inputs, tabular minus image features (vr68), and realized counts of the dose design
-    z = J("vr68_family_contrast.json"); q = {"d": z["dose"]["total"], "g": z["gap"]["total"], "r": z["source"]["random"]["total"], "b": z["source"]["biopsied"]["total"]}
+    z = J("vr68_family_contrast.json"); q = {"d": z["dose"]["total"], "c": z["dose_calibrated"]["total"], "g": z["gap"]["total"], "r": z["source"]["random"]["total"], "b": z["source"]["biopsied"]["total"]}
     for k, e in q.items():
         v[f"fam_{k}_o"], v[f"fam_{k}_z"] = u(e["mae_offset"]), u(e["mae_zero"])
-    v["fam_g_n"] = str(q["g"]["n_rep_offset_closer"]); n = [_counts46(f, c) for f in FAMS for c in PRIMARY]
+    v["fam_d_n"], v["fam_c_n"], v["fam_g_q"] = WORD[q["d"]["offset_closer"]], WORD[q["c"]["offset_closer"]], ci(q["g"]["diff_q"])
+    for k, f in (("t", "tabular"), ("i", "image")):
+        v[f"cl_{k}_wc"] = WORD[z["dose_against_count"][f"{f}|calibrated"]["n_offset_closer"]]
+    n = [_counts46(f, c) for f in FAMS for c in PRIMARY]
     v["neg_lo"], v["neg_hi"] = str(min(min(x) for x in n)), str(max(max(x) for x in n)); v["bv_all_c"] = u(full[CO]["B_V"])
     # one-seed refits: validation fixed against all three splits resampled
     o1 = J("vr67_stored_checks.json")["one_seed"]
@@ -415,7 +418,12 @@ def check_claims():
     assert {q("image", sc, p) for sc in ("calibrated", "raw|random") for p in ("offset", "offset_calibrated_g")} == {True, False}
     assert q("image", "raw|random", "offset") and not q("image", "raw|biopsied", "offset")
     f68 = J("vr68_family_contrast.json"); d68 = f68["dose"]["total"]
-    assert d68["same_sign"] == d68["n_cells"] == d68["observed_negative"] == d68["offset_negative"] == 9 and d68["mae_offset"] < d68["mae_zero"]
+    c68, k68 = f68["dose_calibrated"]["total"], f68["dose_against_count"]
+    assert all(e["same_sign"] == e["n_cells"] == e["observed_negative"] == e["offset_negative"] == 9 and e["mae_offset"] < e["mae_zero"] for e in (d68, c68))
+    assert all(r["observed"] < 0 for e in k68.values() for r in e["rows"]) and all(e["n_same_sign"] == 9 for e in k68.values())       # smaller in magnitude, not only larger
+    assert d68["diff_ci"][1] < 0 and c68["diff_ci"][0] < 0 < c68["diff_ci"][1]                                                      # the advantage is clear on the raw logit only
+    assert all(k68[f"{f}|raw"]["n_offset_closer"] == v64["closeness"][f]["n_offset_closer"] and abs(k68[f"{f}|raw"]["all"]["err_offset"] - v64["closeness"][f]["all"]["err_offset"]) < 1e-9 for f in FAMS)
+    assert f68["gap"]["total"]["diff_q"][0] < 0 < f68["gap"]["total"]["diff_q"][1]
     assert all(e["total"]["mae_zero"] < min(e["total"]["mae_offset"], e["total"]["mae_offset_calibrated_g"]) for e in f68["source"].values())
     assert f68["gap"]["total"]["mae_offset"] < f68["gap"]["total"]["mae_zero"] and all(_counts46("tabular", c) == _counts46("image", c) for c in PRIMARY)
     st = v60["stages"]["cohort"]

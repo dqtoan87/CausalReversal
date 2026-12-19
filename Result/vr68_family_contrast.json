@@ -171,7 +171,808 @@
       "offset_closer": 7,
       "same_sign": 9,
       "observed_negative": 9,
-      "offset_negative": 9
+      "offset_negative": 9,
+      "diff_ci": [
+        -0.5283386639969603,
+        -0.3366110605613937
+      ]
+    }
+  },
+  "dose_calibrated": {
+    "rows": [
+      {
+        "concept": "color_variegation",
+        "pair": [
+          -1.0,
+          0.0
+        ],
+        "observed": -0.08296665309703606,
+        "ci": [
+          -0.2976649090057757,
+          0.12306522496578347
+        ],
+        "offset": -1.0569909901159307,
+        "err_offset": 0.9740243370188946,
+        "err_zero": 0.08296665309703606,
+        "same_sign": true,
+        "n_rep": 20,
+        "n_rep_offset_closer": 4
+      },
+      {
+        "concept": "color_variegation",
+        "pair": [
+          0.0,
+          0.5
+        ],
+        "observed": -0.47204486852352173,
+        "ci": [
+          -0.6085022702988259,
+          -0.350784061497183
+        ],
+        "offset": -0.5284954950579671,
+        "err_offset": 0.05645062653444538,
+        "err_zero": 0.47204486852352173,
+        "same_sign": true,
+        "n_rep": 20,
+        "n_rep_offset_closer": 14
+      },
+      {
+        "concept": "color_variegation",
+        "pair": [
+          0.0,
+          1.0
+        ],
+        "observed": -0.9645738208830702,
+        "ci": [
+          -1.1185972032064146,
+          -0.81029628150843
+        ],
+        "offset": -1.056990990115932,
+        "err_offset": 0.0924171692328618,
+        "err_zero": 0.9645738208830702,
+        "same_sign": true,
+        "n_rep": 20,
+        "n_rep_offset_closer": 18
+      },
+      {
+        "concept": "size",
+        "pair": [
+          -1.0,
+          0.0
+        ],
+        "observed": -0.39202480060531647,
+        "ci": [
+          -0.5907150958821555,
+          -0.19692732762352527
+        ],
+        "offset": -0.674318919921167,
+        "err_offset": 0.2822941193158505,
+        "err_zero": 0.39202480060531647,
+        "same_sign": true,
+        "n_rep": 20,
+        "n_rep_offset_closer": 10
+      },
+      {
+        "concept": "size",
+        "pair": [
+          0.0,
+          0.5
+        ],
+        "observed": -0.15570320499771892,
+        "ci": [
+          -0.35544717888854316,
+          0.027641837446152916
+        ],
+        "offset": -0.33656579722734603,
+        "err_offset": 0.1808625922296271,
+        "err_zero": 0.15570320499771892,
+        "same_sign": true,
+        "n_rep": 20,
+        "n_rep_offset_closer": 9
+      },
+      {
+        "concept": "size",
+        "pair": [
+          0.0,
+          1.0
+        ],
+        "observed": -0.11278062665630577,
+        "ci": [
+          -0.3390669046612538,
+          0.09249803298361342
+        ],
+        "offset": -0.6666823028141742,
+        "err_offset": 0.5539016761578685,
+        "err_zero": 0.11278062665630577,
+        "same_sign": true,
+        "n_rep": 20,
+        "n_rep_offset_closer": 6
+      },
+      {
+        "concept": "lesion_skin_contrast",
+        "pair": [
+          -1.0,
+          0.0
+        ],
+        "observed": -0.25031080174652115,
+        "ci": [
+          -0.41921668017535346,
+          -0.08728894895848793
+        ],
+        "offset": -0.5871474858395803,
+        "err_offset": 0.33683668409305917,
+        "err_zero": 0.25031080174652115,
+        "same_sign": true,
+        "n_rep": 20,
+        "n_rep_offset_closer": 9
+      },
+      {
+        "concept": "lesion_skin_contrast",
+        "pair": [
+          0.0,
+          0.5
+        ],
+        "observed": -0.24330818719976074,
+        "ci": [
+          -0.3951403615348451,
+          -0.0905297148463544
+        ],
+        "offset": -0.2935737429197884,
+        "err_offset": 0.05026555572002764,
+        "err_zero": 0.24330818719976074,
+        "same_sign": true,
+        "n_rep": 20,
+        "n_rep_offset_closer": 11
+      },
+      {
+        "concept": "lesion_skin_contrast",
+        "pair": [
+          0.0,
+          1.0
+        ],
+        "observed": -0.8632703748403484,
+        "ci": [
+          -1.1017943812903888,
+          -0.5803581427820799
+        ],
+        "offset": -0.5870903273467996,
+        "err_offset": 0.27618004749354885,
+        "err_zero": 0.8632703748403484,
+        "same_sign": true,
+        "n_rep": 20,
+        "n_rep_offset_closer": 17
+      }
+    ],
+    "total": {
+      "n_cells": 9,
+      "mae_offset": 0.3114703119773537,
+      "mae_zero": 0.3929981487277333,
+      "offset_closer": 5,
+      "same_sign": 9,
+      "observed_negative": 9,
+      "offset_negative": 9,
+      "diff_ci": [
+        -0.18040616560032252,
+        0.014997444507741806
+      ]
+    }
+  },
+  "dose_against_count": {
+    "tabular|raw": {
+      "rows": [
+        {
+          "concept": "color_variegation",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -1.5937766551971435,
+          "err_offset": 0.49236912436657154,
+          "err_count": 0.31640271900236216,
+          "same_sign": true
+        },
+        {
+          "concept": "color_variegation",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -1.1640908598899842,
+          "err_offset": 0.12101797010812443,
+          "err_count": 0.043533052321468535,
+          "same_sign": true
+        },
+        {
+          "concept": "color_variegation",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -2.5099272638559342,
+          "err_offset": 0.42378148429221785,
+          "err_count": 0.06270429536424693,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -1.187131005525589,
+          "err_offset": 0.1970828278305603,
+          "err_count": 0.24543868392101031,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -0.8568551808595657,
+          "err_offset": 0.1653419269147285,
+          "err_count": 0.8558371630438588,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -1.4065473653376102,
+          "err_offset": 0.029970149088453635,
+          "err_count": 4.403487440868684,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -2.0785542845726015,
+          "err_offset": 0.029953515899922234,
+          "err_count": 0.24940941944750072,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -1.320259201526642,
+          "err_offset": 0.2959588171903036,
+          "err_count": 0.17616594586278045,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -2.6430942535400392,
+          "err_offset": 0.5945506433601402,
+          "err_count": 0.045176689271325454,
+          "same_sign": true
+        }
+      ],
+      "n_offset_closer": 4,
+      "n_same_sign": 9,
+      "all": {
+        "err_offset": 0.26111405100566915,
+        "err_count": 0.7109061565670264
+      },
+      "without_size_0_to_1": {
+        "err_offset": 0.2900070387453211,
+        "err_count": 0.24933349602931917
+      }
+    },
+    "image|raw": {
+      "rows": [
+        {
+          "concept": "color_variegation",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -0.8566112667322159,
+          "err_offset": 0.1725435227155685,
+          "err_count": 1.0535681074672898,
+          "same_sign": true
+        },
+        {
+          "concept": "color_variegation",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -0.6600978970527649,
+          "err_offset": 0.1455205023288727,
+          "err_count": 0.46045991051575075,
+          "same_sign": true
+        },
+        {
+          "concept": "color_variegation",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -1.3990250468254088,
+          "err_offset": 0.36987025737762447,
+          "err_count": 1.0481979216662785,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -0.23238455951213838,
+          "err_offset": 0.47751035392284397,
+          "err_count": 0.7093077620924404,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -0.7647204481065273,
+          "err_offset": 0.4097729913890361,
+          "err_count": 0.9479718957968972,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -0.8824749413412064,
+          "err_offset": 0.17258002790622406,
+          "err_count": 4.9275598648650885,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -1.3761539459228516,
+          "err_offset": 0.08529933691024771,
+          "err_count": 0.4529909192022492,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -1.199633452296257,
+          "err_offset": 0.4689068108797074,
+          "err_count": 0.05554019663239562,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -1.6652482569217681,
+          "err_offset": 0.20379497408866887,
+          "err_count": 1.0230226858895966,
+          "same_sign": true
+        }
+      ],
+      "n_offset_closer": 8,
+      "n_same_sign": 9,
+      "all": {
+        "err_offset": 0.2784220863909771,
+        "err_count": 1.1865132515697763
+      },
+      "without_size_0_to_1": {
+        "err_offset": 0.2916523437015712,
+        "err_count": 0.7188824249078622
+      }
+    },
+    "tabular|calibrated": {
+      "rows": [
+        {
+          "concept": "color_variegation",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -0.7331124587771972,
+          "err_offset": 1.3530333207865177,
+          "err_count": 1.1770669154223086,
+          "same_sign": true
+        },
+        {
+          "concept": "color_variegation",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -1.0325497654843445,
+          "err_offset": 0.01052312429751523,
+          "err_count": 0.08800804208417112,
+          "same_sign": true
+        },
+        {
+          "concept": "color_variegation",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -2.127288957650285,
+          "err_offset": 0.04114317808656853,
+          "err_count": 0.3199340108414024,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -0.5945211469632484,
+          "err_offset": 0.7896926863929009,
+          "err_count": 0.3471711746413303,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -0.8209841437254115,
+          "err_offset": 0.1294708897805743,
+          "err_count": 0.891708200178013,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -0.8101523893102431,
+          "err_offset": 0.5664248269389134,
+          "err_count": 4.999882416896051,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -1.296795241633924,
+          "err_offset": 0.7518055270387554,
+          "err_count": 0.5323496234911769,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -1.1689654960054905,
+          "err_offset": 0.1446651116691522,
+          "err_count": 0.02487224034162905,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -2.02874659695273,
+          "err_offset": 0.019797013227169202,
+          "err_count": 0.6595243458586348,
+          "same_sign": true
+        }
+      ],
+      "n_offset_closer": 5,
+      "n_same_sign": 9,
+      "all": {
+        "err_offset": 0.4229506309131186,
+        "err_count": 1.0045018855283019
+      },
+      "without_size_0_to_1": {
+        "err_offset": 0.4050163564098942,
+        "err_count": 0.5050793191073333
+      }
+    },
+    "image|calibrated": {
+      "rows": [
+        {
+          "concept": "color_variegation",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -0.6501458056801612,
+          "err_offset": 0.37900898376762315,
+          "err_count": 1.2600335685193444,
+          "same_sign": true
+        },
+        {
+          "concept": "color_variegation",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -0.5605048969608228,
+          "err_offset": 0.04592750223693065,
+          "err_count": 0.5600529106076928,
+          "same_sign": true
+        },
+        {
+          "concept": "color_variegation",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -1.162715136767215,
+          "err_offset": 0.13356034731943067,
+          "err_count": 1.2845078317244722,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -0.20249634635793196,
+          "err_offset": 0.5073985670770504,
+          "err_count": 0.7391959752466468,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -0.6652809387276928,
+          "err_offset": 0.3103334820102016,
+          "err_count": 1.0474114051757317,
+          "same_sign": true
+        },
+        {
+          "concept": "size",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -0.6973717626539373,
+          "err_offset": 0.012523150781045045,
+          "err_count": 5.112663043552358,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            -1.0,
+            0.0
+          ],
+          "observed": -1.0464844398874025,
+          "err_offset": 0.4149688429456968,
+          "err_count": 0.7826604252376983,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            0.0,
+            0.5
+          ],
+          "observed": -0.9256573088057298,
+          "err_offset": 0.1949306673891802,
+          "err_count": 0.2184359468581316,
+          "same_sign": true
+        },
+        {
+          "concept": "lesion_skin_contrast",
+          "pair": [
+            0.0,
+            1.0
+          ],
+          "observed": -1.1654762221123822,
+          "err_offset": 0.29597706072071706,
+          "err_count": 1.5227947206989825,
+          "same_sign": true
+        }
+      ],
+      "n_offset_closer": 9,
+      "n_same_sign": 9,
+      "all": {
+        "err_offset": 0.2549587338053195,
+        "err_count": 1.391972869735673
+      },
+      "without_size_0_to_1": {
+        "err_offset": 0.2852631816833538,
+        "err_count": 0.9268865980085875
+      }
+    }
+  },
+  "platt_slopes": {
+    "tabular|color_variegation": {
+      "-1": {
+        "median": 0.6295934306380578,
+        "n_negative": 0,
+        "n": 20
+      },
+      "-0.5": {
+        "median": 0.7676206567824149,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0": {
+        "median": 0.8574976887659365,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0.5": {
+        "median": 0.9842016239293401,
+        "n_negative": 0,
+        "n": 20
+      },
+      "1": {
+        "median": 0.8067244846288129,
+        "n_negative": 0,
+        "n": 20
+      }
+    },
+    "tabular|size": {
+      "-1": {
+        "median": 0.6643385478558921,
+        "n_negative": 0,
+        "n": 20
+      },
+      "-0.5": {
+        "median": 0.7077431933810753,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0": {
+        "median": 0.8896222187309069,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0.5": {
+        "median": 0.8844038387347101,
+        "n_negative": 0,
+        "n": 20
+      },
+      "1": {
+        "median": -0.5548646724663144,
+        "n_negative": 17,
+        "n": 20
+      }
+    },
+    "tabular|lesion_skin_contrast": {
+      "-1": {
+        "median": 0.6955685616078291,
+        "n_negative": 0,
+        "n": 20
+      },
+      "-0.5": {
+        "median": 0.8566903991043698,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0": {
+        "median": 0.8573302674356296,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0.5": {
+        "median": 0.8586135801238828,
+        "n_negative": 0,
+        "n": 20
+      },
+      "1": {
+        "median": 0.7329714427130146,
+        "n_negative": 0,
+        "n": 20
+      }
+    },
+    "image|color_variegation": {
+      "-1": {
+        "median": 0.7737575103391146,
+        "n_negative": 0,
+        "n": 20
+      },
+      "-0.5": {
+        "median": 0.7985889674692048,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0": {
+        "median": 0.8016538762991994,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0.5": {
+        "median": 0.7695591989642209,
+        "n_negative": 0,
+        "n": 20
+      },
+      "1": {
+        "median": 0.8153388219605588,
+        "n_negative": 0,
+        "n": 20
+      }
+    },
+    "image|size": {
+      "-1": {
+        "median": 0.8954403004099046,
+        "n_negative": 0,
+        "n": 20
+      },
+      "-0.5": {
+        "median": 0.9322412780690243,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0": {
+        "median": 0.8197571353321802,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0.5": {
+        "median": 0.6521683692690543,
+        "n_negative": 0,
+        "n": 20
+      },
+      "1": {
+        "median": -0.057438379528676205,
+        "n_negative": 12,
+        "n": 20
+      }
+    },
+    "image|lesion_skin_contrast": {
+      "-1": {
+        "median": 0.7635407044878246,
+        "n_negative": 0,
+        "n": 20
+      },
+      "-0.5": {
+        "median": 0.8286974598731951,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0": {
+        "median": 0.8243586526509499,
+        "n_negative": 0,
+        "n": 20
+      },
+      "0.5": {
+        "median": 0.7604087527673499,
+        "n_negative": 0,
+        "n": 20
+      },
+      "1": {
+        "median": 0.7031503095792637,
+        "n_negative": 0,
+        "n": 20
+      }
     }
   },
   "gap": {
