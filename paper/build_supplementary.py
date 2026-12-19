@@ -321,6 +321,12 @@ def t_ess21():
     return "\n".join(out)
 
 
+def errs(a, b):
+    """Two absolute errors, the smaller one before rounding in bold."""
+    assert a != b
+    return f"**{u(a)}** / {u(b)}" if a < b else f"{u(a)} / **{u(b)}**"
+
+
 def t_arms21():
     d = J("vr66_source_counts.json")["cells"]
     out = ["| Features | Arm | Concept | Observed shift from random arm | Offset | Offset, calibrated ĝ, three seeds | Count ratio | Absolute error, offset / count ratio |",
@@ -329,7 +335,7 @@ def t_arms21():
         for a, lab in (("ver", "biopsied"), ("flag", "tagged")):
             for c in CL:
                 v = d[f"{f}|{a}|{c}"]; o = v["observed"]["calibrated"]
-                out.append(f"| {f} | {lab} | {CL[c]} | {s(o)} | {s(v['offset'])} | {s(v['offset_calibrated_g'])} | {s(v['count'])} | {u(abs(o - v['offset']))} / {u(abs(o - v['count']))} |")
+                out.append(f"| {f} | {lab} | {CL[c]} | {s(o)} | {s(v['offset'])} | {s(v['offset_calibrated_g'])} | {s(v['count'])} | {errs(abs(o - v['offset']), abs(o - v['count']))} |")
     return "\n".join(out)
 
 
@@ -2067,7 +2073,7 @@ def t_dosepairs63():
         for c in PRIMARY_SUPP:
             for e in d["cells"][f"{f}|{c}"]:
                 out.append(f"| {f} | {CL[c]} | {lab(e['pair'])} | {u(e['observed'])} {ci(e['ci'])} | {u(e['offset'])} | {u(e['count'])} | "
-                           f"{u(e['err_offset'])} / {u(e['err_count'])} | {e['n_offset_closer']} of 20 |")
+                           f"{errs(e['err_offset'], e['err_count'])} | {e['n_offset_closer']} of 20 |")
         for p, (k, e) in zip(d["pairs"], d["mean_abs_error"][f].items()):
             out.append(f"| {f} | mean over the three concepts | {lab(p)} |  |  |  | {u(e['err_offset'])} / {u(e['err_count'])} |  |")
     return "\n".join(out)
@@ -2219,12 +2225,16 @@ def n_sources66():
     assert all(n(f, "calibrated") == 3 for f in FAMS2)
     raw = lambda v: " and ".join(f"{e(f, f'raw|{v}', 'offset')} against {e(f, f'raw|{v}', 'count')} with {f} features" for f in ("image", "tabular"))
     near = lambda v, k="offset_closer": n("tabular", f"raw|{v}", k=k) + n("image", f"raw|{v}", k=k)
+    cell = [(v, e2) for e2 in (d["cells"][f"{f}|{a}|{x}"] for f in FAMS2 for a in ("ver", "flag") for x in PRIMARY_SUPP) for v in ("random", "biopsied")]
+    gaps = {v: [abs(abs(e2["observed"][f"raw|{v}"] - e2["offset"]) - abs(e2["observed"][f"raw|{v}"] - e2["count"])) for w, e2 in cell if w == v] for v in ("random", "biopsied")}
+    tie = {v: sum(x < 0.02 for x in gaps[v]) for v in gaps}; assert all(len(x) == 12 for x in gaps.values()) and min(min(x) for x in gaps.values()) > 1e-3
     return ("**Count benchmark for the arms.** This comparison was added after inspection (script `vr66_source_counts.py`). Let *N*_t be the number of recorded-negative training lesions in tertile *t* and *n*_{b,t} the number of them in the pool of arm *b*. "
             "Each arm draws uniformly from its pool, so its sampling fraction cancels between the tertiles. The count prediction of the shift is −log[(*n*_{b,1}/*N*₁)/(*n*_{b,0}/*N*₀)]. "
             f"For color variegation, size and lesion-skin contrast, the ratio was {r('ver')} for the biopsied and {r('flag')} for the tagged pool. The count uses recorded negatives of the training split and no input. The offset averages an estimated log ĝ_arm over the test inputs. "
             "Both predict a shift of the training law. Neither depends on the validation set, whereas the effect on a trained network does. Two configurations are compared. Both predictions had the observed sign in every cell of each, so the sign does not separate them."
             "\n\n*Shared validation, raw logits.* This is the effect τ_pool(*v*) of Section III-B, and its analogue for the tagged arm, at a fixed validation source *v*. Table {{T:source67}} gives the 12 cells of the three primary concepts, two arms and two families at each *v*. "
             f"With random validation negatives, the mean absolute error of the offset was {raw('random')}, and the count ratio was closer in {12 - near('random')} of 12 cells. With biopsied ones the errors were {raw('biopsied')}, and the count ratio was closer in {12 - near('biopsied')} of 12. "
+            f"These counts include near ties. The two errors differed by less than 0.02 in {WORDS68[tie['random']]} cells with random and {WORDS68[tie['biopsied']]} with biopsied validation negatives, the smallest difference being {min(min(x) for x in gaps.values()):.3f}. In such cells the two predictions are about equally close. "
             "\n\n*Validation drawn per arm, calibrated logits.* Table {{T:arms21}} is a supplementary comparison over 10 other replicates. "
             f"Over the same 12 cells, the mean absolute error was {e('image', 'calibrated', 'offset')} for the offset and {e('image', 'calibrated', 'count')} for the count ratio with image features, and {e('tabular', 'calibrated', 'offset')} and {e('tabular', 'calibrated', 'count')} with tabular features. "
             f"The offset was closer in 3 of 6 cells in each family. Over all five concepts it was closer in {n('tabular', 'calibrated', 'all')} of 10 and {n('image', 'calibrated', 'all')} of 10. "
@@ -2246,12 +2256,53 @@ def t_source67():
                 v = d[f"{f}|{a}|{c}"]; row = []
                 for w in ("random", "biopsied"):
                     o = v["observed"][f"raw|{w}"]; assert o == v5[f][c][f"effect_{lab}_vs_random|{w}"]["mean"]
-                    row += [s(o), f"{u(abs(o - v['offset']))} / {u(abs(o - v['count']))}"]
+                    row += [s(o), errs(abs(o - v['offset']), abs(o - v['count']))]
                 out.append(f"| {f} | {lab} | {CL[c]} | {s(v['offset'])} | {s(v['count'])} | " + " | ".join(row) + " |")
     for f in FAMS2:
-        z = J("vr66_source_counts.json")["summary"]; m = lambda w, p: u(z[f"{f}|primary|raw|{w}"][p]["mean_abs_err"])
-        out.append(f"| {f} | both | mean absolute error, six cells |  |  |  | {m('random', 'offset')} / {m('random', 'count')} |  | {m('biopsied', 'offset')} / {m('biopsied', 'count')} |")
+        z = J("vr66_source_counts.json")["summary"]; m = lambda w, p: z[f"{f}|primary|raw|{w}"][p]["mean_abs_err"]
+        out.append(f"| {f} | both | mean absolute error, six cells |  |  |  | {errs(m('random', 'offset'), m('random', 'count'))} |  | {errs(m('biopsied', 'offset'), m('biopsied', 'count'))} |")
     return "\n".join(out)
+
+
+def _v68():
+    return J("vr68_family_contrast.json")
+
+
+def t_family68():
+    d = _v68(); lab = lambda p: f"{p[0]:g} to {p[1]:g}".replace("-", "−")
+    out = ["| Design | Comparison | Concept | Observed difference [95%] | Difference of the offsets | Absolute error, offset / no difference | Replicates with the offset closer |",
+           "| --- | --- | --- | --- | ---: | --- | ---: |"]
+    for r in d["dose"]["rows"]:
+        out.append(f"| dose | doses {lab(r['pair'])} | {CL[r['concept']]} | {s(r['observed'])} {ci(r['ci'])} | {s(r['offset'])} | {errs(r['err_offset'], r['err_zero'])} | {r['n_rep_offset_closer']} of 20 |")
+    z = d["dose"]["total"]; out.append(f"| dose | mean over the nine cells |  |  |  | {errs(z['mae_offset'], z['mae_zero'])} |  |")
+    for r in d["gap"]["rows"]:
+        out.append(f"| gap | M0 minus M2 | {CL[r['concept']]} | {s(r['observed_median'])} {ci(r['observed_q'])} | {s(r['offset_median'])} | {errs(r['err_offset'], r['err_zero'])} | {r['n_rep_offset_closer']} of 200 |")
+    z = d["gap"]["total"]; out.append(f"| gap | mean over the five concepts |  |  |  | {errs(z['mae_offset'], z['mae_zero'])} | {z['n_rep_offset_closer']} of 200 |")
+    for v in ("random", "biopsied"):
+        for r in d["source"][v]["rows"]:
+            out.append(f"| source, *v* {v} | {r['arm']} arm | {CL[r['concept']]} | {s(r['observed'])} {ci(r['ci'])} | {s(r['offset'])} | {errs(r['err_offset'], r['err_zero'])} | {r['n_rep_offset_closer']} of 20 |")
+        z = d["source"][v]["total"]; out.append(f"| source, *v* {v} | mean over the six cells |  |  |  | {errs(z['mae_offset'], z['mae_zero'])} |  |")
+    return "\n".join(out)
+
+
+def n_family68():
+    d = _v68(); a, g, r, b = d["dose"]["total"], d["gap"]["total"], d["source"]["random"]["total"], d["source"]["biopsied"]["total"]
+    assert a["same_sign"] == a["n_cells"] == a["observed_negative"] == a["offset_negative"] == 9
+    big = sum(x["ci"][1] < 0 for x in d["dose"]["rows"]); assert g["diff_q"][0] < 0 < g["diff_q"][1]
+    return ("**Difference between the two inputs.** This comparison was added after inspection (script `vr68_family_contrast.py`, stored outputs only). A count ratio uses no learner input, so it predicts the same effect in both feature families, that is, a difference of zero. "
+            "The offset is computed on each learner's own input and can predict a difference. For each concept we took the effect with tabular features minus the effect with image features and compared it with the difference of the two offsets (Table {{T:family68}}). "
+            "Within a replicate, the two families use the same training and validation lesions, because every draw is made before any step that depends on the input. In the joint resamples they also use the same test patients. The differences are therefore paired, and intervals are taken over them. "
+            f"\n\nIn the dose experiment, the offset had the sign of the observed difference in all nine cells and was closer than zero in {WORDS68[a['offset_closer']]}. Its mean absolute error was {u(a['mae_offset'])}, against {u(a['mae_zero'])} for no difference. All nine observed and predicted differences were negative, "
+            f"and {WORDS68[big]} of the nine intervals excluded zero. The cells share doses and replicates, so they show one pattern: the effect is weaker with image features, which encode the selected concept only in part. They are not nine independent tests. "
+            f"For the calibrated M0–M2 gap, the mean error over the five concepts was {u(g['mae_offset'])} against {u(g['mae_zero'])}, and the offset was closer in {g['n_rep_offset_closer']} of 200 resamples. The interval of the difference between the two errors, {ci(g['diff_q'])}, contained zero. "
+            f"When the source of the negatives changed, no difference was the better prediction. The mean errors were {u(r['mae_offset'])} against {u(r['mae_zero'])} with random and {u(b['mae_offset'])} against {u(b['mae_zero'])} with biopsied validation negatives, and the offset was closer in {WORDS68[r['offset_closer']]} of six cells in each case. "
+            f"With the calibrated three-seed ĝ_arm, its errors were {u(r['mae_offset_calibrated_g'])} and {u(b['mae_offset_calibrated_g'])}. "
+            "\n\nThe observed difference also reflects how each pipeline learns and the scale of its output. The three designs differ in the rule, in how its probability is obtained and in the response of the learners. The comparison therefore does not isolate the error of ĝ_arm.")
+
+
+WORDS68 = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
+TABLES.update({"family68": t_family68})
+NUMS.update({"family68": n_family68})
 
 
 def n_blocks67():

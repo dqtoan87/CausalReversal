@@ -148,8 +148,8 @@ def t_primary():
 
 
 def t_psi_est():
-    out = ["| Features | Estimate of *q* | Δ̂_q | exp(−Δ̂_q) | Plug-in point tipping floor | Stability threshold [Monte Carlo range] | "
-           "Joint count at 0.8 | Test log-loss |", "| --- | --- | ---: | ---: | ---: | --- | ---: | ---: |"]
+    out = ["| Features | Estimate of *q* | Δ̂_q | exp(−Δ̂_q) | Floor: plug-in tipping floor | Floor: stability threshold [Monte Carlo range] | "
+           "Refits with ψ̂_L^ε > 0 and Δ̂_M2 < 0 at floor 0.8 | Test log-loss |", "| --- | --- | ---: | ---: | ---: | --- | ---: | ---: |"]
     for f in FAMS:
         for k in EST:
             e = psi_cell(f, CO, k)
@@ -166,8 +166,15 @@ TABLE = {"primary": t_primary, "psi_est": t_psi_est}
 
 
 # ------------------------------------------------------------------ values
+class Once(dict):
+    """Values of the text by key; a key cannot be assigned twice, so that no number silently replaces another."""
+    def __setitem__(self, k, x):
+        assert k not in self, f"value key assigned twice: {k}"
+        super().__setitem__(k, x)
+
+
 def values():
-    v = {}
+    v = Once()
     v60, v61, v63, v64, v65 = (J(f"{n}.json") for n in ("vr60_stored_checks", "vr61_export_rule", "vr63_stored_checks", "vr64_stored_checks", "vr65_stored_checks"))
     cnt = J("vr61/counts.json"); full, big = v60["stages"]["cohort"], cnt["populations"]["at_least_2.5"]
     v["n_test"] = f"{J('vr54_scope_checks.json')['patient']['n_lesions']:,}"
@@ -226,6 +233,12 @@ def values():
         v[f"src_raw_{w}"] = WORD[12 - sum(z[f"{f}|primary|raw|{a}"]["offset_closer"] for f in FAMS)]
         for k, f in (("t", "tabular"), ("i", "image")):
             e = z[f"{f}|primary|raw|{a}"]; v[f"raw_{k}_{a[0]}_o"], v[f"raw_{k}_{a[0]}_c"] = u(e["offset"]["mean_abs_err"]), u(e["count"]["mean_abs_err"])
+    # difference between the two inputs, tabular minus image features (vr68), and realized counts of the dose design
+    z = J("vr68_family_contrast.json"); q = {"d": z["dose"]["total"], "g": z["gap"]["total"], "r": z["source"]["random"]["total"], "b": z["source"]["biopsied"]["total"]}
+    for k, e in q.items():
+        v[f"fam_{k}_o"], v[f"fam_{k}_z"] = u(e["mae_offset"]), u(e["mae_zero"])
+    v["fam_g_n"] = str(q["g"]["n_rep_offset_closer"]); n = [_counts46(f, c) for f in FAMS for c in PRIMARY]
+    v["neg_lo"], v["neg_hi"] = str(min(min(x) for x in n)), str(max(max(x) for x in n)); v["bv_all_c"] = u(full[CO]["B_V"])
     # one-seed refits: validation fixed against all three splits resampled
     o1 = J("vr67_stored_checks.json")["one_seed"]
     for k, c in (("c", CO), ("s", SI)):
@@ -240,6 +253,8 @@ def values():
         for q in ("5", "10"):
             h = f"0.{q.zfill(2)}".rstrip("0"); v[f"own_{k}{q}"] = u(o37["contrasts"][f"{f}|{n}|{h}|{CO}"]["d0"])
             v[f"own_{k}{q}_n"] = str(round(100 * o37["thresholds"][f"{n}|{h}"]["retained"]))
+    assert float(v["own_i10"].replace("−", "-")) == min(float(v[f"own_{k}{q}"].replace("−", "-")) for k in "ti" for q in ("5", "10")) and float(v["own_i5"].replace("−", "-")) == max(float(v[f"own_{k}{q}"].replace("−", "-")) for k in "ti" for q in ("5", "10"))
+    assert int(v["own_t10_n"]) == min(int(v[f"own_{k}{q}_n"]) for k in "ti" for q in ("5", "10")) and int(v["own_i5_n"]) == max(int(v[f"own_{k}{q}_n"]) for k in "ti" for q in ("5", "10"))
     # restriction by diameter
     bl = cnt["below"]
     v["n_small"], v["small_linked"], v["small_mal"] = f"{bl['lesions']:,}", str(bl["linked"]), str(bl["malignant"])
@@ -282,6 +297,13 @@ def values():
     z = J("vr54_scope_checks.json")["site"]; v["site_c"], v["site_s"], v["site_s_th"] = f"{z[CO]['max_joint']:,}", f"{z[SI]['max_joint']:,}", u(z[SI]["threshold"])
     v["rr_big_c"], v["rr_big_c_fl"] = f"{u(rr['point'])} {ci(rr['ci'])}", u(1 / rr["point"])
     return v
+
+
+def _counts46(f, c):
+    with open(os.path.join(RES, "vr46", f"{f}_{c}_320.json")) as fh:
+        d = json.load(fh)["reps"]
+    assert len(d) == 20
+    return [x for r in d.values() for x in r["n_neg"]]
 
 
 def _sign_min():
@@ -392,7 +414,12 @@ def check_claims():
     assert all(q("tabular", sc, p) for sc in ("calibrated", "raw|random", "raw|biopsied") for p in ("offset", "offset_calibrated_g"))
     assert {q("image", sc, p) for sc in ("calibrated", "raw|random") for p in ("offset", "offset_calibrated_g")} == {True, False}
     assert q("image", "raw|random", "offset") and not q("image", "raw|biopsied", "offset")
+    f68 = J("vr68_family_contrast.json"); d68 = f68["dose"]["total"]
+    assert d68["same_sign"] == d68["n_cells"] == d68["observed_negative"] == d68["offset_negative"] == 9 and d68["mae_offset"] < d68["mae_zero"]
+    assert all(e["total"]["mae_zero"] < min(e["total"]["mae_offset"], e["total"]["mae_offset_calibrated_g"]) for e in f68["source"].values())
+    assert f68["gap"]["total"]["mae_offset"] < f68["gap"]["total"]["mae_zero"] and all(_counts46("tabular", c) == _counts46("image", c) for c in PRIMARY)
     st = v60["stages"]["cohort"]
+    assert all(st[c]["ratio_tag"] > st[c]["ratio_link"] for c in PRIMARY)
     assert st[CO]["ratio_link_ci"][0] > 1 and st[SI]["ratio_link_ci"][0] > 1 and st[LS]["ratio_link_ci"][0] < 1 < st[LS]["ratio_link_ci"][1]
     # IV-D and VI
     assert labels("image", SI) == ("yes", "yes", "yes")

@@ -870,3 +870,16 @@ phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính.
   `vr66_source_counts.json`.
 - Phân tích tỷ số nguy cơ biên chuyển sang phụ lục S7. Không đổi số liệu.
 - Code availability trỏ tới release v1.39-submission (cần tạo tag khi commit).
+
+## 68. Bổ sung hậu nghiệm từ kết quả lưu trữ: hiệu giữa hai họ đầu vào (2026-12-19)
+
+Không khớp lại learner hay mô hình phụ nào. Viết sau khi đã xem các bảng gốc của ba thiết kế, nên là phân tích mô tả hậu nghiệm. Không đổi
+estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính.
+- `vr68_family_contrast.py`: với từng ô, lấy hiệu ứng (hoặc gap) của đặc trưng bảng trừ của đặc trưng ảnh. Tỷ số đếm dùng chung cho hai họ nên
+  dự đoán hiệu bằng 0; offset dự đoán một hiệu riêng theo đầu vào. Ba thiết kế: liều chọn mẫu (vr46, 9 ô), gap M0-M2 đã hiệu chuẩn (vr22,
+  năm concept, 200 lượt), đổi nguồn mẫu âm (vr55, 6 ô ở mỗi nguồn validation).
+- Ghép cặp: bộ sinh ngẫu nhiên của một lượt không phụ thuộc họ, và mọi lần rút xảy ra trước bước riêng của họ, nên hai họ dùng cùng tổn thương.
+  Khoảng được lấy trên các hiệu ghép cặp. Ở thiết kế đổi nguồn, offset giữ cố định.
+- Báo cáo cả ba thiết kế, kể cả kết quả bất lợi cho offset. Chín ô của thiết kế liều cùng một dấu và dùng chung lượt rút, nên đọc là một mẫu
+  hình, không phải chín phép kiểm độc lập.
+- Code availability trỏ tới release v1.40-submission (cần tạo tag khi commit).
