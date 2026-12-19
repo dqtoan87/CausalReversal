@@ -233,7 +233,7 @@ def t_sites():
 
 def t_overlap():
     o = J("vr16_mechanism.json")["overlap"]
-    lab = {"all_test": "all test lesions", "supported": "within support", "flagged": "manually tagged lesions"}
+    lab = {"all_test": "all test lesions", "supported": "σ̂ at or above the 1st-percentile cutoff", "flagged": "manually tagged lesions"}
     out = ["| Features | Population (share of test) | Concept | Δ_M0 [95% interval] | Δ_M2 [95% interval] | Share of resamples with opposite signs |",
            "| --- | --- | --- | --- | --- | ---: |"]
     for fam, f in o["families"].items():
@@ -379,7 +379,7 @@ def t_psisim():
 def t_full24():
     d = J("vr24_full_bootstrap.json"); d19 = J("vr19_primary_bootstrap.json")
     fl = lambda x: "none" if x is None or x != x else u(x)
-    out = ["| Features | Concept | Signs separated, train and test / all three splits resampled | Plug-in *s*∗: point, 95th percentile, one-sided bound | Isotonic *s*∗: point, 95th percentile | *s*∗ within support at the 1st / 5th / 10th percentile | ψ_L > 0 and Δ_M2 < 0 at s = 0.7 / 0.8 / 0.9 |",
+    out = ["| Features | Concept | Signs separated, train and test / all three splits resampled | Plug-in *s*∗: point, 95th percentile, one-sided bound | Isotonic *s*∗: point, 95th percentile | *s*∗ on test lesions above the 1st / 5th / 10th percentile cutoff of σ̂ | ψ_L > 0 and Δ_M2 < 0 at s = 0.7 / 0.8 / 0.9 |",
            "| --- | --- | --- | --- | --- | --- | --- |"]
     rb = lambda e: "0.42 percent" if e["robust_bonf"] else ("95 percent only" if e["robust_95"] else "no")
     for f in FAMS2:
@@ -504,7 +504,7 @@ def t_bridge33():
     for f in FAMS2:
         for key, e in d["families"][f].items():
             m, reg = key.split("|")
-            out.append(f"| {f} | {'perceptron' if m == 'mlp' else 'gradient boosting'} | {'full' if reg == 'all' else 'supported, 1st percentile'} | {u(e['slope'])} {ci(e['slope_ci'])} | "
+            out.append(f"| {f} | {'perceptron' if m == 'mlp' else 'gradient boosting'} | {'all lesions' if reg == 'all' else 'σ̂ at or above the 1st-percentile cutoff'} | {u(e['slope'])} {ci(e['slope_ci'])} | "
                        f"{u(e['r2'])} | {e['n_concepts_975']} of 5 | {u(e['concept_calibration'])} {ci(e['concept_calibration_ci'])} |")
     return "\n".join(out)
 
@@ -744,7 +744,7 @@ def t_psisens25():
 
 def t_twofloor25():
     d = J("vr25_psi_sensitivity.json")
-    out = ["| Features | Concept | Low-support region | s_low needed at s_high = 0.5 / 0.6 / 0.7 / 0.8 / 0.9 / 1.0 |", "| --- | --- | --- | --- |"]
+    out = ["| Features | Concept | Low-propensity region | s_low needed at s_high = 0.5 / 0.6 / 0.7 / 0.8 / 0.9 / 1.0 |", "| --- | --- | --- | --- |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
             for q, share in d["low_share"].items():
@@ -1647,7 +1647,7 @@ def t_psisens25():
 
 def t_twofloor25():
     d = J("vr25_psi_sensitivity.json"); p = _p59()["two_floor"]
-    out = ["| Features | Concept | Low-support region | s_low needed at s_high = 0.5 / 0.6 / 0.7 / 0.8 / 0.9 / 1.0 |", "| --- | --- | --- | --- |"]
+    out = ["| Features | Concept | Low-propensity region | s_low needed at s_high = 0.5 / 0.6 / 0.7 / 0.8 / 0.9 / 1.0 |", "| --- | --- | --- | --- |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
             for q, share in d["low_share"].items():
@@ -1793,14 +1793,17 @@ def n_counts60():
     return (f"The training data of M2 are sparse in the lower tertiles. For color variegation they hold {n('color_variegation', 0)} recorded "
             f"negatives from {m('color_variegation', 0)} patients and {n('color_variegation', 1)} positives from {m('color_variegation', 1)} "
             f"there. For size they hold {n('size', 0)} from {m('size', 0)} and {n('size', 1)} from {m('size', 1)}. No restriction on σ̂ "
-            f"adds support where one class is missing.")
+            f"adds lesions of a class that is missing.")
 
 
 def n_contain60():
-    z = _v60()["containment"]; o = ("aligned", "null", "reversed")
-    assert all(z[a]["sets"] == 96 for a in o)
-    a, b, c = (z[x]["contains"] for x in o)
-    return (f"It was {a} of 96 sets with the positive target, {b} with the near-zero and {c} with the negative one, {a + b + c} of 288 in all.")
+    z = _v60()["containment"]; o = ("aligned", "null", "reversed"); q = J("vr67_stored_checks.json")["semisynth"]; k = q["scenarios"]
+    assert all(z[a]["sets"] == k[a]["n_sets"] == 96 and z[a]["contains"] == k[a]["covers_unclipped"] for a in o) and len(q["changed"]) == 2
+    assert all(k[a]["oracle_covers"] == 32 and k[a]["wrong"] == 0 for a in o) and [k[a]["excludes_zero_oracle_contains"] for a in o] == [0, 10, 11]
+    a, b, c = (z[x]["contains"] for x in o); d, e, f = (k[x]["covers"] for x in o)
+    return (f"The estimated endpoints are clipped, so the scale of the target matters for the count. With target and oracle set clipped at 10⁻⁷ like the endpoints, the sets contained ψ^ε in {d} of 96 cases with the positive target, {e} with the near-zero "
+            f"and {f} with the negative one, {d + e + f} of 288 in all (`vr67_stored_checks.py`). Section IV-F reports these counts. Against the unclipped target of Table {{{{T:semi34}}}} they were {a}, {b} and {c}. Two sets differ, both in the gradient-boosting design with tabular features, "
+            "where the target moved by less than 0.005 across an endpoint. The numbers of sets excluding zero are the same on both scales, and no set had a wrong sign on either.")
 
 
 def _v63():
@@ -2214,19 +2217,71 @@ def n_sources66():
     e = lambda f, sc, p, g="primary": u(z[f"{f}|{g}|{sc}"][p]["mean_abs_err"]); n = lambda f, sc, g="primary", k="offset_closer": z[f"{f}|{g}|{sc}"][k]
     assert all(v[p]["same_sign"] == v["n_cells"] for v in z.values() for p in ("offset", "offset_calibrated_g", "count"))
     assert all(n(f, "calibrated") == 3 for f in FAMS2)
-    raw = lambda v: " and ".join(f"{e(f, f'raw|{v}', 'offset')} against {e(f, f'raw|{v}', 'count')} with {f} features" for f in FAMS2)
+    raw = lambda v: " and ".join(f"{e(f, f'raw|{v}', 'offset')} against {e(f, f'raw|{v}', 'count')} with {f} features" for f in ("image", "tabular"))
+    near = lambda v, k="offset_closer": n("tabular", f"raw|{v}", k=k) + n("image", f"raw|{v}", k=k)
     return ("**Count benchmark for the arms.** This comparison was added after inspection (script `vr66_source_counts.py`). Let *N*_t be the number of recorded-negative training lesions in tertile *t* and *n*_{b,t} the number of them in the pool of arm *b*. "
             "Each arm draws uniformly from its pool, so its sampling fraction cancels between the tertiles. The count prediction of the shift is −log[(*n*_{b,1}/*N*₁)/(*n*_{b,0}/*N*₀)]. "
             f"For color variegation, size and lesion-skin contrast, the ratio was {r('ver')} for the biopsied and {r('flag')} for the tagged pool. The count uses recorded negatives of the training split and no input. The offset averages an estimated log ĝ_arm over the test inputs. "
-            "Both predictions had the observed sign in every combination, so the sign does not separate them. "
-            f"Over the three primary concepts and two arms, the mean absolute error of the calibrated shifts was {e('tabular', 'calibrated', 'offset')} for the offset and {e('tabular', 'calibrated', 'count')} for the count ratio with tabular features, and "
-            f"{e('image', 'calibrated', 'offset')} and {e('image', 'calibrated', 'count')} with image features. The offset was closer in 3 of 6 cells in each family. Over all five concepts it was closer in {n('tabular', 'calibrated', 'all')} of 10 and {n('image', 'calibrated', 'all')} of 10. "
-            "\n\nTwo choices were varied. First, ĝ_arm was refitted with seeds 0 to 2 and Platt-calibrated on the recorded-negative validation lesions, as the perceptron ĝ of Table {{T:pointwise22}}, and the three predictions were averaged. "
-            f"The error of the offset became {e('tabular', 'calibrated', 'offset_calibrated_g')} with tabular and {e('image', 'calibrated', 'offset_calibrated_g')} with image features, and it was closer in {n('tabular', 'calibrated', k='offset_calibrated_g_closer')} and {n('image', 'calibrated', k='offset_calibrated_g_closer')} of 6 cells. "
-            "Second, the same predictions were compared with the raw-logit effects of the shared-validation control, the biopsied ones being those of Table {{T:matched55}}. "
-            f"With random validation negatives, the mean absolute error of the offset was {raw('random')}, and the offset was closer in {n('tabular', 'raw|random') + n('image', 'raw|random')} of 12 cells. With biopsied ones it was {raw('biopsied')}, and it was closer in {n('tabular', 'raw|biopsied') + n('image', 'raw|biopsied')} of 12. "
-            "Over the primary concepts, the count ratio thus had the smaller mean error on every scale with tabular features, and with image features the order depended on the scale. The offset had no consistent advantage. "
+            "Both predict a shift of the training law. Neither depends on the validation set, whereas the effect on a trained network does. Two configurations are compared. Both predictions had the observed sign in every cell of each, so the sign does not separate them."
+            "\n\n*Shared validation, raw logits.* This is the effect τ_pool(*v*) of Section III-B, and its analogue for the tagged arm, at a fixed validation source *v*. Table {{T:source67}} gives the 12 cells of the three primary concepts, two arms and two families at each *v*. "
+            f"With random validation negatives, the mean absolute error of the offset was {raw('random')}, and the count ratio was closer in {12 - near('random')} of 12 cells. With biopsied ones the errors were {raw('biopsied')}, and the count ratio was closer in {12 - near('biopsied')} of 12. "
+            "\n\n*Validation drawn per arm, calibrated logits.* Table {{T:arms21}} is a supplementary comparison over 10 other replicates. "
+            f"Over the same 12 cells, the mean absolute error was {e('image', 'calibrated', 'offset')} for the offset and {e('image', 'calibrated', 'count')} for the count ratio with image features, and {e('tabular', 'calibrated', 'offset')} and {e('tabular', 'calibrated', 'count')} with tabular features. "
+            f"The offset was closer in 3 of 6 cells in each family. Over all five concepts it was closer in {n('tabular', 'calibrated', 'all')} of 10 and {n('image', 'calibrated', 'all')} of 10. "
+            "\n\n*Reading.* With tabular features, the count ratio had the smaller mean error in all three evaluations. With image features, the ranking varied across evaluation protocols. The second configuration changes the validation set, the output scale and the replicates together. "
+            "Raw logits of its replicates were not stored, so the part due to calibration cannot be separated. The errors describe each configuration, and the offset had no consistent advantage. "
+            "As a sensitivity check, ĝ_arm was refitted with seeds 0 to 2 and Platt-calibrated on the recorded-negative validation lesions, as the perceptron ĝ of Table {{T:pointwise22}}, and the three predictions were averaged. "
+            f"The error of the offset became {e('image', 'raw|random', 'offset_calibrated_g')} and {e('image', 'raw|biopsied', 'offset_calibrated_g')} with image and {e('tabular', 'raw|random', 'offset_calibrated_g')} and {e('tabular', 'raw|biopsied', 'offset_calibrated_g')} with tabular features for random and biopsied validation negatives, "
+            f"and {e('image', 'calibrated', 'offset_calibrated_g')} and {e('tabular', 'calibrated', 'offset_calibrated_g')} in the second configuration. The reading did not change. "
             "Table {{T:dosepairs63}} is a different comparison: there the rule is known and the outcome is the raw-logit effect of a dose.")
+
+
+def t_source67():
+    d = J("vr66_source_counts.json")["cells"]; v5 = _v55()["matched"]["families"]
+    out = ["| Features | Arm | Concept | Offset | Count ratio | Effect, random validation negatives | Absolute error, offset / count ratio | Effect, biopsied validation negatives | Absolute error, offset / count ratio |",
+           "| --- | --- | --- | ---: | ---: | ---: | --- | ---: | --- |"]
+    for f in FAMS2:
+        for a, lab in (("ver", "biopsied"), ("flag", "tagged")):
+            for c in PRIMARY_SUPP:
+                v = d[f"{f}|{a}|{c}"]; row = []
+                for w in ("random", "biopsied"):
+                    o = v["observed"][f"raw|{w}"]; assert o == v5[f][c][f"effect_{lab}_vs_random|{w}"]["mean"]
+                    row += [s(o), f"{u(abs(o - v['offset']))} / {u(abs(o - v['count']))}"]
+                out.append(f"| {f} | {lab} | {CL[c]} | {s(v['offset'])} | {s(v['count'])} | " + " | ".join(row) + " |")
+    for f in FAMS2:
+        z = J("vr66_source_counts.json")["summary"]; m = lambda w, p: u(z[f"{f}|primary|raw|{w}"][p]["mean_abs_err"])
+        out.append(f"| {f} | both | mean absolute error, six cells |  |  |  | {m('random', 'offset')} / {m('random', 'count')} |  | {m('biopsied', 'offset')} / {m('biopsied', 'count')} |")
+    return "\n".join(out)
+
+
+def n_blocks67():
+    e = J("vr67_stored_checks.json")["one_seed"]["image|color_variegation"]; a, b = e["validation_fixed"], e["all_splits"]; q = [x["M0_low"] for x in e["blocks"]]
+    assert a["separated"] and all(x["separated"] for x in e["blocks"]) and not b["separated"] and a["B"] == 5000 and b["B"] == 1000
+    return (f"Both checks use one seed, but the first has {a['B']:,} replicates and the second {b['B']:,}. We therefore split the first into five disjoint blocks of 1,000 (`vr67_stored_checks.py`, added after inspection). For color variegation with image features, the 0.42 percent quantile of Δ_M0 was "
+            f"{s(a['M0_low'])} over all {a['B']:,} replicates and {', '.join(s(x) for x in q[:-1])} and {s(q[-1])} in the blocks. All five blocks were separated, the closest by {u(min(q), 3)}. Δ_M0 was not positive in {a['M0_not_positive']} of {a['B']:,} replicates with validation fixed and in "
+            f"{b['M0_not_positive']} of {b['B']:,} with all splits resampled. The label thus differs between the two resampling protocols, and the tails are too coarse to attribute the change to validation alone.")
+
+
+def _pn():
+    import paper_numbers as PN
+    return PN.values()
+
+
+def n_marginal67():
+    v = _pn(); return (
+        f"*Dependence on the population.* For color variegation in the whole cohort, RR_Y was {v['rr_c']} and the verified-only log odds ratio {v['lor_c']}. At the point estimates, a floor above {v['rr_c_fl']} on the average verification of malignant lesions in the lower tertile thus implies a marginal association reversal, and the joint threshold was {v['rr_c_th']}, "
+        f"as for size. Of the {v['low_all']} recorded positives in the lower tertile of color variegation, {v['low_small']} are below 2.5 mm. Among lesions of at least 2.5 mm, RR_Y rests on the remaining {v['low_big']} and was {v['rr_big_c']}, so the point floor was about {v['rr_big_c_fl']}. "
+        "For size, the interval of the verified-only log odds ratio contained zero there (Table {{T:export61}}). These are floors on an average rate. They cannot be compared with the pointwise floors of Section IV-F, and the association is not a contrast on the learner's scale.")
+
+
+def n_site67():
+    v = _pn(); e = J("vr54_scope_checks.json")["site"]["size"]; assert e["max_joint"] == 0.95 * 2000 and 0.4 < e["mc_threshold_reached_share"] < 0.6
+    return (f"No floor gave both signs for color variegation in more than {v['site_c']} of 2,000 resamples. For size, a floor of {v['site_s_th']} gave them in {v['site_s']}, exactly 95 percent, and only {100 * e['mc_threshold_reached_share']:.0f} percent of Monte Carlo resamples of these 2,000 reached that share. "
+            f"The threshold of {v['site_s_th']} is therefore not stable at the Monte Carlo resolution (Table {{{{T:site47}}}}).")
+
+
+TABLES.update({"source67": t_source67})
+NUMS.update({"blocks67": n_blocks67, "marginal67": n_marginal67, "site67": n_site67})
 
 
 def n_light66():

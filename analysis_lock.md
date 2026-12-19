@@ -856,3 +856,17 @@ phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính.
 - Quy tắc đọc: chỉ nói một dự đoán "gần hơn" ở họ nào nếu điều đó đúng với cả hai cách khớp ĝ và cả hai thang đo. Nếu không, báo là
   không có ưu thế nhất quán.
 - Code availability trỏ tới release v1.38-submission (cần tạo tag khi commit).
+
+## 67. Bổ sung hậu nghiệm từ kết quả lưu trữ: thang cắt của mô phỏng bán tổng hợp và so sánh một seed cùng số lượt (2026-12-19)
+
+Không khớp lại learner hay mô hình phụ nào. Viết sau khi đã xem kết quả ở mục 66, nên là phân tích mô tả hậu nghiệm. Không đổi estimand,
+phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính.
+- `vr67_stored_checks.py`, phần `semisynth`: các tập plug-in của vr34 có đầu mút đã cắt. Đếm lại tỷ lệ chứa đích và số tập loại trừ 0 với
+  đích và tập oracle cùng cắt ở 1e-7 (đã lưu trong vr34), bên cạnh phép đếm với đích chưa cắt của vr53. Bài chính dùng phép đếm cùng thang.
+- Phần `one_seed`: phân vị 0,42% của tương phản M0 trong hai bootstrap một seed. Bootstrap giữ cố định validation (5.000 lượt) được chia thành
+  năm khối 1.000 lượt để so với bootstrap lấy lại cả ba tập (1.000 lượt) ở cùng số lượt.
+- Hiệu ứng đổi nguồn mẫu âm: bài chính dẫn trước kết quả trên logit thô với validation dùng chung, theo từng nguồn validation, vì đó là
+  hiệu ứng tau_pool(v). So sánh trên logit đã hiệu chuẩn (validation rút riêng theo nhánh) là đối chiếu bổ sung. Số liệu từng ô lấy từ
+  `vr66_source_counts.json`.
+- Phân tích tỷ số nguy cơ biên chuyển sang phụ lục S7. Không đổi số liệu.
+- Code availability trỏ tới release v1.39-submission (cần tạo tag khi commit).

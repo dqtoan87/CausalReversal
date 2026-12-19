@@ -153,7 +153,7 @@ def t_psi_est():
     for f in FAMS:
         for k in EST:
             e = psi_cell(f, CO, k)
-            lab = EST_LAB[k] + (", clipped at 10⁻⁶" if (f, k) == ("tabular", "mlp_iso") else "")
+            lab = EST_LAB[k] + (", *q̂* ≥ 10⁻⁶" if k == "mlp_iso" else "")
             th = floor_(e["lcb_floor"]); r = e["lcb_floor_mc_range"]
             assert e["lcb_floor_mc_undefined"] == 0 or th == "none" or (f, k) == ("image", "gbm_platt")
             th += "" if th == "none" else f" [{u(r[0])}, " + ("none" if e["lcb_floor_mc_undefined"] > 0.025 else u(r[1])) + "]"
@@ -187,7 +187,7 @@ def values():
     m = J("vr55_checks.json")["matched"]["families"]; vs = ("random", "biopsied")
     eff = [m[f][c][f"effect_biopsied_vs_random|{a}"]["mean"] for f in FAMS for c in (CO, SI) for a in vs]
     v["pool_min"], v["pool_max"] = u(min(eff)), u(max(eff))
-    v["tag_s_max"] = str(max(m[f][SI][f"tagged|{a}"]["n_pos"] for f in FAMS for a in vs))
+    v["tag_s_neg"] = str(min(20 - m[f][SI][f"tagged|{a}"]["n_pos"] for f in FAMS for a in vs))
     ls = [m[f][LS][f"random|{a}"]["n_pos"] for f in FAMS for a in vs] + [round(20 * _arm(f, LS, "random")) for f in FAMS]
     v["lsc_min"], v["lsc_max"] = str(min(ls)), str(max(ls))
     for k, f in (("t", "tabular"), ("i", "image")):
@@ -222,7 +222,15 @@ def values():
     v["sign_min"] = str(_sign_min()); z = J("vr66_source_counts.json")["summary"]
     for k, f in (("t", "tabular"), ("i", "image")):
         e = z[f"{f}|primary|calibrated"]; v[f"src_{k}_o"], v[f"src_{k}_c"] = u(e["offset"]["mean_abs_err"]), u(e["count"]["mean_abs_err"])
-    v["src_raw_c"] = WORD[12 - sum(z[f"{f}|primary|raw|random"]["offset_closer"] for f in FAMS)]
+    for w, a in (("c", "random"), ("b", "biopsied")):
+        v[f"src_raw_{w}"] = WORD[12 - sum(z[f"{f}|primary|raw|{a}"]["offset_closer"] for f in FAMS)]
+        for k, f in (("t", "tabular"), ("i", "image")):
+            e = z[f"{f}|primary|raw|{a}"]; v[f"raw_{k}_{a[0]}_o"], v[f"raw_{k}_{a[0]}_c"] = u(e["offset"]["mean_abs_err"]), u(e["count"]["mean_abs_err"])
+    # one-seed refits: validation fixed against all three splits resampled
+    o1 = J("vr67_stored_checks.json")["one_seed"]
+    for k, c in (("c", CO), ("s", SI)):
+        e = o1[f"image|{c}"]; v[f"os_{k}_fix"], v[f"os_{k}_all"] = s(e["validation_fixed"]["M0_low"]), s(e["all_splits"]["M0_low"])
+        b = [x["M0_low"] for x in e["blocks"]]; v[f"os_{k}_lo"], v[f"os_{k}_hi"] = s(min(b)), s(max(b))
     e = v64["same_fits"]["image"][CO]; v["gap_raw"], v["gap_cal"] = s(e["gap_raw"]), s(e["gap_calibrated"])
     for k, c in (("c", CO), ("s", SI), ("l", LS)):
         v[f"tag_{k}"], v[f"link_{k}"] = u(full[c]["ratio_tag"]), u(full[c]["ratio_link"])
@@ -260,8 +268,12 @@ def values():
     t = J("vr55_checks.json")["tail"]["tabular"][CO]["mlp_platt|t0"]
     v["tail_share"], v["tail_ev"], v["tail_tot"] = str(round(100 * t["share_below_5e-4"])), u(t["expected_tail"], 1), u(t["expected"], 1)
     v["tail_part"], v["tail_mean"] = u(t["tail_contribution"]), u(t["mean_logit"])
-    v["sim_null"], v["sim_neg"] = str(_sim("null", "null_exclusion")), str(_sim("reversed", "same_side_oracle0"))
-    v["sim_cov_pos"], v["sim_cov_null"], v["sim_cov_neg"] = (str(_sim(x, "covers")) for x in ("aligned", "null", "reversed"))
+    z = J("vr67_stored_checks.json")["semisynth"]["scenarios"]                # target, oracle set and endpoints on the clipped scale
+    v["sim_null"], v["sim_neg"] = (str(z[x]["excludes_zero_oracle_contains"]) for x in ("null", "reversed"))
+    v["sim_cov_pos"], v["sim_cov_null"], v["sim_cov_neg"] = (str(z[x]["covers"]) for x in ("aligned", "null", "reversed"))
+    z = J("vr48_nuisance_audit.json")["families"]["tabular"]["s_star"]; v["iso_5"], v["iso_7"] = u(z["iso_1e-5"]), u(z["iso_1e-7"])
+    assert u(z["iso_1e-6"]) == v["psi_t_iso"]
+    v["iso_share"] = f"{100 * J('vr55_checks.json')['tail']['tabular']['iso_at_lower_all_test']:.1f}"
     # marginal association
     g = J("vr35_marginal_rr.json")["populations"]["cohort"][CO]; lo = bl["by_tertile"][CO]["0"]; rr = big[CO]["RR_Y"]
     v["rr_c"], v["lor_c"], v["rr_c_fl"] = u(g["rr_y"]), f"{u(g['log_or_verified'])} {ci(g['log_or_verified_ci95'])}", u(g["tipping"])
@@ -379,6 +391,7 @@ def check_claims():
     q = lambda f, sc, p: z[f"{f}|primary|{sc}"]["count"]["mean_abs_err"] < z[f"{f}|primary|{sc}"][p]["mean_abs_err"]
     assert all(q("tabular", sc, p) for sc in ("calibrated", "raw|random", "raw|biopsied") for p in ("offset", "offset_calibrated_g"))
     assert {q("image", sc, p) for sc in ("calibrated", "raw|random") for p in ("offset", "offset_calibrated_g")} == {True, False}
+    assert q("image", "raw|random", "offset") and not q("image", "raw|biopsied", "offset")
     st = v60["stages"]["cohort"]
     assert st[CO]["ratio_link_ci"][0] > 1 and st[SI]["ratio_link_ci"][0] > 1 and st[LS]["ratio_link_ci"][0] < 1 < st[LS]["ratio_link_ci"][1]
     # IV-D and VI
@@ -414,7 +427,13 @@ def check_claims():
     # IV-E
     p = J("vr12_claim_validation.json")["pad_learner"]["families"]
     assert len(p["clinical"]) == 6 and all(0 < x["M2"] < x["M0"] for x in p["clinical"].values()) and p["image"]["color_var"]["M2_ci"][0] > 0
-    # IV-F and IV-G
+    # IV-A, one seed: the label changes with the protocol, and the fixed-validation blocks stay separated but reach close to zero
+    e = J("vr67_stored_checks.json")["one_seed"]; a = e[f"image|{CO}"]
+    assert a["validation_fixed"]["B"] == 5000 and a["all_splits"]["B"] == 1000 and [x["B"] for x in a["blocks"]] == [1000] * 5
+    assert a["validation_fixed"]["separated"] and not a["all_splits"]["separated"] and all(x["separated"] for x in a["blocks"]) and min(x["M0_low"] for x in a["blocks"]) < 0.05
+    assert all(x["separated"] for k in ("validation_fixed", "all_splits") for x in [e[f"image|{SI}"][k]])
+    assert u(a["all_splits"]["M0_low"]) == u(allsplits("image", CO)["d0_bonf"][0]) and u(a["validation_fixed"]["M0_low"]) == u(J("vr19_primary_bootstrap.json")["families"]["image"]["concepts"][CO]["d0_ci_bonf"][0])
+    # IV-F and the marginal analysis of Section S7
     pl = {f: psi_cell(f, CO, "mlp_platt") for f in FAMS}
     assert u(pl["tabular"]["lcb_floor"]) == u(pl["image"]["lcb_floor"])
     assert floor_(psi_cell("tabular", SI, "mlp_platt")["lcb_floor"]) == "none" != floor_(psi_cell("image", SI, "mlp_platt")["lcb_floor"])
@@ -423,6 +442,8 @@ def check_claims():
         assert r["point_floor"] < pl[f]["point"] and r["stability"] < pl[f]["lcb_floor"]
         for k in EST:
             e = psi_cell(f, CO, k); assert 0 < e["point"] - math.exp(-e["delta_q"]) < 0.0115
+    z = J("vr67_stored_checks.json")["semisynth"]["scenarios"]
+    assert all(z[x]["n_sets"] == 96 and z[x]["wrong"] == 0 and z[x]["covers_unclipped"] == _sim(x, "covers") for x in z) and z["null"]["oracle_excludes_zero"] == z["reversed"]["oracle_excludes_zero"] == 0
     assert all(_sim(x, "n_sets") == 96 for x in ("aligned", "null", "reversed")) and _sim("null", "oracle_excludes_zero") == _sim("reversed", "oracle_excludes_zero") == 0 and all(_sim(x, "wrong") == 0 for x in ("aligned", "null", "reversed"))
     assert J("vr28_psi_stress.json")["summary"]["adversarial|overstated"]["oracle_wrong"] == 0.2
     assert _joint95(CO) == _joint95(SI) and J("vr35_marginal_rr.json")["populations"]["cohort"][CO]["log_or_verified_ci95"][1] < 0
