@@ -832,12 +832,55 @@ def t_ind49b():
     return "\n".join(out)
 
 
+def alt_rows():
+    """Rows of the summary table that come from stored outputs: shared-validation control, dose, shifts, slopes, overlap, PAD."""
+    pri = ("color_variegation", "size", "lesion_skin_contrast"); fams = ("tabular", "image"); rows = []
+    m = J("vr55_checks.json")["matched"]["families"]
+    for f in fams:
+        cells = []
+        for c, lab in (("color_variegation", "color variegation"), ("size", "size")):
+            ef = [m[f][c][f"effect_biopsied_vs_random|{v}"] for v in ("random", "biopsied")]
+            assert all(x["sign_change"] == 20 for x in ef)
+            cells.append(f"{lab} {s(ef[0]['mean'])} {ci(ef[0]['ci'])} / {s(ef[1]['mean'])} {ci(ef[1]['ci'])}")
+        rows.append(f"| Size-matched control with a shared validation set, τ_pool(*v*), biopsied − random training negatives | {f}; random / biopsied "
+                    "validation negatives | " + "; ".join(cells) + "; positive random arm and negative biopsied arm in 20 of 20 replicates in each |")
+    d = J("vr46_dose_fixed_val.json")["families"]
+    for f in fams:
+        e = [d[f][f"{k}|320"] for k in pri]; rat = [x["pred"]["ratio_raw"] for x in e]; tau = [x["raw"]["tau_hat"] for x in e]
+        rows.append(f"| Selection dose on training only; replicate-specific validation shared across doses | {f}; 320 expected recorded negatives; three primary "
+                    f"concepts{'' if f == 'tabular' else ', ridge conditional mean'} | τ̂(1, −1) {s(min(tau))} to {s(max(tau))}; sign change in "
+                    f"{sum(x['raw']['n_sign_change'] for x in e)} of 60 replicates; descriptive slope ratio {u(min(rat))} to {u(max(rat))} |")
+    for f in fams:
+        cells = []
+        for n in ("1000", "3000"):
+            c = d[f][f"color_variegation|{n}"]; r = c["raw"]
+            cells.append(f"{int(n):,}: τ̂ {s(r['tau_hat'])} {ci(r['tau_ci95'])}, sign change in {r['n_sign_change']} of 20, mean "
+                         f"{'crosses' if r['crosses_zero'] else 'does not cross'} zero, ratio {u(c['pred']['ratio_raw'])}")
+        rows.append(f"| Selection dose with more recorded negatives; validation negatives and batch size also change | {f}; color variegation | " + "; ".join(cells) + " |")
+    for f in fams:
+        a = J("vr21_dose_calibrated.json")["families"][f]["arms"]["ver"]["summary"]
+        rows.append(f"| Verified against random recorded negatives, predicted shift | {f}; five concepts | sign {a['sign_agreement']} of 5; calibration slope "
+                    f"{u(a['calibration_slope'])} |")
+    for f in fams:
+        e, z = J("vr22_pointwise_bridge.json")["families"][f], J("vr27_bridge_eiv.json")["families"][f]
+        rows.append(f"| Proposition 1, lesion-level gap on log ĝ | {f}; calibrated; least squares in 200 joint resamples; split-sample diagnostic in 100 other "
+                    f"resamples, least squares on log ĝ_A / instrumented | {u(e['pointwise_slope'])} {ci(e['pointwise_slope_ci'])}; {u(z['ols']['median'])} "
+                    f"{ci(z['ols']['ci95'])} / {u(z['iv']['median'])} {ci(z['iv']['ci95'])} |")
+    for f in fams:
+        e = J("vr19_primary_bootstrap.json")["families"][f]["concepts"]["color_variegation"]["support"]
+        cells = "; ".join(f"{n} percentile {s(e[q]['d0_orig'])} against {s(e[q]['d2_orig'])}" for q, n in (("0.01", "1st"), ("0.05", "5th"), ("0.1", "10th")))
+        rows.append(f"| Overlap sensitivity, color variegation, common tabular σ̂ | {f}; Δ_M0 against Δ_M2 | {cells} |")
+    v = J("vr12_claim_validation.json")["pad_learner"]["families"]["image"]["color_var"]
+    rows.append("| PAD-UFES-20 learners | six symptoms / image color | smaller M2 point contrast in 6 of 6 symptoms, each with opposite signs in at most 4 percent "
+                f"of resamples / {s(v['M0'])} {ci(v['M0_ci'])} to {s(v['M2'])} {ci(v['M2_ci'])} |")
+    return "\n".join(rows)
+
+
 def t_alt():
-    import paper_numbers as PN
     return """| Check | Setting | Result |
 | --- | --- | --- |
 | Size-matched control, color variegation | tabular; recorded negatives from all / manually tagged without linked histopathology / biopsied lesions; validation drawn per arm | +1.22 [0.60, 2.14] / −0.79 [−1.21, −0.38] / −0.94 [−1.12, −0.70]; positive in 20 / 0 / 0 of 20 |
-| Size-matched control, color variegation | image; same three sources | +0.59 [0.31, 0.90] / −0.82 [−1.05, −0.58] / −0.63 [−0.81, −0.40]; positive in 20 / 0 / 0 of 20 |""" + "\n" + PN.table2_rows()
+| Size-matched control, color variegation | image; same three sources | +0.59 [0.31, 0.90] / −0.82 [−1.05, −0.58] / −0.63 [−0.81, −0.40]; positive in 20 / 0 / 0 of 20 |""" + "\n" + alt_rows()
 
 
 def t_clip50():
@@ -1394,7 +1437,7 @@ def n_src59():
 
 def n_src61():
     import paper_numbers as PN
-    d = J("vr38_logit_tail.json")["families"]; v30 = PN._dq()
+    d = J("vr38_logit_tail.json")["families"]; v30 = PN.delta_q_vr30()
     assert all(abs(d[f][k]["contrast_logit"] - v30[f][k]) < 1e-4 for f in FAMS2 for k in EST3)
     return ("In Table {{T:tail38}}, values come from a refit of *q̂* by `vr38_logit_tail.py` with seeds 0 to 2, on the test "
             "population, averaged over seeds. Its Δ̂_q matched Table 2 within 10⁻⁴ in all six rows.")
@@ -1405,7 +1448,7 @@ def n_src62():
     dq = _tail_match55()
     fl55 = _v55()["table2"]["image"]["concepts"]["color_variegation"]["common|gbm_platt"]["point"]
     fl30 = J("vr30_q_bootstrap.json")["families"]["image"]["concepts"]["color_variegation"]["gbm_platt"]["point"]
-    dq30 = PN._dq()["image"]["gbm_platt"]
+    dq30 = PN.delta_q_vr30()["image"]["gbm_platt"]
     return ("In Table {{T:tail55}}, values come from the refit of `vr55_checks.py` (Table {{T:t2check55}}), on the test "
             "population, averaged over seeds 0 to 2. Its tertile means of logit *q̂* and expected events match Table {{T:tail38}} "
             f"except for gradient boosting on image features, where this refit gave Δ̂_q = {dq:.3f} and a point floor of {u(fl55)}. "
@@ -1676,7 +1719,7 @@ def t_stage60():
 
 def t_clip59():
     tb = _v60()["tabular_cap"]; im = _p59()["unclipped"]
-    out = ["| Features | Estimate of *q* | Concept | Point tipping floor | Lesions with *q̂* ≥ *s* at that floor, seeds 0 / 1 / 2 | Final bound at one, seeds 0 / 1 / 2 | Part of the lower-stratum mean from lesions with *q̂* ≥ *s*, largest over seeds |",
+    out = ["| Features | Estimate of *q* | Concept | Point tipping floor | Lesions with *q̂* ≥ *s* at that floor, seeds 0 / 1 / 2 | Of these, final bound before clipping at or above 1 − ε, seeds 0 / 1 / 2 | Part of the lower-stratum mean from lesions with *q̂* ≥ *s*, largest over seeds |",
            "| --- | --- | --- | ---: | --- | --- | ---: |"]
     sl = lambda a: " / ".join(str(n) for n in a)
     for f in FAMS2:
@@ -1724,7 +1767,7 @@ def n_image59():
     import math
     agree = (f"gave the same sign of the lower endpoint at every grid floor in all {tot:,} combinations" if bad == 0 else
              f"gave the same sign of the lower endpoint at every grid floor in {tot - bad:,} of {tot:,} combinations")
-    return (f"Script `vr59_image_bounds.py` computed every image-feature bound in this paper with min{{*q̂*/*s*, 1}}, in the original fits and in 1,000 "
+    return (f"Script `vr59_image_bounds.py` computed the image-feature bounds for the full release, those of Table 2 and of the tables listed for it in Table {{{{T:repro}}}}, with min{{*q̂*/*s*, 1}}, in the original fits and in 1,000 "
             f"replicates with the patient draws and seeds of `vr30_q_bootstrap.py`. It reproduced the learned contrasts of that script exactly. "
             f"The bound uses no estimate of σ. As a check only, we also computed *p̄* with the tabular σ̂, which does not condition on the image "
             f"input. This {agree} of fit or replicate, primary concept and estimator of *q*, and "
@@ -1755,6 +1798,27 @@ def n_contain60():
     return (f"It was {a} of 96 sets with the positive target, {b} with the near-zero and {c} with the negative one, {a + b + c} of 288 in all.")
 
 
+def _v63():
+    return J("vr63_stored_checks.json")
+
+
+def _reflect63():
+    """Center and asymmetry parts of the reflected M2 interval of size with image features; tail counts of a BC percentile interval."""
+    import math
+    d = _v63()["refit_center"]; e = d["image"]["size"]; z = e["M2"]; r = _v60()["refit_center"]["image"]["size"]["M2"]
+    hi, ref = r["quantiles"][1], r["reflected"][1]
+    cen, asy = 2 * z["point_minus_median"], z["median_to_lower"] - z["upper_to_median"]
+    assert abs(hi + cen + asy - ref) < 1e-9 and e["n_M0_pos_M2_neg"] == 5000 and cen > asy > 0
+    tail = [d["image"][c][m]["bc_tail_counts"][1] for c in PRIMARY_SUPP for m in ("M0", "M2")]
+    assert max(tail) < 0.2
+    return ("With *m* the median of the replicates, the reflected upper endpoint exceeds the percentile one by 2(Δ̂ − *m*), a part from the center, plus "
+            "(*m* − Q₀.₄₂) − (Q₉₉.₅₈ − *m*), a part from asymmetry. For the M2 contrast of size with image features, the upper endpoint moved from "
+            f"{u(hi)} to {s(ref)}. Of this shift of {u(ref - hi)}, {u(cen)} came from the center and {u(asy)} from asymmetry. All 5,000 refits still gave size a "
+            "positive M0 and a negative M2 contrast. A bias-corrected percentile interval would shift the quantile levels instead. With image features "
+            "its upper endpoint would lie at a level with fewer than 0.2 of the 5,000 replicates expected beyond it, so the stored replicates cannot resolve it "
+            "and we report no label from it.")
+
+
 def n_center60():
     r = _v60()["refit_center"]; im = r["image"]
     b = im["border_irregularity"]["M0"]
@@ -1764,8 +1828,8 @@ def n_center60():
     return (f"Table {{{{T:center60}}}} reports where the refitted contrasts are centered. For image features the mean of Δ_M0 lies below the "
             f"point estimate for all three primary concepts, by {u(min(-im[c]['M0']['mean_minus_point'] for c in PRIMARY_SUPP))} to "
             f"{u(max(-im[c]['M0']['mean_minus_point'] for c in PRIMARY_SUPP))}. The reflected interval is [2Δ̂ − Q₉₉.₅₈, 2Δ̂ − Q₀.₄₂], with Q the "
-            f"quantiles of the replicates. It moves the interval by the shift of the center and by its skewness, and the two cannot be told "
-            f"apart here. We use it as a sensitivity check; the labels of Table 1 keep the percentile rule. Under reflection, color variegation "
+            f"quantiles of the replicates. {_reflect63()} We use reflection as a sensitivity check; the labels of Table 1 keep the percentile rule. Under "
+            f"reflection, color variegation "
             f"with both inputs and lesion-skin contrast with image features are sign-separated, and size with image features is not, because its "
             f"M2 interval includes zero. The gap had the sign of its point estimate in at least {g:,} of 5,000 replicates in every cell. For "
             f"border irregularity with image features, the refitted M0 contrast averaged {s(b['mean'])} against a point estimate of "
@@ -1854,12 +1918,14 @@ def t_export61():
 
 
 def n_export61():
-    k = J("vr61/counts.json"); b, p = k["below"], k["populations"]["at_least_2.5"]; sp = b["by_split"]
-    assert b["untagged"] == 0
-    return (f"In the release, {b['lesions']:,} lesions have a measured long diameter below 2.5 mm (`clin_size_long_diam_mm`). All of them are tagged, and "
+    k = J("vr61/counts.json"); b, p = k["below"], k["populations"]["at_least_2.5"]; sp = b["by_split"]; dm = _v63()["diameter"]
+    assert b["untagged"] == 0 and dm["missing"]["all"] == 0 and dm["min_untagged"] == 2.5 and dm["below"]["all"] == b["lesions"]
+    return (f"In the release, {b['lesions']:,} lesions have an estimated maximum diameter below 2.5 mm. All of them are tagged, and "
             f"{b['linked']} have linked histopathology, {b['malignant']} of them malignant. The training, validation and test splits hold "
             f"{sp['train']['lesions']:,}, {sp['val']['lesions']:,} and {sp['test']['lesions']:,} of these lesions. Below 2.5 mm a tag is thus a condition for release, "
-            f"not a recorded choice among released lesions. At or above 2.5 mm the size rule is the same with and without a tag. That population holds "
+            f"not a recorded choice among released lesions. The release holds {dm['at']['all']:,} lesions recorded at exactly 2.50 mm, {dm['at']['untagged']:,} of them "
+            f"untagged, although the documentation states the rule as larger than 2.5 mm. We therefore cut at 2.5 mm or more, which matches the released data. No "
+            f"diameter is missing. At or above this cut the size rule is the same with and without a tag. That population holds "
             f"{p['lesions']:,} lesions, {p['linked']} linked and {p['malignant']} malignant. The rule that chooses the capture still uses the tag there, so the "
             "restriction removes one release rule and not all of them. This analysis was added after inspection, with its protocol written before "
             "any learner was refitted on this population. Table {{T:export61}} repeats the counts of Tables {{T:stage60}} and {{T:marginal35}} there. "
@@ -1874,9 +1940,10 @@ def t_refit61():
     for f in FAMS2:
         for c in CL:
             e = d["families"][f]["concepts"][c]; x = fx[f][c]; ys = lambda v, r_: ("yes" if v else "no") + ("" if r_ >= 0.95 else ", unresolved")
+            tag = "" if c in PRIMARY_SUPP else "; outside the family"
             fl = "outside the analysis" if "psi" not in e else f"{_f(e['psi']['point_floor'])} / {_f(e['psi']['stability'])}"
             out.append(f"| {f} | {CL[c]} | {s(x['M0']['point'])} / {s(x['M2']['point'])} | {s(e['M0']['point'])} {ci(e['M0']['ci95'])} | {s(e['M2']['point'])} {ci(e['M2']['ci95'])} | "
-                       f"{e['n_opposite']:,} of {d['families'][f]['B']:,} | {ys(e['sep95'], e['mc_reproduce_95'])} / {ys(e['sep_bonf'], e['mc_reproduce_bonf'])} | "
+                       f"{e['n_opposite']:,} of {d['families'][f]['B']:,} | {ys(e['sep95'], e['mc_reproduce_95'])} / {ys(e['sep_bonf'], e['mc_reproduce_bonf'])}{tag} | "
                        f"{s(e['gap_cal']['median'])} / {s(e['G']['median'])} / {s(e['logB']['median'])} | {fl} |")
     return "\n".join(out)
 
@@ -1891,10 +1958,118 @@ def n_refit61():
             f"primary cell kept them in {'all' if sh == 1 else f'at least {math_floor(100 * sh)} percent of'} 2,000 test-patient resamples. Both learners and ĝ were then refitted without "
             f"these lesions in training, validation and test. Cut points, z-scores, patient split and settings were unchanged. M2 trained on {nt[1]} verified "
             f"lesions, {nt[2]} of them malignant. Point estimates average seeds 0 to 2. Intervals come from {fam['image']['B']:,} one-seed replicates per family that "
-            "resample the patients of all three splits, so they compare with Table {{T:full30}} and not with Table 1. In these replicates the calibrated gap had a "
+            "resample the patients of all three splits, so they compare with Table {{T:full30}} and not with the intervals of Table 1. In these replicates the calibrated gap had a "
             f"mean absolute error over the five concepts of {u(im['mae_G'])} for Ĝ_k and {u(im['mae_logB'])} for the count ratio with image features, and "
             f"{u(tb['mae_G'])} and {u(tb['mae_logB'])} with tabular ones. In Table {{{{T:refit61}}}}, \"unresolved\" marks a label reproduced in fewer than 95 percent of Monte "
-            "Carlo resamples of the replicates. The tipping floors use the floor-only bound min{*q̂*/*s*, 1} and Platt calibration for both families.")
+            "Carlo resamples of the replicates. Only the primary concepts belong to the six-comparison family; the labels of asymmetry and border irregularity are "
+            "descriptive.")
+
+
+def n_floor61():
+    """Scope of the plug-in floors among lesions of at least 2.5 mm, and the same bound in the full release (vr54, vr30, vr59)."""
+    d = _v61()["families"]; p = {f: d[f]["concepts"]["color_variegation"]["psi"] for f in FAMS2}
+    b = J("vr54_scope_checks.json")["branch"]["tabular"]["floors"]; q = {f: _q30(f)["concepts"]["color_variegation"]["mlp_platt"] for f in FAMS2}
+    assert _f(b["q_only"]) == _f(q["tabular"]["point"]) and all(p[f]["point_floor"] < q[f]["point"] and p[f]["stability"] < q[f]["lcb_floor"] for f in FAMS2)
+    return ("The last column of Table {{T:refit61}} concerns another law. Write *P*_≥ for *P* conditional on an estimated maximum diameter of at least 2.5 mm, *E*_≥ for "
+            "the empirical distribution of the remaining test lesions, and *q̂*_≥ for the risk fitted and Platt-calibrated on the remaining training and validation "
+            "lesions. The floor of this analysis is a pointwise floor on malignant verification under *P*_≥. The column gives the plug-in tipping floor and "
+            "the bootstrap stability threshold of the clipped endpoint with *q̂*_≥, averaged over *E*_≥, for the floor-only bound min{*q̂*_≥/*s*, 1} in both families. "
+            "For color variegation they were "
+            f"{u(p['tabular']['point_floor'])} and {u(p['tabular']['stability'])} with the tabular input, and {u(p['image']['point_floor'])} and "
+            f"{u(p['image']['stability'])} with image features. In the full release, the floor-only bound gives a point floor of {u(b['q_only'])} with the tabular "
+            f"input, the same as *p̄* (Section S7). Because the floor-only bound is never below *p̄*, its stability threshold there is at least the {u(q['tabular']['lcb_floor'])} "
+            "of Table 2. The lower values in the restricted cohort thus do not come from the change of bound. The source law, the evaluation lesions and the "
+            "fitted risk all change with the restriction, and this analysis does not separate them. It does not show that particular lesions raise the floor of the full release.")
+
+
+def t_main43():
+    """Primary and secondary contrasts of the frozen-feature families with the three-seed intervals (vr43)."""
+    d = J("vr43_three_seed_primary.json")
+    out = ["| Block | Concept | Features | Δ_M0 [interval] | Δ_M2 [interval] | Δ_M0 − Δ_M2 [95%] | Same-sign resamples | Separated at 0.42 and 99.58% |",
+           "| --- | --- | --- | --- | --- | --- | ---: | --- |"]
+    for block, cs in (("Primary", PRIMARY_SUPP), ("Secondary", [c for c in CL if c not in PRIMARY_SUPP])):
+        for f in FAMS2:
+            for c in cs:
+                e = d["families"][f]["concepts"][c]; pr = block == "Primary"; k = "bonf" if pr else "95"
+                lab = "outside the family" if not pr else (f"unresolved ({'yes' if e['robust_bonf'] else 'no'} in the full set)" if e["label_stability"] < 0.95 else
+                                                           "yes" if e["robust_bonf"] else "no")
+                a, b = (f"ci_{k}" if pr else "ci95",) * 2
+                out.append(f"| {block} | {CL[c]} | {f} | {s(e['d0_orig'])} {ci(e['d0_' + a])} | {s(e['d2_orig'])} {ci(e['d2_' + b])} | {s(e['d0_orig'] - e['d2_orig'])} "
+                           f"{ci(e['diff_ci95'])} | {e['n_same_sign']:,} of {d['B'][f]:,} | {lab} |")
+    return "\n".join(out)
+
+
+def t_endpoints63():
+    d = _v63()["endpoints"]
+    out = ["| Features | Concept | Full release: Δ_M0, 0.42% quantile / Δ_M2, 99.58% quantile | Separated | Label reproduced, percent | "
+           "Lesions ≥ 2.5 mm: Δ_M0, 0.42% quantile / Δ_M2, 99.58% quantile | Separated | Label reproduced, percent |",
+           "| --- | --- | --- | --- | ---: | --- | --- | ---: |"]
+    for f in FAMS2:
+        for c in PRIMARY_SUPP:
+            cells = []
+            for k in ("full", "at_least_2.5"):
+                e = d[k][f][c]; r = e["mc_reproduce"]; sep = e["M0"][0] > 0 > e["M2"][1]
+                assert sep == e["separated"] and e["M0"][1] > 0 > e["M2"][0]
+                cells.append(f"{s(e['M0'][0])} / {s(e['M2'][1])} | {('yes' if sep else 'no') + ('' if r >= 0.95 else ', unresolved')} | {100 * r:.1f}")
+            out.append(f"| {f} | {CL[c]} | " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
+def n_endpoints63():
+    d = _v63()["endpoints"]; n = {k: [(f, c) for f in FAMS2 for c in PRIMARY_SUPP if d[k][f][c]["separated"] and d[k][f][c]["mc_reproduce"] >= 0.95] for k in d}
+    assert n["full"] == [("image", "size")] and n["at_least_2.5"] == [("tabular", "lesion_skin_contrast")] + [("image", c) for c in PRIMARY_SUPP]
+    t = d["at_least_2.5"]["tabular"]["color_variegation"]
+    return ("In this restricted cohort, four of the six primary comparisons met the resolved criterion with all three splits resampled: the three with image "
+            "features, and lesion-skin contrast with tabular features. In the full release, one did, size with image features. The labels can hinge on one "
+            f"endpoint. For color variegation with tabular features among lesions of at least 2.5 mm, the upper endpoint of Δ_M2 was {s(t['M2'][1], 3)}, and "
+            f"{t['n_M2_not_negative']} of 1,000 replicates had an M2 contrast that was not negative. For size with tabular features it was "
+            f"{s(d['at_least_2.5']['tabular']['size']['M2'][1])}. Each 0.42 percent tail holds about four of the 1,000 replicates. The labels describe sign "
+            "stability under this resampling and are not tests. The comparison between the two populations was added after inspection.")
+
+
+def t_support63():
+    d = _v63()["support"]
+    out = ["| Training lesions of M2 | Concept | Lower tertile, recorded negatives | Lower tertile, recorded positives | Upper tertile, recorded negatives | Upper tertile, recorded positives |",
+           "| --- | --- | ---: | ---: | ---: | ---: |"]
+    for k, lab in (("full", "full release"), ("at_least_2.5", "at least 2.5 mm")):
+        for c in PRIMARY_SUPP:
+            out.append(f"| {lab} | {CL[c]} | " + " | ".join(f"{z['lesions']} ({z['patients']})" for z in (d[k][c][f"t{t_}_y{y}"] for t_ in (0, 1) for y in (0, 1))) + " |")
+    return "\n".join(out)
+
+
+def n_support63():
+    d = _v63()["support"]; a, b = d["full"], d["at_least_2.5"]; c = b["color_variegation"]
+    assert b["all"]["lesions"] == _v61()["families"]["image"]["n_original"][1]
+    return (f"M2 trained on {a['all']['lesions']} verified lesions from {a['all']['patients']} patients in the full release, and on {b['all']['lesions']} from "
+            f"{b['all']['patients']} in the restricted cohort, {b['y0']['lesions']} recorded negatives and {b['y1']['lesions']} positives. The restriction removes "
+            f"most verified lesions of the lower tertiles. For color variegation, {c['t0_y0']['lesions']} negatives from {c['t0_y0']['patients']} patients and "
+            f"{c['t0_y1']['lesions']} positives from {c['t0_y1']['patients']} remain. The lower-tertile contrast of M2 in this cohort therefore rests on few training "
+            "lesions of that tertile.")
+
+
+def t_dosepairs63():
+    d = _v63()["dose_pairs"]
+    out = ["| Features | Selected concept | Doses | Observed mean effect [95%] | Offset | Count ratio | Absolute error, offset / count ratio | Replicates with the offset closer |",
+           "| --- | --- | --- | --- | ---: | ---: | --- | ---: |"]
+    lab = lambda p: f"{p[0]:g} to {p[1]:g}".replace("-", "−")
+    for f in FAMS2:
+        for c in PRIMARY_SUPP:
+            for e in d["cells"][f"{f}|{c}"]:
+                out.append(f"| {f} | {CL[c]} | {lab(e['pair'])} | {u(e['observed'])} {ci(e['ci'])} | {u(e['offset'])} | {u(e['count'])} | "
+                           f"{u(e['err_offset'])} / {u(e['err_count'])} | {e['n_offset_closer']} of 20 |")
+        for p, (k, e) in zip(d["pairs"], d["mean_abs_error"][f].items()):
+            out.append(f"| {f} | mean over the three concepts | {lab(p)} |  |  |  | {u(e['err_offset'])} / {u(e['err_count'])} |  |")
+    return "\n".join(out)
+
+
+def n_dosepairs63():
+    d = _v63()["dose_pairs"]; c = d["cells"]; m = d["mean_abs_error"]
+    assert all(m[f][k]["err_offset"] < m[f][k]["err_count"] for f in FAMS2 for k in m[f])
+    cl = [(f, x, tuple(e["pair"])) for f in FAMS2 for x in PRIMARY_SUPP for e in c[f"{f}|{x}"] if e["err_count"] < e["err_offset"]]
+    assert all(x != "size" for _, x, _ in cl) and [f for f, _, _ in cl] == ["tabular"] * 5 + ["image"] and cl[-1] == ("image", "lesion_skin_contrast", (0.0, 0.5))
+    return ("Averaged over the three concepts, the offset had the smaller absolute error for every pair of doses in both families. The difference came mostly from size. "
+            "The count ratio was closer in six of the 18 cells: in five of the six for color variegation and lesion-skin contrast with tabular features, where the offset is "
+            "the exact Bayes shift, and for lesion-skin contrast with image features from 0 to 0.5. Trained networks can thus miss the offset by more than a cruder quantity does.")
 
 
 def math_floor(x):
@@ -1903,6 +2078,47 @@ def math_floor(x):
 
 
 TABLES.update({"scale62": t_scale62, "export61": t_export61, "refit61": t_refit61})
+def n_families63():
+    """Linear-probe and fine-tuned families (vr9), test-patient resampling conditional on the fitted models."""
+    d = J("vr9_closing.json")["families"]; e = lambda f, c: d[f]["concepts"][c]["tertile"]; sec = [c for c in CL if c not in PRIMARY_SUPP]
+    assert all(e(f, "color_variegation")["p_sign_differ"] == 1.0 and e(f, "color_variegation")["M0"] > 0 > e(f, "color_variegation")["M2"] for f in ("lp", "ft"))
+    assert all(e(f, c)["point_sign_differ"] for f in d for c in PRIMARY_SUPP) and not any(e(f, c)["point_sign_differ"] for f in ("lp", "ft") for c in sec)
+    assert all(e(f, "lesion_skin_contrast")["M0_ci"][0] < 0 for f in ("lp", "ft")) and e("ft", "size")["M2_ci"][1] > 0
+    return ("The linear-probe and fine-tuned families, which are secondary, also reversed color variegation, and every resample of test patients kept the opposite "
+            "signs. The other two primary concepts had opposite point signs in both, but the interval of Δ_M0 contained zero for lesion-skin contrast, as did that of "
+            "Δ_M2 for size in the fine-tuned network. Asymmetry and border irregularity had positive contrasts under both learners in these two families. Opposite "
+            "signs for all five concepts are thus a result for the two frozen-feature families.")
+
+
+def n_arms63():
+    d = J("vr21_dose_calibrated.json")["families"]
+    k = [d[f]["arms"][a][c]["observed_shift"] * d[f]["arms"][a][c]["predicted_shift"] > 0 for f in FAMS2 for a in ("ver", "flag") for c in CL]
+    assert sum(k) == sum(d[f]["arms"][a]["summary"]["sign_agreement"] for f in FAMS2 for a in ("ver", "flag"))
+    return f"{sum(k)} of {len(k)}"
+
+
+def n_light63():
+    c = _v55()["lighting"]["cohort"]; w, x = c["white_by_site"], c["xp_by_site"]; n = sum(w.values())
+    assert n + sum(x.values()) == 401059 and max(w, key=w.get) == "Site 5"
+    return f"In the release, {sum(x.values()):,} lesions were imaged under cross-polarized light and {n:,} under white light, {w['Site 5']:,} of these at Site 5."
+
+
+def n_sigma63():
+    d = J("vr37_overlap_sigma.json"); e = lambda f, n, q, c="color_variegation": d["contrasts"][f"{f}|{n}|{q}|{c}"]; qs = ("0.01", "0.05", "0.1"); es = d["estimators"]
+    k = {f: sum(e(f, n, q)["robust_95"] for n in es for q in qs) for f in FAMS2}
+    assert all(e(f, n, "0.01")["robust_95"] for f in FAMS2 for n in es) and all(e("image", n, q, "size")["robust_95"] for n in es for q in qs)
+    own = [e(f, n, q)["d0"] for f, n in (("tabular", "mlp_tab"), ("image", "mlp_img")) for q in qs[1:]]; oth = [e("tabular", "mlp_img", q)["d0"] for q in qs]
+    assert max(own) < 0 < min(oth)
+    return ("With the learners held fixed, color variegation kept separate 95 percent intervals at the 1st percentile under all three estimates, and in "
+            f"{k['tabular']} of 9 settings with tabular and {k['image']} of 9 with image features. With σ̂ fitted on the learner's own input, its M0 contrast was between "
+            f"{u(min(own))} and {u(max(own))} at the 5th and 10th percentiles, the same sign as M2. With σ̂ fitted on image features, the tabular-feature M0 contrast "
+            f"stayed between {s(min(oth))} and {s(max(oth))}. Size with image features kept separate intervals in all nine settings. The result for color variegation thus "
+            "depends on the estimate of σ.")
+
+
+NUMS.update({"families63": n_families63, "arms63": n_arms63, "light63": n_light63, "sigma63": n_sigma63})
+TABLES.update({"main43": t_main43, "endpoints63": t_endpoints63, "support63": t_support63, "dosepairs63": t_dosepairs63})
+NUMS.update({"floor61": n_floor61, "endpoints63": n_endpoints63, "support63": n_support63, "dosepairs63": n_dosepairs63})
 NUMS.update({"scale62": n_scale62, "sign60": n_sign60, "mc29": n_mc29, "joint44": n_joint44, "export61": n_export61, "refit61": n_refit61})
 
 

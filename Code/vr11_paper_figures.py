@@ -3,8 +3,8 @@
 """
 VR11 — Hình cho bản thảo, chỉ đọc JSON đã khóa. Ghi vào Causal_VILRR/paper/figures/.
 
-Main:  fig1_mechanism.png, fig2_phase_diagram.png, fig3_learned_reversal.png, fig4_boundary.png
-Supp:  figS1_phase_diagram.png, figS2_finetune.png (figS3 from vr41)
+Main:  fig1_mechanism.png, fig2_dose_and_gap.png
+Supp:  figS1_phase_diagram.png, figS2_learner_families.png, figS3_finetune.png, figS4_lemma1_plane.png (figS5 from vr41)
 Bảng màu: khe categorical đã kiểm (dataviz validate_palette); mọi chuỗi có hình dấu và chú giải riêng.
 """
 from __future__ import annotations
@@ -148,7 +148,7 @@ def fig_external():
     b.set_xlim(-0.6, 2.8); b.set_ylim(-0.6, 2.8)
     b.set_xlabel(r"$\theta = \log \mathrm{OR}_D$"); b.set_ylabel(r"$\delta = \log B - \log A$")
     b.legend(frameon=False, fontsize=6.5, loc="lower right", borderaxespad=0.2, labelspacing=0.3)
-    fig.tight_layout(); save(fig, "fig4_external_boundary.png")
+    fig.tight_layout(); save(fig, "figS4_lemma1_plane.png")
 
 
 def fig3():
@@ -172,7 +172,7 @@ def fig3():
     axes[0].set_yticks(range(len(concepts))); axes[0].set_yticklabels([CL[c] for c in concepts])
     h, l = axes[0].get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", ncol=2, frameon=False)
-    fig.tight_layout(rect=(0, 0, 1, 0.9)); save(fig, "fig2_learned_reversal.png")
+    fig.tight_layout(rect=(0, 0, 1, 0.9)); save(fig, "figS2_learner_families.png")
 
 
 def fig4():
@@ -217,7 +217,7 @@ def fig4():
     b.set_ylabel(r"Observed gap $\Delta_{M0} - \Delta_{M2}$")
     b.legend(frameon=False, fontsize=6.8, loc="upper left")
     b.text(-lim * 1.3, lim, "b", fontsize=11, fontweight="bold")
-    fig.tight_layout(); save(fig, "fig3_intervention_bridge.png")
+    fig.tight_layout(); save(fig, "fig2_dose_and_gap.png")
 
 
 def figS1():
@@ -236,7 +236,7 @@ def figS1():
         ax.set_title(t, loc="left", fontsize=8)
     h, l = axes[0].get_legend_handles_labels()
     fig.legend(h, ["M0 fine-tuned on $Y$", "M2 fine-tuned on verified lesions"], loc="upper center", ncol=2, frameon=False)
-    fig.tight_layout(rect=(0, 0, 1, 0.86)); save(fig, "figS2_finetune.png")
+    fig.tight_layout(rect=(0, 0, 1, 0.86)); save(fig, "figS3_finetune.png")
 
 
 if __name__ == "__main__":

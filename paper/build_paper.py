@@ -64,8 +64,14 @@ REFS = {
 def main():
     src = open(os.path.join(HERE, "paper_src.md"), encoding="utf-8").read()
     import paper_numbers as PN                                     # mọi số chờ từ JSON, không chép tay
-    src = re.sub(r"\{\{N:(\w+)\}\}", lambda m: PN.NUM[m.group(1)](), src)
+    PN.check_claims()
+    val, tab = PN.values(), PN.supp_numbers()
+    used = set(re.findall(r"\{\{V:(\w+)\}\}", src))
+    assert used <= set(val), used - set(val)
+    src = re.sub(r"\{\{V:(\w+)\}\}", lambda m: val[m.group(1)], src)
     src = re.sub(r"\{\{TABLE:(\w+)\}\}", lambda m: PN.TABLE[m.group(1)](), src)
+    src = re.sub(r"\{\{T:(\w+)\}\}", lambda m: tab[m.group(1)], src)
+    assert "{{" not in src
     body, rest = src.split("<!-- REFERENCES -->")
     order = []
     key = lambda x: x.strip().lstrip("@").partition(",")[0].strip()       # [@key, locator]

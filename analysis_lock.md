@@ -796,3 +796,20 @@ Mọi phần trên là hậu nghiệm, nằm ngoài họ sáu so sánh chính.
 - Ký hiệu: đích bệnh sau khi cắt xác suất viết là ψ_k^ε, ước lượng plug-in là ψ̂_L^ε; phần dư của khai triển đổi từ R₀, R₁ sang
   ζ₀, ζ₁; chỉ báo split huấn luyện đổi từ H sang H_tr.
 - Code availability trỏ tới release v1.34-submission (cần tạo tag khi commit).
+
+## 63. Bổ sung hậu nghiệm từ kết quả lưu trữ: đầu mút quyết định, mẫu huấn luyện M2, dự báo liều theo cặp (2026-12-19)
+
+Không huấn luyện learner nào. Mọi phần dưới đây được thêm sau khi đã xem kết quả chính, kết quả `vr61` và kết quả liều `vr46`,
+nên là phân tích mô tả hậu nghiệm. Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính.
+- `vr63_stored_checks.py`, phần `diameter`: số tổn thương dưới, đúng bằng và trên 2,5 mm, có và không có thẻ, và số giá trị thiếu.
+  Quy tắc công bố là "larger than 2.5 mm"; bản phát hành có 3.418 tổn thương không thẻ đúng 2,50 mm, nên giữ điểm cắt ≥ 2,5 mm.
+- Phần `support`: số tổn thương và số bệnh nhân huấn luyện M2 theo lớp và tertile, toàn bản phát hành và từ 2,5 mm trở lên.
+- Phần `endpoints`: đầu mút 0,42% và 99,58% của Δ_M0 và Δ_M2 khi lấy lại cả ba split, một seed mỗi lượt (vr30/ và vr61/).
+- Phần `dose_pairs`: với η = −1 → 0, 0 → 0,5 và 0 → 1, so hiệu ứng ghép cặp trên logit thô với hai dự báo của cùng quy tắc Poisson
+  có trần, 320 mẫu âm kỳ vọng: offset (đúng với trần cho đặc trưng bảng; bậc một, bỏ qua trần cho đặc trưng ảnh) và log tỷ số xác
+  suất vào mẫu trung bình giữa hai tertile. Báo cáo cả các ô mà tỷ số đếm gần hơn.
+- Phần `refit_center`: khoảng cách từ điểm gốc tới trung vị refit, từ trung vị tới hai phân vị, dấu của từng learner. Khoảng hiệu chỉnh
+  độ lệch (BC) được tính nhưng không gắn nhãn: với đặc trưng ảnh, đuôi trên chỉ còn dưới 0,2 lượt kỳ vọng trong 5.000.
+- Bài chính rút gọn: Bảng 1 chỉ còn sáu so sánh chính kèm nhãn ở ba giao thức; hàng concept thứ cấp, hình bốn họ learner và hình mặt
+  phẳng Lemma 1 chuyển sang phụ lục. Không đổi số liệu của chúng.
+- Code availability trỏ tới release v1.35-submission (cần tạo tag khi commit).

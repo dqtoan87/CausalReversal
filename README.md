@@ -35,7 +35,9 @@ Model checkpoints, image embeddings (`Result/embeddings/`) and cached nuisance a
 cd Code
 python3 vl0_embed.py --datasets isic2024   # ISIC-2024 only: every main analysis
 python3 vl0_embed.py --datasets padufes    # PAD-UFES-20: Section IV-E
-``` Keep `Result/vl_split.json` unchanged: rebuilding the split without retraining every model breaks the patient-disjoint property.
+```
+
+Keep `Result/vl_split.json` unchanged: rebuilding the split without retraining every model breaks the patient-disjoint property.
 
 ## Rebuilding the manuscript from the stored results
 
@@ -43,8 +45,8 @@ No training is needed for this step.
 
 ```bash
 cd paper
-python3 build_paper.py
 python3 build_supplementary.py
+python3 build_paper.py
 python3 check_split.py paper.md supplementary.md
 ```
 
@@ -58,7 +60,7 @@ python3 -m pytest -q test_reversal_theory.py
 
 The reported results were produced with Python 3.13.9, PyTorch 2.10.0 (CUDA 12.8), torchvision 0.25.0, scikit-learn 1.7.2, NumPy 2.3.5 and SciPy 1.18.0 on one NVIDIA A100 GPU. From a clean copy of this repository and the ISIC-2024 archive, `vl0_embed.py --datasets isic2024` followed by `vr50_logit_clip.py` reproduces the point estimates of Table 1 to within 10⁻⁶ (`Result/vr54_scope_checks.json`, key `clean_rebuild_points`).
 
-Each script writes its JSON to `Result/`. The long bootstrap runs are split into ranges that can run in parallel and resume where they stopped; the `run_*.sh` drivers show the ranges used. The primary three-seed bootstrap of Table 1 needs `vr19_primary_bootstrap.py` and `vr39_seed_variance.py` over replicates 0 to 4,999, followed by `vr43_three_seed_primary.py`. The image-feature disease bounds of Table 2 come from `supervise_vr59.sh`, then `vr59_image_bounds.py point` and `vr59_image_bounds.py summarize`. The refits on lesions of at least 2.5 mm come from `vr61_export_rule.py counts`, `vr61_export_rule.py fixed` and `supervise_vr61.sh`, then `vr61_export_rule.py summarize`. A GPU is used for the learners when one is available.
+Each script writes its JSON to `Result/`. The long bootstrap runs are split into ranges that can run in parallel and resume where they stopped; the `run_*.sh` drivers show the ranges used. The primary three-seed bootstrap of Table 1 needs `vr19_primary_bootstrap.py` and `vr39_seed_variance.py` over replicates 0 to 4,999, followed by `vr43_three_seed_primary.py`. The image-feature disease bounds of Table 2 come from `supervise_vr59.sh`, then `vr59_image_bounds.py point` and `vr59_image_bounds.py summarize`. The refits on lesions of at least 2.5 mm come from `vr61_export_rule.py counts`, `vr61_export_rule.py fixed` and `supervise_vr61.sh`, then `vr61_export_rule.py summarize`. `vr56_stored_checks.py`, `vr60_stored_checks.py` and `vr63_stored_checks.py` recompute, from stored outputs and cohort counts, the checks that need no refit. A GPU is used for the learners when one is available.
 
 ## License
 

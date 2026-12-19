@@ -24,14 +24,15 @@ DISPLAY = {
     "Δ^Bayes_{M0,k} − Δ^Bayes_{M2,k} = E[log *g*(*X̃*) | *t* = 1] − E[log *g*(*X̃*) | *t* = 0].":
         r"$$\Delta^{\text{Bayes}}_{M0,k} - \Delta^{\text{Bayes}}_{M2,k} = \text{E}\left[\log g(\tilde{X}) \mid t = 1\right] - \text{E}\left[\log g(\tilde{X}) \mid t = 0\right].$$",
 }
-WIDTHS = {8: [11, 14, 9, 15, 15, 15, 10, 11], 3: [22, 33, 45], 6: [11, 24, 13, 23, 15, 14]}   # relative column widths
-FIGS = {"1": "fig1_mechanism.png", "2": "fig2_learned_reversal.png", "3": "fig3_intervention_bridge.png", "4": "fig4_external_boundary.png",
-        "S1": "figS1_phase_diagram.png", "S2": "figS2_finetune.png", "S3": "figS3_logit_benchmark.png"}
+WIDTHS = {"| Concept |": [14, 9, 17, 17, 17, 12, 12, 13], "| Features |": [9, 17, 8, 11, 12, 20, 13, 10]}   # relative column widths, by first header cell
+SUPP_WIDTHS = {"| Features, selected concept |": [11, 9, 15, 9, 8, 9, 9, 9, 9]}
+FIGS = {"1": "fig1_mechanism.png", "2": "fig2_dose_and_gap.png", "S1": "figS1_phase_diagram.png", "S2": "figS2_learner_families.png",
+        "S3": "figS3_finetune.png", "S4": "figS4_lemma1_plane.png", "S5": "figS5_logit_benchmark.png"}
 DOCS = {"paper": ("paper.md", "paper.docx", True), "supplementary": ("supplementary.md", "supplementary.docx", False)}
 
 # a subscript follows an italic letter (*a*), a Greek letter, ĝ, Ĝ, â, E, P, OR or RR; a hat or bar may follow the letter
 HAT = "[\u0300-\u036f]?"
-SUB = re.compile(r"(\*[A-Za-z]" + HAT + r"\*|[ΓΔΣψπκμτσθλβρ]" + HAT + r"|(?<![A-Za-z0-9_])[EP]|[ĝĜâ]|OR|RR)_(\{[^}]*\}|[A-Za-z0-9ηωξφ]+)")
+SUB = re.compile(r"(\*[A-Za-z]" + HAT + r"\*|[ΓΔΣψπκμτσθλβρ]" + HAT + r"|(?<![A-Za-z0-9_])[EP]|[ĝĜâ]|OR|RR)_(\{[^}]*\}|[A-Za-z0-9ηωξφ≥]+)")
 # plain-text symbols that need italics and a subscript
 PLAIN = [(re.compile(r"\*a\*_k\^Z"), "*a*~k~^Z^"), (re.compile(r"Δ̂\*_m\b"), "Δ̂\\*~m~"), (re.compile(r"\*z\*_k,i"), "*z*~k,i~"), (re.compile(r"([πρ])_η,i"), r"\1~η,i~"), (re.compile(r"τ²_site"), "τ²~site~"), (re.compile(r"π\^G"), "π^G^"),
          (re.compile(r"θ\*_m\b"), "θ\\*~m~"), (re.compile(r"(?<![\w*`])s_(low|high)\b"), r"*s*~\1~"),
@@ -62,11 +63,9 @@ def auto_widths(rows):
     return [round(floor[i] + room * extra[i] / tot) for i in range(n)]
 
 
-def widths(sep, w=None):
+def widths(sep, w):
     cells = sep.strip().strip("|").split("|")
-    w = w or WIDTHS.get(len(cells))
-    if not w or len(w) != len(cells):
-        return sep
+    assert len(w) == len(cells), (len(w), len(cells))
     out = []
     for c, n in zip(cells, w):
         c = c.strip()
@@ -97,14 +96,16 @@ def convert(md, fixed_widths=True):
         assert not missing, f"display equations not found in the markdown: {missing}"
     for k, line in enumerate(lines):
         if re.match(r"^\|\s*:?-{3,}", line):
-            w = None
+            w = next(v for h, v in WIDTHS.items() if lines[k - 1].startswith(h)) if fixed_widths else None
             if not fixed_widths:
                 j = k + 1
                 while j < len(lines) and lines[j].startswith("|"):
                     j += 1
-                w = auto_widths([lines[k - 1]] + lines[k + 1:j])
+                w = next((v for h, v in SUPP_WIDTHS.items() if lines[k - 1].startswith(h)), None) or auto_widths([lines[k - 1]] + lines[k + 1:j])
             out.append(widths(line, w))
             continue
+        if fixed_widths and line.startswith("|"):          # an interval never breaks inside its brackets
+            line = re.sub(r"\[[^\[\]|]{1,14}, [^\[\]|]{1,10}\]", lambda b: b.group(0).replace(", ", ",\u00a0"), line)
         if line.strip() in DISPLAY:
             out.append(DISPLAY[line.strip()])
             continue
@@ -146,8 +147,10 @@ def reference_doc(path):
                 data = re.sub(rb'typeface="Aptos[^"]*"', b'typeface="Times New Roman"', data)
             if item.filename == "word/document.xml":
                 x = data.decode("utf-8")   # A4 with 2.5 cm margins
-                x = re.sub(r"<w:pgSz[^>]*/>", '<w:pgSz w:w="11906" w:h="16838"/>', x)
-                x = re.sub(r"<w:pgMar[^>]*/>", '<w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>', x)
+                x = re.sub(r"<w:pg(?:Sz|Mar)[^>]*/>", "", x)
+                assert x.count("</w:sectPr>") == 1
+                x = x.replace("</w:sectPr>", '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" '
+                              'w:header="709" w:footer="709" w:gutter="0"/></w:sectPr>')
                 data = x.encode("utf-8")
             zout.writestr(item, data)
     os.remove(src)
@@ -166,11 +169,32 @@ def build(name):
                     "--reference-doc", ref, "--shift-heading-level-by=-1", "--resource-path", HERE, "-o", out], check=True)
     shutil.rmtree(tmp)
     table_text(out)
+    with zipfile.ZipFile(out) as z:
+        assert re.search(r'<w:pgSz[^>]*"16838"[^>]*"11906"|<w:pgSz[^>]*"11906"[^>]*"16838"', z.read("word/document.xml").decode("utf-8")), "page size is not A4"
     print("built", out)
 
 
+def keep_next(m):
+    p = m.group(0)
+    if "<w:pPr>" not in p:
+        return p.replace("<w:p>", "<w:p><w:pPr><w:keepNext /></w:pPr>", 1)
+    return p if "<w:keepNext" in p else re.sub(r"<w:pPr>(\s*<w:pStyle [^>]*/>)?", lambda k: k.group(0) + "<w:keepNext />", p, count=1)
+
+
+def layout_table(m):
+    t = m.group(0).replace('<w:pStyle w:val="Compact" />', '<w:pStyle w:val="TableText" />')
+    rows = re.findall(r"<w:tr>.*?</w:tr>", t, flags=re.S); out = []
+    for i, r in enumerate(rows):
+        n = r.replace("<w:trPr>", "<w:trPr><w:cantSplit />", 1) if "<w:trPr>" in r else r.replace("<w:tr>", "<w:tr><w:trPr><w:cantSplit /></w:trPr>", 1)
+        if len(rows) <= 12 and len(re.sub(r"<[^>]+>", "", t)) < 1800 and i < len(rows) - 1:      # a short table stays on one page
+            n = re.sub(r"<w:p>.*?</w:p>", keep_next, n, flags=re.S)
+        out.append(n)
+    it = iter(out)
+    return re.sub(r"<w:tr>.*?</w:tr>", lambda _: next(it), t, flags=re.S)
+
+
 def table_text(path):
-    """Use the 9-point Table Text paragraph style inside tables."""
+    """Use the 9-point Table Text style inside tables, keep rows whole, and keep captions and short tables on one page."""
     tmp = path + ".tmp"
     with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():
@@ -181,7 +205,9 @@ def table_text(path):
             if item.filename == "word/document.xml":
                 x = data.decode("utf-8")
                 x = x.replace('<m:nor /><m:sty m:val="p" />', "<m:nor />")      # nor and sty are alternatives in OMML
-                x = re.sub(r"<w:tbl>.*?</w:tbl>", lambda m: m.group(0).replace('<w:pStyle w:val="Compact" />', '<w:pStyle w:val="TableText" />'), x, flags=re.S)
+                x = re.sub(r"<w:tbl>.*?</w:tbl>", layout_table, x, flags=re.S)
+                x = re.sub(r"<w:p>(?:(?!</w:p>).)*?</w:p>(?=\s*<w:tbl>)", keep_next, x, flags=re.S)          # the caption above a table
+                x = re.sub(r"<w:p>(?:(?!</w:p>).)*?<w:drawing>.*?</w:p>", keep_next, x, flags=re.S)           # a figure above its caption
                 data = x.encode("utf-8")
             zout.writestr(item, data)
     os.replace(tmp, path)
