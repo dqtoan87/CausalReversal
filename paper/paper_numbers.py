@@ -168,7 +168,7 @@ TABLE = {"primary": t_primary, "psi_est": t_psi_est}
 # ------------------------------------------------------------------ values
 def values():
     v = {}
-    v60, v61, v63 = J("vr60_stored_checks.json"), J("vr61_export_rule.json"), J("vr63_stored_checks.json")
+    v60, v61, v63, v64 = (J(f"{n}.json") for n in ("vr60_stored_checks", "vr61_export_rule", "vr63_stored_checks", "vr64_stored_checks"))
     cnt = J("vr61/counts.json"); full, big = v60["stages"]["cohort"], cnt["populations"]["at_least_2.5"]
     v["n_test"] = f"{J('vr54_scope_checks.json')['patient']['n_lesions']:,}"
     # primary comparisons
@@ -179,6 +179,8 @@ def values():
     x = v60["refit_center"]["image"][SI]["M2"]["reflected"]; v["i_s_refl"] = f"[{u(x[0])}, {s(x[1])}]"
     w = J("vr9_closing.json")["families"]["head_image"]["concepts"][SI]["within_slope"]
     v["i_s_wp0"], v["i_s_wp2"] = s(w["M0"]), s(w["M2"])
+    w = J("vr9_closing.json")["families"]["head_image"]["concepts"][SI]["slope"]; v["i_s_sl2"] = s(w["M2"])
+    v["bi_opp"] = f"{v60['refit_center']['image']['border_irregularity']['n_opposite']:,}"; v["i_c_mc30"] = f"{round(100 * allsplits('image', CO)['reproduced'])}"
     v["t_c_mc"] = f"{round(100 * prim('tabular', CO)['label_stability'])}"
     # designed selection
     m = J("vr55_checks.json")["matched"]["families"]; vs = ("random", "biopsied")
@@ -195,6 +197,8 @@ def values():
     for k, c in (("c", CO), ("s", SI)):
         v[f"bv_{k}"] = u(d54[c]["B_V_train"]); v[f"ir_{k}_05"] = u(d54[c]["inclusion_ratio"]["0.5"])
         v[f"ir_{k}_1"] = u(d54[c]["inclusion_ratio"]["1.0"], 0 if c == SI else 2)
+    for k, f in (("t", "tabular"), ("i", "image")):
+        v[f"s05_{k}"] = str(dose(f, SI, "tau(0.5,0)")["n_pos_to_neg"])
     v["cap_n"] = str(d54[SI]["share_capped"]["n_1.0"])
     v["c3000"] = str(dose("image", CO, "tau(1,-1)", 3000)["n_pos_to_neg"])
     # offset and count benchmark
@@ -202,13 +206,21 @@ def values():
         b = v60["sign_benchmark"][f]; v[f"mae_{k}_G"], v[f"mae_{k}_B"] = u(b["mae_G"]["mean"]), u(b["mae_logB"]["mean"])
         p = J("vr22_pointwise_bridge.json")["families"][f]; v[f"slope_{k}"] = f"{u(p['pointwise_slope'])} {ci(p['pointwise_slope_ci'])}"
         q = pair(f, SI); v[f"dp_{k}_s_obs"], v[f"dp_{k}_s_off"] = u(q["observed"]), u(q["offset"])
-        e = v63["dose_pairs"]["mean_abs_error"][f]["0 to 1"]; v[f"dpm_{k}_off"], v[f"dpm_{k}_cnt"] = u(e["err_offset"]), u(e["err_count"])
+        e = v64["closeness"][f]["without_size_0_to_1"]; v[f"cl_{k}_off"], v[f"cl_{k}_cnt"] = u(e["err_offset"]), u(e["err_count"])
     v["dp_s_cnt"] = u(pair("image", SI)["count"])
     v["dp_s_off_max1"] = u(math.ceil(10 * max(pair(f, SI)["err_offset"] for f in FAMS)) / 10, 1)
-    for k, c in (("c", CO), ("l", LS)):
-        q = pair("tabular", c); v[f"dp_t_{k}_ecnt"], v[f"dp_t_{k}_eoff"] = u(q["err_count"]), u(q["err_offset"])
+    v["cl_n"] = str(sum(v64["closeness"][f]["n_offset_closer"] for f in FAMS)); a = v64["aggregation"][SI][2]
+    for k, g in (("te", "test"), ("tr", "train_pool")):
+        v[f"ag_{k}_ml"], v[f"ag_{k}_lm"] = u(a[g]["mean_of_log"]), u(a[g]["log_of_mean"])
+    e = v64["same_fits"]["image"][CO]; v["gap_raw"], v["gap_cal"] = s(e["gap_raw"]), s(e["gap_calibrated"])
     for k, c in (("c", CO), ("s", SI), ("l", LS)):
         v[f"tag_{k}"], v[f"link_{k}"] = u(full[c]["ratio_tag"]), u(full[c]["ratio_link"])
+    # restriction by the estimated propensity, learners fixed, σ̂ on each learner's own input
+    o37 = J("vr37_overlap_sigma.json")
+    for k, f, n in (("t", "tabular", "mlp_tab"), ("i", "image", "mlp_img")):
+        for q in ("5", "10"):
+            h = f"0.{q.zfill(2)}".rstrip("0"); v[f"own_{k}{q}"] = u(o37["contrasts"][f"{f}|{n}|{h}|{CO}"]["d0"])
+            v[f"own_{k}{q}_n"] = str(round(100 * o37["thresholds"][f"{n}|{h}"]["retained"]))
     # restriction by diameter
     bl = cnt["below"]
     v["n_small"], v["small_linked"], v["small_mal"] = f"{bl['lesions']:,}", str(bl["linked"]), str(bl["malignant"])
@@ -217,6 +229,8 @@ def values():
         e = restricted("image", c); v[f"r_i_{k}0"], v[f"r_i_{k}2"] = s(e["M0"]["point"]), s(e["M2"]["point"])
         z = v63["support"]["at_least_2.5"][c]; v[f"sup_{k}_n"], v[f"sup_{k}_p"] = (str(z[f"t0_y{y}"]["lesions"]) for y in (0, 1))
         v[f"bv_big_{k}"], v[f"bv_all_{k}"] = u(big[c]["B_V"]["point"]), u(full[c]["B_V"])
+        e = v64["lower_tertile"][c]; v[f"sm_{k}"] = f"{e['n_lower_below']} of {e['n_lower']}"
+    e = _fixed61("image", SI); v["fx_i_s0"], v["fx_i_s2"] = s(e[0]), s(e[1])
     lab = [labels(f, c) for f in FAMS for c in PRIMARY]
     v["n_sep30"], v["n_sep61"] = (WORD[sum(x[i] == "yes" for x in lab)] for i in (1, 2))
     v["m2_big"] = str(v63["support"]["at_least_2.5"]["all"]["lesions"])
@@ -235,14 +249,22 @@ def values():
     t = J("vr55_checks.json")["tail"]["tabular"][CO]["mlp_platt|t0"]
     v["tail_share"], v["tail_ev"], v["tail_tot"] = str(round(100 * t["share_below_5e-4"])), u(t["expected_tail"], 1), u(t["expected"], 1)
     v["tail_part"], v["tail_mean"] = u(t["tail_contribution"]), u(t["mean_logit"])
-    v["sim_null"] = str(_sim("null", "null_exclusion"))
+    v["sim_null"], v["sim_neg"] = str(_sim("null", "null_exclusion")), str(_sim("reversed", "same_side_oracle0"))
+    v["sim_cov_pos"], v["sim_cov_null"], v["sim_cov_neg"] = (str(_sim(x, "covers")) for x in ("aligned", "null", "reversed"))
     # marginal association
     g = J("vr35_marginal_rr.json")["populations"]["cohort"][CO]; lo = bl["by_tertile"][CO]["0"]; rr = big[CO]["RR_Y"]
     v["rr_c"], v["lor_c"], v["rr_c_fl"] = u(g["rr_y"]), f"{u(g['log_or_verified'])} {ci(g['log_or_verified_ci95'])}", u(g["tipping"])
     v["rr_c_th"] = u(_joint95(CO))
     v["low_all"], v["low_small"], v["low_big"] = str(lo["malignant_all"]), str(lo["malignant"]), str(lo["malignant_all"] - lo["malignant"])
+    z = J("vr54_scope_checks.json")["site"]; v["site_c"], v["site_s"], v["site_s_th"] = f"{z[CO]['max_joint']:,}", f"{z[SI]['max_joint']:,}", u(z[SI]["threshold"])
     v["rr_big_c"], v["rr_big_c_fl"] = f"{u(rr['point'])} {ci(rr['ci'])}", u(1 / rr["point"])
     return v
+
+
+def _fixed61(f, c):
+    """Contrasts of the original learners on the test lesions of at least 2.5 mm (vr61, no refit)."""
+    e = J("vr61_export_rule.json")["fixed"]["families"][f][c]
+    return e["M0"]["point"], e["M2"]["point"]
 
 
 def _arm(f, c, arm):
@@ -283,7 +305,7 @@ def check_claims():
     rc = v60["refit_center"]
     assert all(rc[f][c]["gap"]["q_bonf"][0] > 0 or rc[f][c]["gap"]["q_bonf"][1] < 0 for f, c in all10)
     assert all(rc["image"][c]["M0"]["mean"] < rc["image"][c]["M0"]["point"] for c in PRIMARY)
-    assert rc["image"][CO]["separated_reflected"] and not rc["image"][SI]["separated_reflected"]
+    assert [x for x in cells if rc[x[0]][x[1]]["separated_reflected"]] == [("tabular", CO), ("image", CO), ("image", LS)]
     z = v63["refit_center"]["image"][SI]
     assert z["n_M0_pos_M2_neg"] == 5000 and z["M2"]["point_minus_median"] * 2 > 0.6 * (z["M2"]["point"] * 2 - z["M2"]["median"] + z["M2"]["median_to_lower"] - (z["M2"]["median"] + z["M2"]["upper_to_median"]))
     d62 = J("vr62_output_scale.json")["families"]; pt = lambda f, c, m, k: d62[f][c][m][k]["point"]
@@ -325,9 +347,12 @@ def check_claims():
     assert all(v33[f][f"{k}|all"]["n_concepts_975"] == 5 for f in FAMS for k in ("mlp", "gbm"))
     assert all(b[f]["B"] == 200 and min(min(e["sign_logB"], e["sign_G"]) for e in b[f]["concepts"].values()) >= 195 for f in FAMS)
     assert all(pair(f, SI)["err_count"] > 4 and pair(f, SI)["err_offset"] < 0.2 for f in FAMS)
-    gap = {x: abs(pair(*x)["offset"] - pair(*x)["count"]) for x in cells}
-    assert all(min(gap[f, SI] for f in FAMS) > gap[f, c] for f in FAMS for c in (CO, LS))
-    assert [x for x in cells if pair(*x)["err_count"] < pair(*x)["err_offset"]] == [("tabular", CO), ("tabular", LS)]
+    v64 = J("vr64_stored_checks.json"); a = v64["aggregation"][SI][2]; z = v64["closeness"]
+    assert a["pair"] == [0.0, 1.0] and u(a["test"]["mean_of_log"]) == u(pair("tabular", SI)["offset"]) and u(a["train_pool"]["log_of_mean"]) == u(pair("tabular", SI)["count"])
+    assert all(abs(a["test"][k] - a["train_pool"][k]) < 0.3 for k in ("mean_of_log", "log_of_mean")) and all(a[g]["mean_of_log"] - a[g]["log_of_mean"] > 4.4 for g in ("test", "train_pool"))
+    assert all(z[f]["n_cells"] == 9 for f in FAMS) and z["tabular"]["without_size_0_to_1"]["err_offset"] > z["tabular"]["without_size_0_to_1"]["err_count"]
+    assert z["image"]["without_size_0_to_1"]["err_offset"] < z["image"]["without_size_0_to_1"]["err_count"]
+    assert all(0.4 < v64["same_fits"]["image"][c]["gap_calibrated"] / v64["same_fits"]["image"][c]["gap_raw"] < 0.6 for c in PRIMARY)
     assert u(pair("tabular", SI)["count"]) == u(pair("image", SI)["count"])
     st = v60["stages"]["cohort"]
     assert st[CO]["ratio_link_ci"][0] > 1 and st[SI]["ratio_link_ci"][0] > 1 and st[LS]["ratio_link_ci"][0] < 1 < st[LS]["ratio_link_ci"][1]
@@ -343,6 +368,13 @@ def check_claims():
         assert v19["image"]["concepts"][SI]["support"][q]["d0_ci95"][0] > 0
     sep = [v37[f"{f}|{n}|{q}|{CO}"]["robust_95"] for f in FAMS for n in J("vr37_overlap_sigma.json")["estimators"] for q in ("0.01", "0.05", "0.1")]
     assert 0 < sum(sep) < len(sep)
+    v40 = J("vr40_support_composition.json")["support"]
+    for f, own, oth in (("tabular", "mlp_tab", "mlp_img"), ("image", "mlp_img", "mlp_tab")):
+        assert all(v37[f"{f}|{own}|{q}|{CO}"]["d0_ci"][1] < 0 and v40[f"{f}|M0|{own}|{q}|{CO}"]["transported_ci"][1] < 0 for q in ("0.05", "0.1"))
+        assert all(v37[f"{f}|{oth}|{q}|{CO}"]["d0_ci"][0] > 0 for q in ("0.01", "0.05", "0.1")) and v37[f"{f}|{own}|0.01|{CO}"]["robust_95"]
+    assert abs(v9["head_image"]["concepts"][SI]["slope"]["M2"]) < 0.05
+    sc = J("vr54_scope_checks.json")["site"]
+    assert sc[CO]["B"] == 2000 and sc[CO]["threshold"] is None and sc[SI]["max_joint"] == 1900
     assert all(restricted(f, c)["M0"]["point"] * restricted(f, c)["M2"]["point"] < 0 for f, c in all10)
     dm = v63["diameter"]
     assert dm["below"]["untagged"] == dm["missing"]["all"] == 0 and dm["min_untagged"] == 2.5
@@ -361,7 +393,7 @@ def check_claims():
         assert r["point_floor"] < pl[f]["point"] and r["stability"] < pl[f]["lcb_floor"]
         for k in EST:
             e = psi_cell(f, CO, k); assert 0 < e["point"] - math.exp(-e["delta_q"]) < 0.0115
-    assert _sim("null", "n_sets") == 96 and _sim("null", "oracle_excludes_zero") == 0 and all(_sim(x, "wrong") == 0 for x in ("aligned", "null", "reversed"))
+    assert all(_sim(x, "n_sets") == 96 for x in ("aligned", "null", "reversed")) and _sim("null", "oracle_excludes_zero") == _sim("reversed", "oracle_excludes_zero") == 0 and all(_sim(x, "wrong") == 0 for x in ("aligned", "null", "reversed"))
     assert J("vr28_psi_stress.json")["summary"]["adversarial|overstated"]["oracle_wrong"] == 0.2
     assert _joint95(CO) == _joint95(SI) and J("vr35_marginal_rr.json")["populations"]["cohort"][CO]["log_or_verified_ci95"][1] < 0
     assert u(J("vr54_scope_checks.json")["branch"]["tabular"]["floors"]["q_only"]) == u(pl["tabular"]["point"])

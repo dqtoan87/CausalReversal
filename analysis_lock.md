@@ -813,3 +813,19 @@ nên là phân tích mô tả hậu nghiệm. Không đổi estimand, phân chia
 - Bài chính rút gọn: Bảng 1 chỉ còn sáu so sánh chính kèm nhãn ở ba giao thức; hàng concept thứ cấp, hình bốn họ learner và hình mặt
   phẳng Lemma 1 chuyển sang phụ lục. Không đổi số liệu của chúng.
 - Code availability trỏ tới release v1.35-submission (cần tạo tag khi commit).
+
+## 64. Bổ sung hậu nghiệm từ kết quả lưu trữ: thứ tự lấy trung bình, ô cực đoan và phạm vi quần thể (2026-12-19)
+
+Không huấn luyện learner nào. Mọi phần dưới đây được thêm sau khi đã xem kết quả ở mục 63, nên là phân tích mô tả hậu nghiệm.
+Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính.
+- `vr64_stored_checks.py`, phần `aggregation`: offset và tỷ số đếm của một liều khác nhau ở hai điểm, là thứ tự lấy log và lấy trung
+  bình, và tập tổn thương được lấy trung bình (test so với kho âm tính huấn luyện). Tính cả bốn tổ hợp từ quy tắc đã biết, có trần,
+  320 mẫu âm kỳ vọng, cho ba concept và ba cặp liều.
+- Phần `closeness`: số ô mà offset gần hiệu ứng trung bình hơn, và sai số tuyệt đối trung bình khi bỏ ô kích thước 0 → 1. Báo cáo cả
+  trường hợp tỷ số đếm gần hơn.
+- Phần `same_fits`: khoảng cách M0 − M2 thô và sau hiệu chỉnh Platt của cùng ba fit gốc (vr19).
+- Phần `lower_tertile`: tỷ lệ tổn thương dưới 2,5 mm và tỷ lệ dương tính ghi nhận trong mẫu huấn luyện M2 ở tertile thấp.
+- Phần `diameter`: đường kính ghi nhận có hai chữ số thập phân; số tổn thương ở 2,50 và 2,51 mm.
+- Bài chính nêu thêm kết quả đã có ở các Bảng phụ lục: độ loang màu đổi sang dấu âm ở M0 khi giới hạn test theo σ̂ trên đầu vào của
+  chính learner; tỷ lệ chứa giá trị thật của tập plug-in; tổ hợp site cố định.
+- Code availability trỏ tới release v1.36-submission (cần tạo tag khi commit).

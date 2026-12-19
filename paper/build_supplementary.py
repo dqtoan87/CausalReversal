@@ -1315,7 +1315,10 @@ def n_semi53():
             f"{-max(dU):.3f} to {-min(dU):.3f} below the oracle ones. With a positive target, the plug-in tipping floor was below the "
             f"oracle one in {tot('aligned', 'tip_lower')} sets, equal in {tot('aligned', 'tip_equal')} and above in "
             f"{tot('aligned', 'tip_higher')}. With the near-zero target, it was below in {tot('null', 'tip_lower')} of {n}. Every plug-in set "
-            f"combines *q̂* with σ̂, so these counts do not isolate the estimate of *q*.")
+            f"combines *q̂* with σ̂, so these counts do not isolate the estimate of *q*. Every set of this test, also for image features, uses both branches of *p̄*. "
+            "The bound min{*q̂*/*s*, 1} of the image rows of Table 2 is never below the plug-in *p̄* with the same *q̂* and floor. At each input it gives an interval that contains "
+            "the two-branch one, and so a wider set for ψ. With that bound, the wrong signs would thus stay at zero, the exclusions of zero could only fall and the sets "
+            "containing ψ could only rise. This test uses point sets at the true floor. It does not examine the bootstrap stability threshold or the joint counts of Table 2.")
 
 
 def n_clean54():
@@ -1325,7 +1328,8 @@ def n_clean54():
     m = c["max_abs_diff_table1"] / 10 ** e
     sup = str(e).replace("-", "⁻").translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹"))
     return (f"In the same copy, `vr50_logit_clip.py` refitted M0 and M2 with seeds 0 to 2 in both families from these rebuilt features "
-            f"and reproduced all {c['n_contrasts']} point estimates of Table 1 to within {m:.0f} × 10{sup}.")
+            f"and reproduced the point estimates of Δ_M0 and Δ_M2 for all five concepts in both families, {c['n_contrasts']} values, to within {m:.0f} × 10{sup}. These are the "
+            "two point-estimate columns of Table {{T:main43}}, and the primary rows are those of Table 1.")
 
 
 def n_branch54():
@@ -1918,16 +1922,18 @@ def t_export61():
 
 
 def n_export61():
-    k = J("vr61/counts.json"); b, p = k["below"], k["populations"]["at_least_2.5"]; sp = b["by_split"]; dm = _v63()["diameter"]
+    k = J("vr61/counts.json"); b, p = k["below"], k["populations"]["at_least_2.5"]; sp = b["by_split"]; dm = _v63()["diameter"]; v64 = J("vr64_stored_checks.json")["diameter"]
+    assert v64["two_decimals_share"] == 1.0 and v64["at_2.50"] == dm["at"]["all"]
     assert b["untagged"] == 0 and dm["missing"]["all"] == 0 and dm["min_untagged"] == 2.5 and dm["below"]["all"] == b["lesions"]
     return (f"In the release, {b['lesions']:,} lesions have an estimated maximum diameter below 2.5 mm. All of them are tagged, and "
             f"{b['linked']} have linked histopathology, {b['malignant']} of them malignant. The training, validation and test splits hold "
             f"{sp['train']['lesions']:,}, {sp['val']['lesions']:,} and {sp['test']['lesions']:,} of these lesions. Below 2.5 mm a tag is thus a condition for release, "
             f"not a recorded choice among released lesions. The release holds {dm['at']['all']:,} lesions recorded at exactly 2.50 mm, {dm['at']['untagged']:,} of them "
             f"untagged, although the documentation states the rule as larger than 2.5 mm. We therefore cut at 2.5 mm or more, which matches the released data. No "
-            f"diameter is missing. At or above this cut the size rule is the same with and without a tag. That population holds "
+            f"diameter is missing. Recorded diameters carry two decimals, and {v64['at_2.51']:,} lesions are recorded at 2.51 mm. Rounding may thus explain the lesions at "
+            f"2.50 mm, but the release does not settle this. The population at or above the cut holds "
             f"{p['lesions']:,} lesions, {p['linked']} linked and {p['malignant']} malignant. The rule that chooses the capture still uses the tag there, so the "
-            "restriction removes one release rule and not all of them. This analysis was added after inspection, with its protocol written before "
+            "restriction removes the lesions recorded below the cut and not every effect of the release. This analysis was added after inspection, with its protocol written before "
             "any learner was refitted on this population. Table {{T:export61}} repeats the counts of Tables {{T:stage60}} and {{T:marginal35}} there. "
             "For color variegation and size, most linked lesions of the lower tertile are below 2.5 mm, so *B*_V and RR_Y rise several-fold without them. For "
             "asymmetry, RR_Y moves from above to below one.")
@@ -2063,12 +2069,16 @@ def t_dosepairs63():
 
 
 def n_dosepairs63():
-    d = _v63()["dose_pairs"]; c = d["cells"]; m = d["mean_abs_error"]
+    d = _v63()["dose_pairs"]; c = d["cells"]; m = d["mean_abs_error"]; k64 = J("vr64_stored_checks.json")["closeness"]
+    assert k64["tabular"]["n_offset_closer"] + k64["image"]["n_offset_closer"] == 12
     assert all(m[f][k]["err_offset"] < m[f][k]["err_count"] for f in FAMS2 for k in m[f])
     cl = [(f, x, tuple(e["pair"])) for f in FAMS2 for x in PRIMARY_SUPP for e in c[f"{f}|{x}"] if e["err_count"] < e["err_offset"]]
     assert all(x != "size" for _, x, _ in cl) and [f for f, _, _ in cl] == ["tabular"] * 5 + ["image"] and cl[-1] == ("image", "lesion_skin_contrast", (0.0, 0.5))
-    return ("Averaged over the three concepts, the offset had the smaller absolute error for every pair of doses in both families. The difference came mostly from size. "
-            "The count ratio was closer in six of the 18 cells: in five of the six for color variegation and lesion-skin contrast with tabular features, where the offset is "
+    return ("Averaged over the three concepts, the offset had the smaller absolute error for every pair of doses in both families. "
+            f"The offset was closer in {sum(k64[f]['n_offset_closer'] for f in FAMS2)} of the 18 cells. Much of the difference in the averages came from one cell, size from 0 to 1. Without it, the mean "
+            f"absolute error over the other eight cells was {u(k64['tabular']['without_size_0_to_1']['err_offset'])} for the offset and {u(k64['tabular']['without_size_0_to_1']['err_count'])} for the count ratio "
+            f"with tabular features, and {u(k64['image']['without_size_0_to_1']['err_offset'])} and {u(k64['image']['without_size_0_to_1']['err_count'])} with image features. "
+            "The count ratio was closer in the other six: in five of the six for color variegation and lesion-skin contrast with tabular features, where the offset is "
             "the exact Bayes shift, and for lesion-skin contrast with image features from 0 to 0.5. Trained networks can thus miss the offset by more than a cruder quantity does.")
 
 
@@ -2088,6 +2098,46 @@ def n_families63():
             "signs. The other two primary concepts had opposite point signs in both, but the interval of Δ_M0 contained zero for lesion-skin contrast, as did that of "
             "Δ_M2 for size in the fine-tuned network. Asymmetry and border irregularity had positive contrasts under both learners in these two families. Opposite "
             "signs for all five concepts are thus a result for the two frozen-feature families.")
+
+
+def t_aggregation64():
+    d = J("vr64_stored_checks.json")["aggregation"]; lab = lambda p: f"{p[0]:g} to {p[1]:g}".replace("-", "−")
+    out = ["| Selected concept | Doses | Mean of the log, test lesions | Mean of the log, training pool | Log of the mean, test lesions | Log of the mean, training pool |",
+           "| --- | --- | ---: | ---: | ---: | ---: |"]
+    for c in PRIMARY_SUPP:
+        for e in d[c]:
+            out.append(f"| {CL[c]} | {lab(e['pair'])} | " + " | ".join(u(e[g][k]) for k in ("mean_of_log", "log_of_mean") for g in ("test", "train_pool")) + " |")
+    return "\n".join(out)
+
+
+def n_aggregation64():
+    d = J("vr64_stored_checks.json")["aggregation"]; rows = [e for c in PRIMARY_SUPP for e in d[c]]
+    grp = max(abs(e["test"][k] - e["train_pool"][k]) for e in rows for k in ("mean_of_log", "log_of_mean")); x = d["size"][2]
+    assert grp == abs(x["test"]["log_of_mean"] - x["train_pool"]["log_of_mean"])
+    ordr = [abs(e[g]["mean_of_log"] - e[g]["log_of_mean"]) for e in rows if e is not x for g in ("test", "train_pool")]
+    return (f"The choice of lesions moved a prediction by at most {u(grp)}. The order of averaging moved it by {u(x['train_pool']['mean_of_log'] - x['train_pool']['log_of_mean'])} on the training pool and "
+            f"{u(x['test']['mean_of_log'] - x['test']['log_of_mean'])} on the test lesions for size from 0 to 1, and by at most {u(max(ordr))} in the other cells. With the rule known, the large gap between the two "
+            "predictions for this dose therefore comes from averaging before or after the logarithm. For image features, a third difference enters. The offset replaces *z*_k by its "
+            f"ridge estimate from the input, which gave {u(x['image_input_offset'])} instead of {u(x['test']['mean_of_log'])} in this cell. These numbers compare predictions. They do not explain why a trained "
+            "network is closer to one of them.")
+
+
+def n_samefits64():
+    e = J("vr64_stored_checks.json")["same_fits"]; z = J("vr22_pointwise_bridge.json")["families"]
+    r = {f: [e[f][c]["gap_calibrated"] / e[f][c]["gap_raw"] for c in PRIMARY_SUPP] for f in FAMS2}
+    assert min(r["tabular"]) > 0.97 and max(r["image"]) < 0.6
+    t = "; ".join(f"{s(e['image'][c]['gap_raw'])} to {s(e['image'][c]['gap_calibrated'])} for {CL[c].lower()}" for c in PRIMARY_SUPP)
+    return (f"These gaps are calibrated and come from one-seed resamples, so they are not on the scale of the raw gaps of Table 1. In the three original fits, Platt calibration left the gaps with tabular features "
+            f"nearly unchanged. With image features it reduced them from {t}. The median calibrated gap of color variegation over the resamples was "
+            f"{s(z['image']['concepts']['color_variegation']['observed'])}, so the change to one-seed joint resamples accounts for the smaller remaining part.")
+
+
+def n_lower64():
+    d = J("vr64_stored_checks.json")["lower_tertile"]; p = lambda a: f"{a[0]} of {a[1]} ({100 * a[0] / a[1]:.1f} percent)"; c, z = d["color_variegation"], d["size"]
+    assert z["pos_upper_full"] == z["pos_upper_big"]
+    return (f"In the full release, {p([c['n_lower_below'], c['n_lower']])} of the lower-tertile training lesions of M2 for color variegation and {p([z['n_lower_below'], z['n_lower']])} for size are below 2.5 mm. "
+            f"For size, recorded positives made up {p(z['pos_lower_full'])} of the lower tertile in the full release and {p(z['pos_lower_big'])} in the restricted cohort, against {p(z['pos_upper_full'])} of the "
+            "upper tertile in both. The restriction thus changes the composition of the training data and not only its size. These shares are descriptive and are not adjusted for other features.")
 
 
 def n_arms63():
@@ -2116,6 +2166,8 @@ def n_sigma63():
             "depends on the estimate of σ.")
 
 
+TABLES.update({"aggregation64": t_aggregation64})
+NUMS.update({"aggregation64": n_aggregation64, "samefits64": n_samefits64, "lower64": n_lower64})
 NUMS.update({"families63": n_families63, "arms63": n_arms63, "light63": n_light63, "sigma63": n_sigma63})
 TABLES.update({"main43": t_main43, "endpoints63": t_endpoints63, "support63": t_support63, "dosepairs63": t_dosepairs63})
 NUMS.update({"floor61": n_floor61, "endpoints63": n_endpoints63, "support63": n_support63, "dosepairs63": n_dosepairs63})

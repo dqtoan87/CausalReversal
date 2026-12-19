@@ -25,7 +25,8 @@ DISPLAY = {
         r"$$\Delta^{\text{Bayes}}_{M0,k} - \Delta^{\text{Bayes}}_{M2,k} = \text{E}\left[\log g(\tilde{X}) \mid t = 1\right] - \text{E}\left[\log g(\tilde{X}) \mid t = 0\right].$$",
 }
 WIDTHS = {"| Concept |": [14, 9, 17, 17, 17, 12, 12, 13], "| Features |": [9, 17, 8, 11, 12, 20, 13, 10]}   # relative column widths, by first header cell
-SUPP_WIDTHS = {"| Features, selected concept |": [11, 9, 15, 9, 8, 9, 9, 9, 9]}
+SUPP_WIDTHS = {"| Features, selected concept |": [11, 9, 15, 9, 8, 9, 9, 9, 9],
+               "| Disease risk built from | Features | Estimate of *q* | Scenario |": [55, 45, 55, 47, 42, 44, 44, 44, 44, 38, 42]}
 FIGS = {"1": "fig1_mechanism.png", "2": "fig2_dose_and_gap.png", "S1": "figS1_phase_diagram.png", "S2": "figS2_learner_families.png",
         "S3": "figS3_finetune.png", "S4": "figS4_lemma1_plane.png", "S5": "figS5_logit_benchmark.png"}
 DOCS = {"paper": ("paper.md", "paper.docx", True), "supplementary": ("supplementary.md", "supplementary.docx", False)}
