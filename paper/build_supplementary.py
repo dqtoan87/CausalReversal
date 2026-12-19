@@ -322,13 +322,14 @@ def t_ess21():
 
 
 def t_arms21():
-    d = J("vr21_dose_calibrated.json")
-    out = ["| Features | Arm | Concept | Observed shift from random arm | Predicted shift |", "| --- | --- | --- | ---: | ---: |"]
+    d = J("vr66_source_counts.json")["cells"]
+    out = ["| Features | Arm | Concept | Observed shift from random arm | Offset | Offset, calibrated ĝ, three seeds | Count ratio | Absolute error, offset / count ratio |",
+           "| --- | --- | --- | ---: | ---: | ---: | ---: | --- |"]
     for f in FAMS2:
-        for a, lab in (("ver", "verified"), ("flag", "tagged without linked histopathology")):
+        for a, lab in (("ver", "biopsied"), ("flag", "tagged")):
             for c in CL:
-                v = d["families"][f]["arms"][a][c]
-                out.append(f"| {f} | {lab} | {CL[c]} | {s(v['observed_shift'])} | {s(v['predicted_shift'])} |")
+                v = d[f"{f}|{a}|{c}"]; o = v["observed"]["calibrated"]
+                out.append(f"| {f} | {lab} | {CL[c]} | {s(o)} | {s(v['offset'])} | {s(v['offset_calibrated_g'])} | {s(v['count'])} | {u(abs(o - v['offset']))} / {u(abs(o - v['count']))} |")
     return "\n".join(out)
 
 
@@ -2182,10 +2183,11 @@ def t_pools65():
 
 def n_pools65():
     d = J("vr65_stored_checks.json")["pools"]; ks = ("random", "tagged", "biopsied"); p = lambda f: [100 * f(d[k]) / d[k]["lesions"] for k in ks]
-    b, w, c = p(lambda e: e["below_cut"]), p(lambda e: e["white"]), p(lambda e: e["tertiles"]["color_variegation"]["1"]); w5 = min(d[k]["site_white"]["Site 5"] / d[k]["white"] for k in ks)
+    b, w, c = p(lambda e: e["below_cut"]), p(lambda e: e["white"]), p(lambda e: e["tertiles"]["color_variegation"]["1"]); w5 = [(d[k]["site_white"]["Site 5"], d[k]["white"]) for k in ks]; assert min(a / n for a, n in w5) > 0.89
     s4 = p(lambda e: e["site"]["Site 4"]); tr = lambda x: f"{x[0]:.1f}, {x[1]:.1f} and {x[2]:.1f} percent"
     return (f"In the order all, tagged and biopsied, {tr(b)} of the lesions are below 2.5 mm, {tr(w)} were imaged under white light, {tr(s4)} come from Site 4 and {tr(c)} lie in the upper tertile of color variegation. "
-            f"Site 5 holds at least {math_floor(100 * w5)} percent of the white-light lesions of each pool, so lighting cannot be separated from site in any of them.")
+            f"Site 5 holds {w5[0][0]:,} of {w5[0][1]:,}, {w5[1][0]:,} of {w5[1][1]:,} and {w5[2][0]} of {w5[2][1]} white-light lesions ({100 * w5[0][0] / w5[0][1]:.1f}, {100 * w5[1][0] / w5[1][1]:.1f} and {100 * w5[2][0] / w5[2][1]:.1f} percent). "
+            "This concentration limits a separate reading of lighting and site in each pool.")
 
 
 def n_protocols65():
@@ -2193,6 +2195,7 @@ def n_protocols65():
     assert b["M0"]["min"] > 0 and all(e["refit_big"][1] < 0 for e in d["cells"].values())
     return (f"The three protocols separate two changes. For the six primary comparisons, restricting only the test lesions of the original learners moved Δ_M0 by at most {u(a['M0']['max_abs'])} and Δ_M2 by at most {u(a['M2']['max_abs'])}. "
             f"On the same restricted test lesions, refitting with filtered training and validation data raised Δ_M0 by {u(b['M0']['min'])} to {u(b['M0']['max'])} and moved Δ_M2 by at most {u(b['M2']['max_abs'])}, and all six M2 point estimates stayed negative. "
+            "These changes use unrounded contrasts and can differ by 0.01 from differences of the rounded entries of Table {{T:refit61}}. "
             "Training and validation changed together, so this step does not isolate the effect of the training lesions.")
 
 
@@ -2206,8 +2209,36 @@ def n_comp65():
             f"{s(e['transported'])} {ci(e['transported_ci'])}. In three settings with image features it moved from positive to negative. The sign thus has to be read with the estimate of σ and the threshold.")
 
 
+def n_sources66():
+    d = J("vr66_source_counts.json"); c, z = d["counts"], d["summary"]; r = lambda a: ", ".join(u(c[f"{a}|{x}"]["ratio"]) for x in PRIMARY_SUPP[:2]) + f" and {u(c[f'{a}|{PRIMARY_SUPP[2]}']['ratio'])}"
+    e = lambda f, sc, p, g="primary": u(z[f"{f}|{g}|{sc}"][p]["mean_abs_err"]); n = lambda f, sc, g="primary", k="offset_closer": z[f"{f}|{g}|{sc}"][k]
+    assert all(v[p]["same_sign"] == v["n_cells"] for v in z.values() for p in ("offset", "offset_calibrated_g", "count"))
+    assert all(n(f, "calibrated") == 3 for f in FAMS2)
+    raw = lambda v: " and ".join(f"{e(f, f'raw|{v}', 'offset')} against {e(f, f'raw|{v}', 'count')} with {f} features" for f in FAMS2)
+    return ("**Count benchmark for the arms.** This comparison was added after inspection (script `vr66_source_counts.py`). Let *N*_t be the number of recorded-negative training lesions in tertile *t* and *n*_{b,t} the number of them in the pool of arm *b*. "
+            "Each arm draws uniformly from its pool, so its sampling fraction cancels between the tertiles. The count prediction of the shift is −log[(*n*_{b,1}/*N*₁)/(*n*_{b,0}/*N*₀)]. "
+            f"For color variegation, size and lesion-skin contrast, the ratio was {r('ver')} for the biopsied and {r('flag')} for the tagged pool. The count uses recorded negatives of the training split and no input. The offset averages an estimated log ĝ_arm over the test inputs. "
+            "Both predictions had the observed sign in every combination, so the sign does not separate them. "
+            f"Over the three primary concepts and two arms, the mean absolute error of the calibrated shifts was {e('tabular', 'calibrated', 'offset')} for the offset and {e('tabular', 'calibrated', 'count')} for the count ratio with tabular features, and "
+            f"{e('image', 'calibrated', 'offset')} and {e('image', 'calibrated', 'count')} with image features. The offset was closer in 3 of 6 cells in each family. Over all five concepts it was closer in {n('tabular', 'calibrated', 'all')} of 10 and {n('image', 'calibrated', 'all')} of 10. "
+            "\n\nTwo choices were varied. First, ĝ_arm was refitted with seeds 0 to 2 and Platt-calibrated on the recorded-negative validation lesions, as the perceptron ĝ of Table {{T:pointwise22}}, and the three predictions were averaged. "
+            f"The error of the offset became {e('tabular', 'calibrated', 'offset_calibrated_g')} with tabular and {e('image', 'calibrated', 'offset_calibrated_g')} with image features, and it was closer in {n('tabular', 'calibrated', k='offset_calibrated_g_closer')} and {n('image', 'calibrated', k='offset_calibrated_g_closer')} of 6 cells. "
+            "Second, the same predictions were compared with the raw-logit effects of the shared-validation control, the biopsied ones being those of Table {{T:matched55}}. "
+            f"With random validation negatives, the mean absolute error of the offset was {raw('random')}, and the offset was closer in {n('tabular', 'raw|random') + n('image', 'raw|random')} of 12 cells. With biopsied ones it was {raw('biopsied')}, and it was closer in {n('tabular', 'raw|biopsied') + n('image', 'raw|biopsied')} of 12. "
+            "Over the primary concepts, the count ratio thus had the smaller mean error on every scale with tabular features, and with image features the order depended on the scale. The offset had no consistent advantage. "
+            "Table {{T:dosepairs63}} is a different comparison: there the rule is known and the outcome is the raw-logit effect of a dose.")
+
+
+def n_light66():
+    e = _v55()["lighting"]["populations"]; x, w = (e[k]["color_variegation"] for k in ("Site 5, cross-polarized", "Site 5, white light")); c = _v55()["lighting"]["cohort"]
+    assert sum(x["malignant"]) == 0 and max(c["white_by_site"], key=c["white_by_site"].get) == "Site 5"
+    return (f"Site 5 also holds {c['xp_by_site']['Site 5']:,} cross-polarized lesions, but few patients. In the outer tertiles of color variegation of the test set, its cross-polarized lesions come from "
+            f"{max(x['patients'])} patients with no recorded malignancy, against {max(w['patients'])} patients and {sum(w['malignant'])} recorded malignancies under white light. "
+            "The two factors are thus not identical, but the concentration by site and the few patients in the crossed cells limit a separate reading of them here.")
+
+
 TABLES.update({"pools65": t_pools65})
-NUMS.update({"pools65": n_pools65, "protocols65": n_protocols65, "comp65": n_comp65})
+NUMS.update({"light66": n_light66, "sources66": n_sources66, "pools65": n_pools65, "protocols65": n_protocols65, "comp65": n_comp65})
 TABLES.update({"aggregation64": t_aggregation64})
 NUMS.update({"aggregation64": n_aggregation64, "samefits64": n_samefits64, "lower64": n_lower64})
 NUMS.update({"families63": n_families63, "arms63": n_arms63, "light63": n_light63, "sigma63": n_sigma63})

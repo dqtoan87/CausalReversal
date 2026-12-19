@@ -33,7 +33,7 @@ Table {{T:notation}} fixes the notation. The code uses the same names, so each s
 | *s*(*x̃*), *s*_min | P(*S* = 1 \| *D* = 1, *x̃*), the product of the probabilities of a tag and of a link given a tag, and its assumed pointwise floor | `s`, `s_min` |
 | ψ_k, ψ_L, ψ_U | contrast of mean logit *p* between the outer tertiles, the disease target, and the endpoints of Proposition 2, all without clipping | `psi` |
 | clip_ε(*u*), ψ_k^ε | min{1 − ε, max{ε, *u*}} with ε = 10⁻⁷; the disease target with clip_ε(*p*) in place of *p* | `np.clip` |
-| ψ_L^ε, ψ̂_L^ε | lower endpoint for ψ_k^ε with the true *q* and σ; its plug-in estimate, used in every ISIC-2024 analysis | `psiL` |
+| ψ_L^ε, ψ̂_L^ε | lower endpoint for ψ_k^ε with the true *q* and σ; its plug-in estimate, used in every ISIC-2024 analysis. With image features the plug-in uses min{*q*/*s*_min, 1} and estimates the lower end of a wider outer interval | `psiL` |
 | ζ₀(*s*), ζ₁(*s*) | remainders of the expansion of ψ_L(*s*) and ψ_U(*s*) in log *s* | not computed |
 | *H*_tr | 1 for patients of the training split | `fold` |
 | *p̄*(*x̃*) | upper bound min{*q*/*s*_min, *q* + 1 − σ} on disease risk in Proposition 2; the image-feature computations use the outer bound min{*q*/*s*_min, 1} | `U` |
@@ -398,7 +398,11 @@ In Table {{T:pools65}}, entries are recorded-negative lesions of the training sp
 
 {{TABLE:pools65}}
 
-**Quantitative prediction for the arms.** Relative to the random arm, the tagged and verified arms select recorded negatives with *r*₀(*x*) proportional to the probability that a recorded negative with appearance *x* belongs to the arm's pool. Proposition 1 then predicts the shift in Δ from the random arm as minus the stratum contrast of log ĝ_arm. Here ĝ_arm(*x̃*) is that probability, estimated with the same perceptron and input as the learner. Script `vr21_dose_calibrated.py` reran the arms with 10 replicates and calibrated learners for this comparison and computed both shifts. Table {{T:arms21}} compares observed and predicted shifts for all five concepts. Its 20 combinations are 2 arms, 2 families and 5 concepts, on calibrated logits, so they are a diagnostic of direction rather than 20 repeated interventions. The predicted and observed shifts had the same sign in {{N:arms63}} combinations.
+**Quantitative prediction for the arms.** Relative to the random arm, the tagged and biopsied arms select recorded negatives with *r*₀(*x*) proportional to the probability that a recorded negative with appearance *x* belongs to the arm's pool. Proposition 1 then predicts the shift in Δ from the random arm as minus the stratum contrast of log ĝ_arm. Here ĝ_arm(*x̃*) is that probability, estimated with the same perceptron and input as the learner, from one seed and without Platt calibration. Script `vr21_dose_calibrated.py` reran the arms with 10 replicates and calibrated learners for this comparison and computed both shifts. Table {{T:arms21}} compares observed and predicted shifts for all five concepts. Its 20 combinations are 2 arms, 2 families and 5 concepts, on calibrated logits, so they are a diagnostic of direction rather than 20 repeated interventions. The predicted and observed shifts had the same sign in {{N:arms63}} combinations.
+
+{{N:sources66}}
+
+In Table {{T:arms21}}, observed shifts are means over the 10 replicates, with the validation set drawn per arm. The first offset column uses the single-seed ĝ_arm and enters the absolute errors. The next column is the sensitivity with a calibrated ĝ_arm. Errors use unrounded values.
 
 **TABLE {{T:arms21}}. Observed and predicted shift of the learned contrast from the random arm, calibrated learners.**
 
@@ -574,7 +578,7 @@ In Table {{T:sitehet}}, the pooled value has a normal-approximation interval wit
 
 {{TABLE:loso}}
 
-**Capture lighting.** Each released capture was taken under cross-polarized or white light (`tbp_tile_type`), a field that no learner uses. {{N:light63}} Lighting is the main technical source of variation in color measurements (Kurtansky et al., 2024), and here it is confounded with site. Table {{T:light55}} reports the color variegation contrasts of the original fits, averaged over seeds 0 to 2, within lighting subsets of the test population. Intervals and the share of resamples with opposite M0 and M2 signs come from 2,000 resamples of test patients within each subset, conditional on the fitted learners. This analysis was added after inspection.
+**Capture lighting.** Each released capture was taken under cross-polarized or white light (`tbp_tile_type`), a field that no learner uses. {{N:light63}} Lighting is the main technical source of variation in color measurements (Kurtansky et al., 2024), and here it is concentrated by site. {{N:light66}} Table {{T:light55}} reports the color variegation contrasts of the original fits, averaged over seeds 0 to 2, within lighting subsets of the test population. Intervals and the share of resamples with opposite M0 and M2 signs come from 2,000 resamples of test patients within each subset, conditional on the fitted learners. This analysis was added after inspection.
 
 In Table {{T:light55}}, learners are fixed and test patients are resampled 2,000 times.
 
@@ -795,7 +799,8 @@ In Table {{T:repro}}, scripts are in `Code/` and outputs in `Result/` of the rep
 | Fig. S2; Table {{T:definitions}} | `vr9_closing.py` | `vr9_closing.json`; `closing_heads.npz`, not distributed |
 | Table 1 point estimates (original fits, seeds 0 to 2); one-seed check in Tables {{T:joint19}} and {{T:support19}}; tabular bounds in Table {{T:psi}} | `vr19_primary_bootstrap.py` | `vr19_primary_bootstrap.json`, `vr19/` |
 | Tabular point tipping floor in Table {{T:psi}} | `vr24_full_bootstrap.py` | `vr24_full_bootstrap.json` |
-| Tables {{T:arms21}}, {{T:dose21}} and {{T:ess21}} | `vr21_dose_calibrated.py` | `vr21_dose_calibrated.json` |
+| Observed shifts and first offset column of Table {{T:arms21}}; Tables {{T:dose21}} and {{T:ess21}} | `vr21_dose_calibrated.py` | `vr21_dose_calibrated.json` |
+| Count benchmark, calibrated ĝ and errors of Table {{T:arms21}} and Section IV-C | `vr66_source_counts.py`; refits the pool propensity only | `vr66_source_counts.json`, `vr66/` |
 | Table {{T:gumbel26}} | `vr26_dose_poisson.py` | `vr26_dose_poisson.json` |
 | Paired effects of the joint training-and-validation dose, Section S6 | `vr44_dose_estimand.py` | `vr44_dose_estimand.json` |
 | Share of test lesions retained at each support threshold, Section IV-D | `vr45_support_retention.py` | `vr45_support_retention.json` |

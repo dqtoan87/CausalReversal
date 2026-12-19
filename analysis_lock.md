@@ -841,3 +841,18 @@ Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sá
 - Phần `pools`: site, ánh sáng, đường kính và tertile của ba kho âm tính huấn luyện trong đối chứng cùng cỡ mẫu. Đây là thuộc tính đi kèm của
   nguồn mẫu âm, không phải yếu tố được thao tác riêng.
 - Code availability trỏ tới release v1.37-submission (cần tạo tag khi commit).
+
+## 66. Bổ sung hậu nghiệm: benchmark tỷ số đếm cho thí nghiệm đổi nguồn mẫu âm (2026-12-19)
+
+Phần này được viết sau khi đã xem Bảng S33 (dự đoán offset và độ dịch quan sát của vr21) và đã tính tỷ số đếm từ số đếm cohort, nhưng
+trước khi khớp ĝ đã hiệu chuẩn của phần `calibrated`. Là phân tích mô tả hậu nghiệm. Không khớp lại learner nào. Không đổi estimand,
+phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính.
+- `vr66_source_counts.py`, phần `cells`: với hai nhánh (gắn thẻ không có giải phẫu bệnh, biopsied), hai họ và năm concept, dự đoán đếm là
+  -log[(n_{b,1}/N_1)/(n_{b,0}/N_0)] trên âm tính ghi nhận của tập huấn luyện. So với độ dịch trung bình đã hiệu chuẩn (vr21, 10 lượt) và với
+  hiệu ứng ghép cặp trên logit thô của thiết kế dùng chung validation (vr55, 20 lượt). Ba concept chính là tóm tắt chính; năm concept báo kèm.
+- Phần `calibrated`: vr21 dùng ĝ một seed, chưa hiệu chuẩn Platt, trong khi Ĝ_k ở Mục IV-C dùng ĝ đã hiệu chuẩn. Khớp lại ĝ của cả hai nhánh
+  trên phân chia gốc, seed 0 đến 2, Platt trên âm tính ghi nhận của tập validation, rồi lấy trung bình ba seed. Đây là phân tích độ nhạy.
+  Dự đoán gốc của vr21 vẫn là dự đoán chính của Bảng S33.
+- Quy tắc đọc: chỉ nói một dự đoán "gần hơn" ở họ nào nếu điều đó đúng với cả hai cách khớp ĝ và cả hai thang đo. Nếu không, báo là
+  không có ưu thế nhất quán.
+- Code availability trỏ tới release v1.38-submission (cần tạo tag khi commit).

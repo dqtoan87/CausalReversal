@@ -218,6 +218,11 @@ def values():
         v[f"cl_{k}_w"] = WORD[v64["closeness"][f]["n_offset_closer"]]
     for k, e in v65["pools"].items():
         v[f"pl_{k}"] = u(100 * e["below_cut"] / e["lesions"], 1)
+    v["bio_pat"] = str(v65["pools"]["biopsied"]["patients"]); assert v65["pools"]["biopsied"]["lesions"] == 400 and 320 * 320 / 400 == 256
+    v["sign_min"] = str(_sign_min()); z = J("vr66_source_counts.json")["summary"]
+    for k, f in (("t", "tabular"), ("i", "image")):
+        e = z[f"{f}|primary|calibrated"]; v[f"src_{k}_o"], v[f"src_{k}_c"] = u(e["offset"]["mean_abs_err"]), u(e["count"]["mean_abs_err"])
+    v["src_raw_c"] = WORD[12 - sum(z[f"{f}|primary|raw|random"]["offset_closer"] for f in FAMS)]
     e = v64["same_fits"]["image"][CO]; v["gap_raw"], v["gap_cal"] = s(e["gap_raw"]), s(e["gap_calibrated"])
     for k, c in (("c", CO), ("s", SI), ("l", LS)):
         v[f"tag_{k}"], v[f"link_{k}"] = u(full[c]["ratio_tag"]), u(full[c]["ratio_link"])
@@ -265,6 +270,11 @@ def values():
     z = J("vr54_scope_checks.json")["site"]; v["site_c"], v["site_s"], v["site_s_th"] = f"{z[CO]['max_joint']:,}", f"{z[SI]['max_joint']:,}", u(z[SI]["threshold"])
     v["rr_big_c"], v["rr_big_c_fl"] = f"{u(rr['point'])} {ci(rr['ci'])}", u(1 / rr["point"])
     return v
+
+
+def _sign_min():
+    """Smallest number of the 200 joint resamples with the observed sign, over concepts, families and both predictions (vr60)."""
+    return min(min(e["sign_logB"], e["sign_G"]) for f in FAMS for e in J("vr60_stored_checks.json")["sign_benchmark"][f]["concepts"].values())
 
 
 def _fixed61(f, c):
@@ -351,7 +361,7 @@ def check_claims():
     v22, v33, b = J("vr22_pointwise_bridge.json")["families"], J("vr33_bridge_alt.json")["families"], v60["sign_benchmark"]
     assert all(v22[f]["concepts"][c]["sign_agreement_frac"] >= 0.975 for f, c in all10)
     assert all(v33[f][f"{k}|all"]["n_concepts_975"] == 5 for f in FAMS for k in ("mlp", "gbm"))
-    assert all(b[f]["B"] == 200 and min(min(e["sign_logB"], e["sign_G"]) for e in b[f]["concepts"].values()) >= 195 for f in FAMS)
+    assert all(b[f]["B"] == 200 for f in FAMS) and _sign_min() == 199
     assert all(pair(f, SI)["err_count"] > 4 and pair(f, SI)["err_offset"] < 0.2 for f in FAMS)
     v64 = J("vr64_stored_checks.json"); a = v64["aggregation"][SI][2]; z = v64["closeness"]
     assert a["pair"] == [0.0, 1.0] and u(a["test"]["mean_of_log"]) == u(pair("tabular", SI)["offset"]) and u(a["train_pool"]["log_of_mean"]) == u(pair("tabular", SI)["count"])
@@ -363,6 +373,12 @@ def check_claims():
     assert z["image"]["without_size_0_to_1"]["err_offset"] < z["image"]["without_size_0_to_1"]["err_count"]
     assert all(0.4 < v64["same_fits"]["image"][c]["gap_calibrated"] / v64["same_fits"]["image"][c]["gap_raw"] < 0.6 for c in PRIMARY)
     assert u(pair("tabular", SI)["count"]) == u(pair("image", SI)["count"])
+    z = J("vr66_source_counts.json")["summary"]
+    assert all(e[p]["same_sign"] == e["n_cells"] for e in z.values() for p in ("offset", "offset_calibrated_g", "count"))
+    assert all(z[f"{f}|primary|calibrated"]["offset_closer"] == 3 and z[f"{f}|primary|calibrated"]["n_cells"] == 6 for f in FAMS)
+    q = lambda f, sc, p: z[f"{f}|primary|{sc}"]["count"]["mean_abs_err"] < z[f"{f}|primary|{sc}"][p]["mean_abs_err"]
+    assert all(q("tabular", sc, p) for sc in ("calibrated", "raw|random", "raw|biopsied") for p in ("offset", "offset_calibrated_g"))
+    assert {q("image", sc, p) for sc in ("calibrated", "raw|random") for p in ("offset", "offset_calibrated_g")} == {True, False}
     st = v60["stages"]["cohort"]
     assert st[CO]["ratio_link_ci"][0] > 1 and st[SI]["ratio_link_ci"][0] > 1 and st[LS]["ratio_link_ci"][0] < 1 < st[LS]["ratio_link_ci"][1]
     # IV-D and VI
