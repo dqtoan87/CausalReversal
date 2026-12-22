@@ -15,7 +15,7 @@ reproducible for any number of threads.
 Parts (run from Code/; NUMPY_MADVISE_HUGEPAGE=0 avoids slow page compaction on a fragmented host):
   prep                      standardized image features and the 64 components -> $VR59_CACHE (default Result/vr59/cache)
   boot --start a --end b    b = -3..-1 are the original fits (seeds 0-2); 0..999 the bootstrap replicates
-  point                     Tables S56, S57, S61-S64 for image features from the original fits (CPU)
+  point                     image-feature rows of the tables of Supplementary Section S7, from the original fits (CPU)
   summarize                 -> Result/vr59_image_bounds.json
 Durable run: setsid nohup bash supervise_vr59.sh
 """

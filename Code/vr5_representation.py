@@ -35,7 +35,7 @@ import vr_common as R
 
 FT = os.path.join(R.RES, "finetune")
 N_CKA = 8000
-SEEDS = (0, 1, 2)   # Table S13 and Fig. S2; finetune/ also holds seeds 3 and 4, added later for the head swap only
+SEEDS = (0, 1, 2)   # tables and figures of Supplementary Section S5; finetune/ also holds seeds 3 and 4, added later for the head swap only
 
 
 def cos(a, b):

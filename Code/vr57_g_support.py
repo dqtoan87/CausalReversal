@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-VR57 — Post-inspection diagnostic of the quantity that enters log ĝ (Proposition 1, Section IV-C, Tables S39 and S42).
+VR57 — Post-inspection diagnostic of the quantity that enters log ĝ (Proposition 1, Section IV-C, Supplementary Section S6).
 
 On the ORIGINAL patient split (no resampling), seeds 0 to 2, the script fits the two propensity models of the bridge
 analyses exactly as vr22_pointwise_bridge.py and vr33_bridge_alt.py do:

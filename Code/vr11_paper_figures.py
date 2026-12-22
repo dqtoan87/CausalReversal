@@ -104,7 +104,7 @@ def fig1():
     b.text(1.2, -2.5, "amplification", color=INK, fontsize=8); b.text(-0.3, -3.2, "reversal", color=INK, fontsize=8, ha="right")
     b.text(-3.8, -1.0, "attenuation", color=INK, fontsize=8); b.text(-3.6, 2.5, "amplification", color=INK, fontsize=8)
     b.text(2.15, 2.75, r"$\delta = \theta$", color=INK, fontsize=8, rotation=41)
-    b.set_xlabel(r"$\theta = \log \mathrm{OR}_D$  (true disease contrast)")
+    b.set_xlabel(r"$\theta = \log \mathrm{OR}_D$  (disease log odds ratio)")
     b.set_ylabel(r"$\delta = \log B - \log A$  (differential verification)")
     b.text(-4.9, 4.3, "b", fontsize=11, fontweight="bold")
     b.text(0.1, -3.85, r"$\log \mathrm{OR}_{D|S} = \theta - \delta$", fontsize=8, color=INK)

@@ -401,7 +401,7 @@ def lighting():
     light = df["tbp_tile_type"].to_numpy()[te]
     site = df["attribution"].to_numpy()[te]
     sites = sorted(df["attribution"].unique())
-    site_no = {s: i + 1 for i, s in enumerate(sites)}             # alphabetical numbering, as Tables S42 and S44
+    site_no = {s: i + 1 for i, s in enumerate(sites)}             # alphabetical numbering, as in the supplementary site tables
     Y, S = df.Y.to_numpy(), df.S.to_numpy()
     cohort = {"white_by_site": {f"Site {site_no[s]}": int(((df.attribution == s) & (df.tbp_tile_type == "3D: white")).sum())
                                 for s in sites},

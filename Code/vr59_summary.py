@@ -29,7 +29,7 @@ def stored():
 
 
 def proxy_weights(df, fold, te, zs):
-    """Table S57, image rows: stratum formula and PCA-based proxy weights (as vr42), with the bound min{q̂/s, 1}."""
+    """Image rows of the estimated-weight table of Supplementary Section S7: stratum formula and PCA-based proxy weights (as vr42), with the bound min{q̂/s, 1}."""
     from sklearn.ensemble import HistGradientBoostingClassifier
     from vr42_sharp_weighted import S_FINE, lg, tip, B
     Z = np.load(os.path.join(CACHE, "Z64.npy"))[te]
@@ -78,7 +78,7 @@ def point():
         cur = {k: np.mean([free(z[f], T) for z in zs], 0) for k, f in (("raw", "raw"), ("platt", "mlp_platt"), ("iso", "mlp_iso"), ("beta", "beta"))}
         cur["winsor"] = np.mean([psiL_wins(z["mlp_platt"], z["mlp_platt"], T) for z in zs], 0)
         out["sensitivity"][c] = {k: tip(v) for k, v in cur.items()}
-        # isotonic lower bound of the fit moved to 1e-5 and 1e-7 (never reached for image features, kept for Table S58)
+        # isotonic lower bound of the fit moved to 1e-5 and 1e-7 (never reached for image features, kept for the supplementary table)
         out["sensitivity"][c]["iso_lower"] = {f"{b:g}": tip(np.mean([free(np.where(z["mlp_iso"] <= 1e-6 * 1.0001, b, np.maximum(z["mlp_iso"], b)), T) for z in zs], 0))
                                               for b in (1e-5, 1e-6, 1e-7)}
         out["two_floor"][c] = {}
@@ -86,7 +86,7 @@ def point():
             g = np.mean([[[psiL_two(z["mlp_platt"], z["mlp_platt"], T, lo, sl, sh) for sh in GRID2] for sl in GRID2] for z in zs], 0)
             out["two_floor"][c][str(qn)] = {str(sh): (float(GRID2[ok[0]]) if len(ok := np.flatnonzero(g[:, j] > 0)) else None) for j, sh in enumerate(GRID2)}
     T = R.SV.tertile(df, R.CONCEPTS["color_variegation"]).fillna(-1).to_numpy()[te]
-    for e in EST:                                                                  # Table S61, image rows
+    for e in EST:                                                                  # image rows of the supplementary table
         out["events"][e] = {str(t): {"n": int((T == t).sum()), "observed": int(Yt[T == t].sum()),
                                      "sum_q": float(np.mean([z[e][T == t].sum() for z in zs])), "mean_q": float(np.mean([z[e][T == t].mean() for z in zs])),
                                      "mean_logit_q": float(np.mean([R.logit(z[e][T == t]).mean() for z in zs])),

@@ -15,10 +15,10 @@ Parts of the output (Result/vr60_stored_checks.json):
                  observed calibrated gap of that replicate, errors averaged over replicates for each concept and over
                  replicates and concepts for the pooled row (Result/vr22_pointwise_bridge.json.partial, not distributed; the
                  first 50 replicates are also in vr55/).
-  headswap       Table S14: contrasts of the retrained M0-M0 and M2-M2 pairs against the fine-tuned networks on the same seeds.
-  containment    Table S7: sets that contain the true psi, by target scenario.
+  headswap       Head-swap table of Supplementary Section S5: contrasts of the retrained M0-M0 and M2-M2 pairs against the fine-tuned networks on the same seeds.
+  containment    Semi-synthetic table of Supplementary Section S2: sets that contain the true psi, by target scenario.
   class_counts   Verified training lesions and patients by recorded label and tertile.
-  tabular_cap    Table S62, tabular rows: lower-tertile test lesions with q-hat >= s at the point floor, those for which the second
+  tabular_cap    Tabular rows of the table on the upper clip, Supplementary Section S7: lower-tertile test lesions with q-hat >= s at the point floor, those for which the second
                  branch q-hat + 1 - sigma-hat also reaches one, and the part of all lesions with q-hat >= s in the lower-stratum
                  mean of the clipped two-branch bound (vr55/qhat_tabular_s*.npz and vl_nuisance.npz, not distributed).
 Run from Code/:  python3 vr60_stored_checks.py
@@ -163,7 +163,7 @@ def sign_benchmark(df, fold):
 
 
 def headswap():
-    """Same seeds (0-2): the retrained diagonal pairs of Table S14 against the fine-tuned networks, raw tertile contrasts."""
+    """Same seeds (0-2): the retrained diagonal pairs of the head-swap table against the fine-tuned networks, raw tertile contrasts."""
     h = jload("vr13_headswap.json")["runs"]; ft = jload("vr9_closing.json")["families"]["ft"]["concepts"]
     g = {(r["seed"], r["encoder"], r["head"]): r["delta"] for r in h}; out = {}
     for c in R.CONCEPTS:

@@ -123,7 +123,7 @@ def logloss(f, k):
 
 # ------------------------------------------------------------------ tables
 def label(sep, rep):
-    return "unresolved" if rep < 0.95 else "yes" if sep else "no"
+    return ("yes" if sep else "no") + ("" if rep >= 0.95 else ", unresolved")
 
 
 def labels(f, c):
@@ -240,6 +240,13 @@ def values():
     v["fam_d_n"], v["fam_c_n"], v["fam_g_q"] = WORD[q["d"]["offset_closer"]], WORD[q["c"]["offset_closer"]], ci(q["g"]["diff_q"])
     for k, f in (("t", "tabular"), ("i", "image")):
         v[f"cl_{k}_wc"] = WORD[z["dose_against_count"][f"{f}|calibrated"]["n_offset_closer"]]
+    sl = {f: z["platt_slopes"][f"{f}|{SI}"]["1"] for f in FAMS}                 # calibrated scale at the strongest dose on size
+    assert all(x["n_negative"] == 0 for k, e in z["platt_slopes"].items() for d, x in e.items() if (k.split("|")[1], d) != (SI, "1"))
+    v["platt_neg"] = f"{sum(x['n_negative'] for x in sl.values())} of {sum(x['n'] for x in sl.values())}"
+    lo = J("vr20_audit.json")["leave_one_site_out"]; order = sorted(lo["tabular"]); neg = [st for st in order if lo["image"][st][LS][0] < 0]
+    assert sorted(lo["image"]) == order and [order.index(st) + 1 for st in neg] == [2, 6] and len({s(lo["image"][st][LS][0]) for st in neg}) == 1
+    assert all(e[c][0] > 0 > e[c][1] for f in FAMS for e in lo[f].values() for c in (CO, SI)) and all(e[LS][0] > 0 for e in lo["tabular"].values())
+    v["loso_ct"] = s(lo["image"][neg[0]][LS][0])
     n = [_counts46(f, c) for f in FAMS for c in PRIMARY]
     v["neg_lo"], v["neg_hi"] = str(min(min(x) for x in n)), str(max(max(x) for x in n)); v["bv_all_c"] = u(full[CO]["B_V"])
     # one-seed refits: validation fixed against all three splits resampled
@@ -350,11 +357,15 @@ def check_claims():
     assert J("vr43_three_seed_primary.json")["B"] == {"tabular": 5000, "image": 5000}
     lab = {x: labels(*x) for x in cells}
     assert [x for x in cells if lab[x][0] == "yes"] == [("image", CO), ("image", SI)]
-    assert [x for x in cells if lab[x][0] == "unresolved"] == [("tabular", CO)]
+    assert [x for x in cells if lab[x][0] == "yes, unresolved"] == [("tabular", CO)]
     no = [x for x in cells if lab[x][0] == "no"]
     assert len(no) == 3 and all(prim(*x)["d0_ci_bonf"][0] <= 0 for x in no)
-    assert [x for x in cells if lab[x][1] == "yes"] == [("image", SI)] and [x for x in cells if lab[x][1] == "unresolved"] == [("image", CO)]
+    assert [x for x in cells if lab[x][1] == "yes"] == [("image", SI)] and [x for x in cells if lab[x][1] == "no, unresolved"] == [("image", CO)]
     assert all(prim(f, c)["d0_ci95"][0] < 0 < prim(f, c)["d0_ci95"][1] for f in FAMS for c in SECONDARY)
+    sp = {f: J("vr19_primary_bootstrap.json")["families"][f]["concepts"] for f in FAMS}; cut = ("0.01", "0.05", "0.1")      # IV-D, restricted test subsets
+    assert sum(sp[f][LS]["support"][q]["d0_orig"] < 0 for f in FAMS for q in cut) == 5 and all(sp[f][c]["support"][q]["d2_orig"] < 0 for f in FAMS for c in PRIMARY for q in cut)
+    assert [q for q in cut if sp["tabular"][CO]["support"][q]["d0_orig"] < 0] == ["0.05", "0.1"] and all(sp["image"][CO]["support"][q]["d0_orig"] > 0 for q in cut)
+    assert all(sp[f][SI]["support"][q]["d0_orig"] > 0 for f in FAMS for q in cut)
     rc = v60["refit_center"]
     assert all(rc[f][c]["gap"]["q_bonf"][0] > 0 or rc[f][c]["gap"]["q_bonf"][1] < 0 for f, c in all10)
     assert all(rc["image"][c]["M0"]["mean"] < rc["image"][c]["M0"]["point"] for c in PRIMARY)

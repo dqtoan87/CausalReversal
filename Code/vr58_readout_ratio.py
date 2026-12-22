@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-VR58 — Post-inspection check of the verified-lesion target of the common readout (Supplementary Section S5, Table S13).
+VR58 — Post-inspection check of the verified-lesion target of the common readout (Supplementary Section S5).
 
 vr5_representation.py fits, on the penultimate features of each fine-tuned encoder (seeds 0 to 2, uniform probe sample
 of 30,000 test lesions), a ridge readout to target_S = logit(clip(q̂/σ̂, 1e-6, 1 − 1e-6)). Here q̂ and σ̂ are the
