@@ -136,14 +136,17 @@ def labels(f, c):
 
 
 def t_primary():
-    out = ["| Concept | Features | Δ_M0 [0.42, 99.58%] | Δ_M2 [0.42, 99.58%] | Δ_M0 − Δ_M2 [2.5, 97.5%] | Separated, validation fixed | "
-           "Separated, all splits resampled | Separated, all splits, lesions ≥ 2.5 mm |",
-           "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    out = ["| Concept, features | Δ_M0 [0.42, 99.58%] | Δ_M2 [0.42, 99.58%] | Δ_M0 − Δ_M2 [0.42, 99.58%] | Refits with opposite signs, of 5,000 | "
+           "Separated, validation fixed | Separated, all splits resampled | Separated, all splits, lesions ≥ 2.5 mm |",
+           "| --- | --- | --- | --- | ---: | --- | --- | --- |"]
+    rc = J("vr60_stored_checks.json")["refit_center"]
     for f in FAMS:
+        assert rc[f]["B"] == 5000
         for c in PRIMARY:
-            e = prim(f, c); a, b, r = labels(f, c)
-            out.append(f"| {CL[c]} | {f} | {s(e['d0_orig'])} {ci(e['d0_ci_bonf'])} | {s(e['d2_orig'])} {ci(e['d2_ci_bonf'])} | "
-                       f"{s(e['d0_orig'] - e['d2_orig'])} {ci(e['diff_ci95'])} | {a} | {b} | {r} |")
+            e = prim(f, c); a, b, r = labels(f, c); g = rc[f][c]
+            assert abs(g["M0"]["point"] - e["d0_orig"]) < 1e-9 and abs(g["M2"]["point"] - e["d2_orig"]) < 1e-9
+            out.append(f"| {CL[c]}, {f} | {s(e['d0_orig'])} {ci(e['d0_ci_bonf'])} | {s(e['d2_orig'])} {ci(e['d2_ci_bonf'])} | "
+                       f"{s(e['d0_orig'] - e['d2_orig'])} {ci(g['gap']['q_bonf'])} | {g['n_opposite']:,} | {a} | {b} | {r} |")
     return "\n".join(out)
 
 
@@ -153,7 +156,7 @@ def t_psi_est():
     for f in FAMS:
         for k in EST:
             e = psi_cell(f, CO, k)
-            lab = EST_LAB[k] + (", *q̂* ≥ 10⁻⁶" if k == "mlp_iso" else "")
+            lab = EST_LAB[k] + (", *q̂* ≥ 10⁻⁶" if k == "mlp_iso" else ", PCA-64" if (f, k) == ("image", "gbm_platt") else "")
             th = floor_(e["lcb_floor"]); r = e["lcb_floor_mc_range"]
             assert e["lcb_floor_mc_undefined"] == 0 or th == "none" or (f, k) == ("image", "gbm_platt")
             th += "" if th == "none" else f" [{u(r[0])}, " + ("none" if e["lcb_floor_mc_undefined"] > 0.025 else u(r[1])) + "]"
@@ -306,6 +309,45 @@ def values():
     v["low_all"], v["low_small"], v["low_big"] = str(lo["malignant_all"]), str(lo["malignant"]), str(lo["malignant_all"] - lo["malignant"])
     z = J("vr54_scope_checks.json")["site"]; v["site_c"], v["site_s"], v["site_s_th"] = f"{z[CO]['max_joint']:,}", f"{z[SI]['max_joint']:,}", u(z[SI]["threshold"])
     v["rr_big_c"], v["rr_big_c_fl"] = f"{u(rr['point'])} {ci(rr['ci'])}", u(1 / rr["point"])
+    assert g["log_or_verified_ci95"][1] < 0 and big[CO]["log_or_verified"]["ci"][1] < 0 and g["rr_y"] > 1 and rr["point"] > 1
+    # refit counts, sign rule within a replicate, sign of the designed contrast, label layers, tagged test lesions, set without a floor
+    opp = [v60["refit_center"][f][c]["n_opposite"] for f in FAMS for c in PRIMARY]
+    v["opp_lo"], v["opp_hi"] = f"{min(opp):,}", f"{max(opp):,}"
+    b6 = J("vr56_stored_checks.json")["bridge"]; cells = [b6[f]["concepts"][c] for f in FAMS for c in CL]
+    v["b48_n"], v["b48_hit"] = str(sum(e["n"] for e in cells)), str(sum(e["offset_rule"] for e in cells))
+    v["b48_miss"] = str(sum(e["rev_observed_only"] for e in cells))
+    assert sum(e["minus_G_rule"] for e in cells) == int(v["b48_n"]) and sum(e["rev_predicted_only"] for e in cells) == 0
+    assert int(v["b48_n"]) - int(v["b48_hit"]) == int(v["b48_miss"]) and all(e["M2_majority"] == e["n"] == 50 for e in cells)
+    e = dose("image", LS, "tau(1,0)"); v["ls_pn"], v["ls_neg0"] = str(e["n_pos_to_neg"]), WORD[20 - e["n_pos_at_reference"]]
+    assert e["n_pos_to_neg"] == e["n_pos_at_reference"] and e["n_neg"] == 20
+    v69 = J("vr69_stored_checks.json"); ds = v69["dose_sign"]; do, dc = ds["offset"], ds["count"]
+    assert do["n_sign_matched"] == dc["n_sign_matched"] and do["n_cells"] == dc["n_cells"] and do["n_crossing"] == dc["n_crossing"]
+    v["ds_n"], v["ds_off"], v["ds_cross"] = str(do["n_cells"]), str(do["n_sign_matched"]), WORD[do["n_crossing"]]
+    v["ds_off_cross"], v["ds_cnt_false"] = WORD[do["n_crossing_predicted"]], WORD[dc["n_false_crossing"]]
+    assert do["n_false_crossing"] == 0 and dc["n_crossing_predicted"] == dc["n_crossing"] and do["n_crossing"] - do["n_crossing_predicted"] == 2 == dc["n_false_crossing"]
+    assert do["missed"] == ["image|color_variegation|0.5", "image|size|1"] and dc["missed"] == ["tabular|size|0.5", "image|size|0.5"]
+    cell = lambda f, c, eta: next(r for r in ds["cells"][f"{f}|{c}"] if r["eta"] == eta)
+    r = cell("image", SI, 1.0); v["ds_o1_p"], v["ds_o1_o"] = s(r["pred_offset"]), s(r["observed"])
+    r = cell("image", CO, 0.5); v["ds_o2_p"], v["ds_o2_o"] = s(r["pred_offset"]), s(r["observed"])
+    r = cell("tabular", SI, 0.5); v["ds_c1_p"], v["ds_c1_o"] = s(r["pred_count"]), s(r["observed"])
+    ll = v69["label_layers"]["concepts"]
+    for k, c in (("c", CO), ("s", SI), ("l", LS)):
+        for a, name in (("all", "all"), ("tag", "tagged"), ("link", "linked")):
+            v[f"ll_{k}_{a}"] = s(ll[c][name]["log_or"])
+    assert all(ll[c]["all"]["ci95"][0] > 0 and ll[c]["linked"]["ci95"][1] < 0 for c in PRIMARY)
+    assert all(ll[c]["tagged"]["ci95"][1] < 0 for c in (CO, LS)) and ll[SI]["tagged"]["ci95"][0] < 0 < ll[SI]["tagged"]["ci95"][1]
+    o = J("vr16_mechanism.json")["overlap"]; fl = {f: o["families"][f]["flagged"] for f in FAMS}
+    pc = lambda x: f"{100 * x:.1f}".rstrip("0").rstrip(".")
+    v["tg_share"] = u(100 * o["fraction_retained"]["flagged"], 0)
+    v["tg_t_c"], v["tg_t_l"] = s(fl["tabular"][CO]["M0"]), s(fl["tabular"][LS]["M0"])
+    for k, f in (("t", "tabular"), ("i", "image")):
+        v[f"tg_{k}_c_p"], v[f"tg_{k}_l_p"] = pc(fl[f][CO]["p_sign_differ"]), pc(fl[f][LS]["p_sign_differ"])
+    assert all(fl["tabular"][c][m] < 0 for c in (CO, LS) for m in ("M0", "M2")) and fl["image"][CO]["M0"] > 0 > fl["image"][CO]["M2"]
+    nf = v69["no_floor"]["cells"]
+    for k, f in (("t", "tabular"), ("i", "image")):
+        e = nf[f"{f}|{CO}|mlp_platt"]; v[f"nf_{k}"] = f"[{u(e['psiL'], 1)}, {u(e['psiU'], 1)}]"; v[f"nf_{k}_sh"] = u(100 * e["share_lower_bound_ge_0.99"], 1)
+    assert all(e["psiL"] < -10 and e["psiU"] > 10 for e in nf.values())
+    assert all(psi_cell(f, CO, e)["delta_q"] > 0 for f in FAMS for e in EST)                    # Table 2: every Δ̂_q positive
     return v
 
 

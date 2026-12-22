@@ -900,3 +900,23 @@ kết quả của Mục 68 trên logit thô.
 - Đính chính về mốc thời gian: đối chứng khớp cỡ với validation riêng từng nhánh được thêm SAU khóa, cùng ngày (Mục 7), không phải do bản khóa
   cố định. Cụm "bản khóa" cho đối chứng này ở Mục 45 cần đọc theo nghĩa đó. Bài chính và phụ lục nay ghi đúng như vậy.
 - Code availability trỏ tới release v1.41-submission (cần tạo tag khi commit).
+
+## 70. Bổ sung hậu nghiệm từ kết quả lưu trữ: tập không có sàn, dấu của tương phản theo liều và nhãn ghi nhận theo lớp (2026-12-22)
+
+Không khớp lại learner hay mô hình phụ nào. Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính. Viết sau khi đã xem
+mọi kết quả trước đó. Script: `Code/vr69_stored_checks.py`, đầu ra `Result/vr69_stored_checks.json`.
+- Tập không có sàn. Từ *Y* = *D*·*S*, *q* ≤ *p* ≤ *q* + 1 − σ. Tính đầu mút plug-in đã cắt cho ba concept chính và ba ước lượng *q* của các
+  lần khớp gốc. σ̂ bảng là ước lượng out-of-fold đã dùng; σ̂ ảnh là perceptron hiệu chuẩn Platt của `vr40` (không out-of-fold). Kết quả: mọi
+  đầu mút dưới < −15, mọi đầu mút trên > 14; với color variegation, Platt: [−18,1; 16,9] (bảng) và [−15,5; 15,3] (ảnh). Không cấu hình nào
+  định được dấu. Sàn vì vậy là điều kiện đủ, không cần; trong cohort này tập không sàn không có thông tin vì xác minh hiếm (0,27% tổn thương test).
+- Một chiều. *p* = *q* thỏa mọi sàn nên ψ_L ≤ Δ_q ≤ ψ_U. Mọi Δ̂_q của Bảng 2 đều dương, nên các ước lượng này chỉ có thể ủng hộ dấu dương của
+  tương phản bệnh, không bao giờ dấu âm.
+- Dấu của tương phản theo liều. Cộng độ dịch dự đoán (Mục 63) vào tương phản trung bình quan sát ở η = 0 rồi so dấu với tương phản trung
+  bình quan sát ở liều kia. Mỗi dự đoán đúng 16/18 ô. Có 9 lần đổi dấu quan sát: offset đoán 7, không đoán thừa; tỷ số đếm đoán 9 và 2 lần
+  không xảy ra. Mốc η = 0 là giá trị quan sát, các ô dùng chung lượt khớp, nên đây là chẩn đoán trong cohort, không phải phép kiểm.
+- Nhãn ghi nhận theo lớp. Log OR của *Y* giữa hai tam phân vị ngoài, trên toàn cohort, trong nhóm có tag và trong nhóm có mô bệnh học liên kết.
+  Khoảng dùng lại đúng dòng số ngẫu nhiên của `vr35_marginal_rr.py` (2.000 lượt theo cụm bệnh nhân) nên lớp cuối trùng Bảng log OR đã công bố.
+  Color variegation: +0,68 / −0,51 / −0,93; size: +0,68 / −0,03 / −0,60; lesion-skin contrast: +0,30 / −1,47 / −1,30.
+- Bảng 1 thêm cột số lượt khớp có dấu trái nhau (đã lưu ở `vr60_stored_checks.json`) và khoảng của gap ở mức 0,42–99,58%. Không đổi nhãn nào.
+- Các mức 0,42 và 99,58% được mô tả là mức phân vị mô tả; không có kiểm định và không kiểm soát tỷ lệ sai nào.
+- Code availability trỏ tới release v1.43-submission (cần tạo tag khi commit).

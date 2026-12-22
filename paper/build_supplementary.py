@@ -1762,7 +1762,7 @@ def n_sigma59():
             f"{u(b['floors']['primary'])} (scripts `vr48_nuisance_audit.py` and `vr54_scope_checks.py`). Because *Y* ≤ *S*, *q* ≤ σ holds in the population when both "
             f"condition on the same input. The two estimates are fitted separately, and *q̂* exceeded σ̂ for "
             f"{100 * st['q_gt_sigma_common']:.1f} percent of test lesions. There the second branch exceeds one and leaves the clipped bound "
-            f"unchanged. Isotonic calibration put {100 * iso:.1f} percent of tabular test lesions at its lower bound of 10⁻⁶. Its point floor "
+            f"unchanged. Isotonic calibration put {100 * iso:.1f} percent of tabular test lesions at its lower bound *q*_min = 10⁻⁶. Its point floor "
             f"was {u(ss['iso_1e-6'])}, and {u(ss['iso_1e-5'])} or {u(ss['iso_1e-7'])} with a bound of 10⁻⁵ or 10⁻⁷, so this floor depends on an "
             f"arbitrary constant. With image features the isotonic fit never reached its bound, and the three bounds gave the same floor.")
 
@@ -2403,6 +2403,92 @@ def n_quant12():
 
 
 NUMS.update({"miss53": n_miss53, "tertiles61": n_tertiles61, "quant12": n_quant12})
+
+
+# ------------------------------------------------------------------ vr69: set without a floor, sign of the designed contrast, label layers
+def _v69():
+    return J("vr69_stored_checks.json")
+
+
+def t_nofloor69():
+    d = _v69()["no_floor"]["cells"]; sg = {"tabular": "gradient boosting, out-of-fold", "image": "perceptron, Platt"}
+    out = ["| Features | σ̂ on the same input | Concept | Estimate of *q* | Δ̂_q | [ψ̂_L^ε, ψ̂_U^ε] without a floor | Lower-tertile test lesions with *q̂* + 1 − σ̂ ≥ 0.99 |",
+           "| --- | --- | --- | --- | ---: | --- | ---: |"]
+    for f in FAMS2:
+        for c in PRIMARY_SUPP:
+            for k in EST3:
+                e = d[f"{f}|{c}|{k}"]
+                out.append(f"| {f} | {sg[f]} | {CL[c]} | {EST3_LAB[k]}{', PCA-64' if (f, k) == ('image', 'gbm_platt') else ''} | {u(e['delta_q'])} | "
+                           f"[{u(e['psiL'], 1)}, {u(e['psiU'], 1)}] | {100 * e['share_lower_bound_ge_0.99']:.1f} percent |")
+    return "\n".join(out)
+
+
+def n_nofloor69():
+    z = _v69()["no_floor"]; d = z["cells"].values()
+    lo, hi = max(e["psiL"] for e in d), min(e["psiU"] for e in d); dq = [e["delta_q"] for e in d]; sh = [100 * e["share_lower_bound_ge_0.99"] for e in d]
+    assert lo < -15 and hi > 14 and min(dq) > 0
+    return (f"Every lower endpoint lay below −15 and every upper endpoint above 14, whereas Δ̂_q lay between {u(min(dq))} and {u(max(dq))}. "
+            f"The bound *q̂* + 1 − σ̂ was at least 0.99 for {min(sh):.1f} to {max(sh):.1f} percent of lower-tertile test lesions, because only "
+            f"{100 * z['share_verified_test']:.2f} percent of the test lesions have linked histopathology.")
+
+
+def t_dosesign69():
+    d = _v69()["dose_sign"]; ok = lambda x, y: "yes" if (x > 0) == (y > 0) else "no"
+    out = ["| Features | Selected concept | Dose η | Observed mean contrast at η = 0 | Observed mean contrast at η | Predicted, offset | Predicted, count benchmark | "
+           "Observed sign predicted: offset / count benchmark |", "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |"]
+    for f in FAMS2:
+        for c in PRIMARY_SUPP:
+            for r in d["cells"][f"{f}|{c}"]:
+                out.append(f"| {f} | {CL[c]} | {r['eta']:g} | {s(r['anchor'])} | {s(r['observed'])} | {s(r['pred_offset'])} | {s(r['pred_count'])} | "
+                           f"{ok(r['pred_offset'], r['observed'])} / {ok(r['pred_count'], r['observed'])} |".replace("| -", "| −"))
+    o, k = d["offset"], d["count"]
+    out.append(f"| both | cells with the observed sign predicted, of {o['n_cells']} |  |  |  | {o['n_sign_matched']} | {k['n_sign_matched']} |  |")
+    out.append(f"| both | changes of sign from η = 0 predicted, of {o['n_crossing']} observed |  |  |  | {o['n_crossing_predicted']} | {k['n_crossing_predicted']} |  |")
+    out.append(f"| both | changes of sign predicted but not observed, of {o['n_no_crossing']} cells without one |  |  |  | {o['n_false_crossing']} | {k['n_false_crossing']} |  |")
+    return "\n".join(out)
+
+
+def n_dosesign69():
+    d = _v69()["dose_sign"]; o, k = d["offset"], d["count"]
+    cell = lambda key: next(r for r in d["cells"][key.rsplit("|", 1)[0]] if f"{r['eta']:g}" == key.rsplit("|", 1)[1])
+    assert o["missed"] == ["image|color_variegation|0.5", "image|size|1"] and k["missed"] == ["tabular|size|0.5", "image|size|0.5"]
+    assert o["n_false_crossing"] == 0 and k["n_crossing_predicted"] == k["n_crossing"] == o["n_crossing"]
+    mo, mk = [cell(x) for x in o["missed"]], [cell(x) for x in k["missed"]]; far = max(abs(r["observed"]) for r in mo + mk)
+    return (f"Each prediction gave the observed sign in {o['n_sign_matched']} of the {o['n_cells']} cells. The mean contrast changed sign from η = 0 in "
+            f"{o['n_crossing']} cells. The offset predicted {o['n_crossing_predicted']} of these changes and none that did not occur. Its two misses were "
+            f"color variegation at η = 0.5 and size at η = 1 with image features, where the observed mean contrasts were {s(mo[0]['observed'])} and "
+            f"{s(mo[1]['observed'])}. The count benchmark predicted all {k['n_crossing']} changes and {k['n_false_crossing']} that did not occur, both for size "
+            f"at η = 0.5, where the observed mean contrasts were {s(mk[0]['observed'])} and {s(mk[1]['observed'])}. The offset thus erred toward no change and "
+            f"the count benchmark toward a change. In all four misses the observed mean contrast lay within {u(far)} of zero.")
+
+
+def t_layers69():
+    d = _v69()["label_layers"]["concepts"]
+    out = ["| Concept | Recorded positives, lower / upper tertile | Recorded negatives, lower / upper tertile: all lesions | tagged, *F* = 1 | linked, *S* = 1 | "
+           "Log OR of *Y*, all lesions [95% interval] | tagged, *F* = 1 | linked, *S* = 1 |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for c in CL:
+        e = d[c]; n = {k: e[k]["counts_t0y0_t0y1_t1y0_t1y1"] for k in ("all", "tagged", "linked")}
+        assert n["all"][1] == n["tagged"][1] == n["linked"][1] and n["all"][3] == n["tagged"][3] == n["linked"][3]
+        q = lambda k: f"{s(e[k]['log_or'])} {ci(e[k]['ci95'])}"
+        out.append(f"| {CL[c]} | {n['all'][1]:,} / {n['all'][3]:,} | " + " | ".join(f"{n[k][0]:,} / {n[k][2]:,}" for k in ("all", "tagged", "linked"))
+                   + " | " + " | ".join(q(k) for k in ("all", "tagged", "linked")) + " |")
+    return "\n".join(out)
+
+
+def n_layers69():
+    d = _v69()["label_layers"]["concepts"]; P, S2 = PRIMARY_SUPP, ("asymmetry", "border_irregularity")
+    assert all(d[c]["all"]["ci95"][0] > 0 and d[c]["linked"]["ci95"][1] < 0 for c in P)
+    assert all(d[c]["tagged"]["ci95"][1] < 0 for c in (P[0], P[2])) and d[P[1]]["tagged"]["ci95"][0] < 0 < d[P[1]]["tagged"]["ci95"][1]
+    assert all(d[c][k]["log_or"] > 0 for c in S2 for k in ("all", "tagged", "linked")) and all(d[c][k]["ci95"][0] > 0 for c in S2 for k in ("tagged", "linked"))
+    assert all(d[c]["tagged"]["log_or"] > d[c]["all"]["log_or"] and d[c]["linked"]["log_or"] > d[c]["all"]["log_or"] for c in S2)
+    return ("For the three primary concepts, the log odds ratio was positive among all lesions and negative among lesions with linked histopathology, with "
+            "intervals that excluded zero. For color variegation and lesion-skin contrast it was already negative among tagged lesions. For size the interval "
+            "among tagged lesions contained zero. For asymmetry and border irregularity the point estimates were positive in all three layers and larger "
+            "among tagged and among linked lesions than among all lesions.")
+
+
+TABLES.update({"nofloor69": t_nofloor69, "dosesign69": t_dosesign69, "layers69": t_layers69})
+NUMS.update({"nofloor69": n_nofloor69, "dosesign69": n_dosesign69, "layers69": n_layers69})
 
 
 def main():

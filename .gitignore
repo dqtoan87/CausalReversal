@@ -4,6 +4,7 @@
 !/README.md
 !/LICENSE
 !/requirements.txt
+!/requirements-lock.txt
 !/.gitignore
 !/analysis_lock.md
 !/Code/*.py

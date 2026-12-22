@@ -1,0 +1,15 @@
+# Exact versions that produced the reported results: Python 3.13.9, CUDA 12.8, one NVIDIA A100 GPU.
+# For the refit path. Building the text from the stored results needs only NumPy.
+numpy==2.3.5
+pandas==2.3.3
+scipy==1.18.0
+scikit-learn==1.7.2
+torch==2.10.0
+torchvision==0.25.0
+scikit-image==0.25.2
+pillow==12.0.0
+h5py==3.15.1
+matplotlib==3.10.6
+sympy==1.14.0
+threadpoolctl==3.5.0
+pytest==8.4.2

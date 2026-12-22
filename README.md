@@ -41,7 +41,7 @@ Keep `Result/vl_split.json` unchanged: rebuilding the split without retraining e
 
 ## Rebuilding the manuscript from the stored results
 
-No training is needed for this step. It rebuilds every table of the paper and the supplement, including all columns of Table 1.
+No training is needed for this step, and it needs only Python and NumPy. It rebuilds every table of the paper and the supplement, including all columns of Table 1.
 
 ```bash
 cd paper
@@ -50,10 +50,12 @@ python3 build_paper.py
 python3 check_split.py paper.md supplementary.md
 ```
 
+Table 1 is read from `Result/vr43_three_seed_primary.json`, `vr47_counts_audit.json`, `vr60_stored_checks.json`, `vr61_export_rule.json` and `vr63_stored_checks.json`. Table 2 is read from `Result/vr30_q_bootstrap.json`, `vr38_logit_tail.json` and `vr59_image_bounds.json`. `paper/paper_numbers.py` holds both table builders and asserts the qualitative statements of the text against the same files.
+
 ## Rerunning the analyses
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-lock.txt   # exact versions of the reported runs; requirements.txt lists the minimum versions
 cd Code
 python3 -m pytest -q test_reversal_theory.py
 ```

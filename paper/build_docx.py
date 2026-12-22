@@ -24,8 +24,10 @@ DISPLAY = {
     "Δ^Bayes_{M0,k} − Δ^Bayes_{M2,k} = E[log *g*(*X̃*) | *t* = 1] − E[log *g*(*X̃*) | *t* = 0].":
         r"$$\Delta^{\text{Bayes}}_{M0,k} - \Delta^{\text{Bayes}}_{M2,k} = \text{E}\left[\log g(\tilde{X}) \mid t = 1\right] - \text{E}\left[\log g(\tilde{X}) \mid t = 0\right].$$",
 }
-WIDTHS = {"| Concept |": [14, 9, 17, 17, 17, 12, 12, 13], "| Features |": [9, 17, 8, 11, 12, 20, 13, 10]}   # relative column widths, by first header cell
+WIDTHS = {"| Concept, features |": [19, 16, 16, 16, 9, 12, 12, 13], "| Features |": [9, 17, 8, 11, 12, 20, 13, 10]}   # relative column widths, by first header cell
 SUPP_WIDTHS = {"| Features, selected concept |": [11, 9, 15, 9, 8, 9, 9, 9, 9],
+               "| Features | Selected concept | Dose η |": [9, 19, 7, 12, 12, 11, 12, 18],
+               "| Concept | Recorded positives, lower / upper tertile |": [15, 10, 13, 10, 8, 14, 15, 15],
                "| Features | Concept | Original learners, Δ_M0 / Δ_M2: all test": [8, 12, 16, 10, 10, 9, 11, 11, 9],
                "| Disease risk built from | Features | Estimate of *q* | Scenario |": [55, 45, 55, 47, 42, 44, 44, 44, 44, 38, 42]}
 FIGS = {"1": "fig1_mechanism.png", "2": "fig2_dose_and_gap.png", "S1": "figS1_phase_diagram.png", "S2": "figS2_learner_families.png",
