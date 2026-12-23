@@ -983,3 +983,37 @@ trước đó. Script: `Code/vr71_stored_checks.py` (đầu ra `Result/vr71_stor
   điều kiện đủ. 0,65 và 0,20 là mốc ổn định tái lấy mẫu, không có độ phủ.
 - Hình 2(b): nhãn trục tung đổi thành "Observed gap, calibrated logit" (`Code/vr11_paper_figures.py`); dữ liệu của hình không đổi.
 - Code availability trỏ tới release v1.45-submission (cần tạo tag khi commit).
+
+## 73. Bổ sung hậu nghiệm từ kết quả lưu trữ: sàn suy ra từ hồ sơ, rủi ro khớp trên 0,99, và làm rõ phạm vi ba phát biểu (2026-12-23)
+
+Không khớp lại learner nào. Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính. Viết sau khi đã xem mọi kết quả
+trước đó. Script: `Code/vr72_stored_checks.py` (đầu ra `Result/vr72_stored_checks.json`; đọc các mảng theo tổn thương của `vr70`, không
+phân phối).
+- Sàn suy ra từ hồ sơ. Từ *p* ≤ *q* + 1 − σ suy ra *s* = *q*/*p* ≥ *q*/(*q* + 1 − σ) khi *q* > 0; cận này chặt và chỉ cần *Y* = *D*·*S*.
+  Giá trị plug-in *q̂*/min{1, *q̂* + 1 − σ̂} tại tổn thương kiểm thử, 18 cấu hình (ba concept, ba ước lượng *q*, hai đầu vào). Color
+  variegation, Platt, tam phân vị dưới: dưới 0,01 ở 98,6% (bảng; trung vị 0,00008) và 99,0% (ảnh; trung vị 0,00030). Trên 18 cấu hình:
+  dưới 0,01 ở 98,2% đến 99,8%; đạt sàn tới hạn plug-in của cùng cấu hình ở nhiều nhất 0,03%. Kết luận: hồ sơ không xác nhận sàn nào của
+  Bảng 2, và cũng không bác bỏ sàn nào.
+- Rủi ro khớp trên 0,99. Cận có chặn max{*q̂*, min{*q̂* + 1 − σ̂, 0,99}} giữ nguyên *q̂* ở nơi *q̂* > 0,99. Không tổn thương nào của hai
+  tam phân vị ngoài có *q̂* như vậy với hai ước lượng perceptron; với gradient boosting nhiều nhất ba tổn thương mỗi tam phân vị (6 trong
+  18 cấu hình). Câu "không cần rủi ro trên 0,99" được viết lại kèm ngoại lệ này.
+- Hai cách đọc và quy mô. Nếu mọi tổn thương ác tính đều được xác minh: tỷ lệ bệnh 393/401.059 = 0,098%. 393/1.068 = 36,8% chỉ mô tả các
+  tổn thương đã xác minh. Không ước lượng E[*q*/σ] vì hai nuisance khớp riêng vi phạm *q* ≤ σ ở nhiều tổn thương. Tỷ số theo đầu vào
+  π¹/π⁰ = (*s* − *q*)/(σ − *q*) ≥ *s*_min/σ khi *s*_min ≥ σ; không gắn con số cho tỷ số này.
+- Hướng của tập có sàn: tách hai phát biểu. Mức oracle: *p* = *q* thỏa mọi sàn, nên khi Δ_q > 0 không sàn nào định danh ψ_k âm. Mức
+  plug-in: mọi Δ̂_q của Bảng 2 dương, nên với các lượt khớp này tập ước lượng chỉ có thể loại 0 về phía dương. Đây là tính chất của thủ
+  tục; đầu mút ước lượng dương không xác lập dấu của ψ_k^ε, và Bảng 2 không cho biết learner nào thuận với bệnh. Thêm sàn điểm của đầu ra
+  chưa hiệu chỉnh từ `vr30`/`vr59`: 0,37 (bảng) và 0,17 (ảnh), so với 0,38 và 0,49 sau Platt.
+- Tái trọng số theo σ̂ (số liệu đã có ở `vr40_support_composition.json`, không tính mới). Câu "không khôi phục dấu dương" chỉ áp dụng cho
+  bốn ô σ̂ trên chính đầu vào của learner (bách phân vị 5 và 10, hai họ). Trên cả 18 thiết lập σ̂ × ngưỡng, tái trọng số đổi dấu điểm M0 ở
+  bốn thiết lập, đều với σ̂ khớp trên đặc trưng bảng, một số còn mất cân bằng lớn. "σ̂ trên đầu vào kia" nói về tương phản chưa tái trọng số.
+- Hai loại sai của Bảng dấu theo liều (số liệu đã có ở `vr69_stored_checks.json`). Offset: dự đoán 7/9 lần đổi dấu quan sát, 0 lần đổi dấu
+  không xảy ra. Benchmark đếm: 9/9 và 2 lần không xảy ra. Bỏ câu "mọi lợi thế của offset nằm ở độ lớn". Tách kết quả neo ở liều trung tính
+  (18 ô) khỏi phép dịch từ M0 quan sát trên logit đã hiệu chỉnh (482 và 496 trên 500 cặp).
+- Nguồn validation điều biến τ_pool(*v*) (số liệu đã có ở `vr56_stored_checks.json`). Với mẫu âm validation sinh thiết, hiệu ứng nhỏ hơn
+  về độ lớn: 0,74 [0,59; 0,89] (color variegation) và 0,60 [0,47; 0,74] (size) với đặc trưng bảng; 0,16 và 0,28 với đặc trưng ảnh. Mỗi
+  nhánh có 178 dương và 320 âm, gần với thành phần lớp của M2 (222 và 400), không phải bằng đúng. Lesion-skin contrast, nhánh ngẫu nhiên
+  dương ở 15 đến 20 trên 20 lượt với validation chung, 12 và 18 với validation rút riêng từng nhánh.
+- Trình bày. Ví dụ PAD-UFES-20 thành một đoạn của Mục IV-D; mục kết quả cuối là IV-E. Cột số lượt đồng thời (ψ̂_L^ε > 0 và Δ̂_M2 < 0 ở sàn
+  0,8) rời Bảng 2, vẫn nằm ở Bảng phụ lục về số lượt đồng thời. Thêm dòng Δ^Bayes_M2 = ψ + Λ và đoạn điều kiện theo từng kết quả ở III-E.
+- Code availability trỏ tới release v1.46-submission (cần tạo tag khi commit).

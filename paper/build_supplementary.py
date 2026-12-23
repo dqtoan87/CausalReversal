@@ -1158,7 +1158,7 @@ def _sigma56():
             f"the tipping floor the versions can still differ in the value of a nonpositive endpoint. The curves differed by up to "
             f"{mx:.2f} at floors below 0.2, where the second branch binds more often, and by at most "
             f"{math.ceil(hi * 1000) / 1000:.3f} from 0.2 up. Only these fits and replicates were rerun: the stability thresholds and "
-            f"joint counts of Table 2 use the common σ̂ in all 1,000 replicates of each family.")
+            f"joint counts of Table {{T:full30}} use the common σ̂ in all 1,000 replicates of each family.")
 
 
 def n_bridge56():
@@ -1349,7 +1349,7 @@ def n_semi53():
             f"combines *q̂* with σ̂, so these counts do not isolate the estimate of *q*. "
             "The bound min{*q̂*/*s*, 1} of the image rows of Table 2 is never below the plug-in *p̄* with the same *q̂* and floor. At each input it gives an interval that contains "
             "the two-branch one, and so a wider set for ψ. With that bound and the same draws, weights and clipping, the wrong signs would thus stay at zero, the exclusions of zero could only fall and the sets "
-            "containing ψ could only rise. This test uses point sets at the true floor. It does not examine the bootstrap stability threshold or the joint counts of Table 2.")
+            "containing ψ could only rise. This test uses point sets at the true floor. It does not examine the bootstrap stability threshold of Table 2 or the joint counts of Table {{T:full30}}.")
 
 
 def n_clean54():
@@ -1832,7 +1832,7 @@ def n_contain60():
     assert all(k[a]["oracle_covers"] == 32 and k[a]["wrong"] == 0 for a in o) and [k[a]["excludes_zero_oracle_contains"] for a in o] == [0, 10, 11]
     a, b, c = (z[x]["contains"] for x in o); d, e, f = (k[x]["covers"] for x in o)
     return (f"The estimated endpoints are clipped, so the scale of the target matters for the count. With target and oracle set clipped at 10⁻⁷ like the endpoints, the sets contained ψ^ε in {d} of 96 cases with the positive target, {e} with the near-zero "
-            f"and {f} with the negative one, {d + e + f} of 288 in all (`vr67_stored_checks.py`). Section IV-F reports these counts. Against the unclipped target of Table {{{{T:semi34}}}} they were {a}, {b} and {c}. Two sets differ, both in the gradient-boosting design with tabular features, "
+            f"and {f} with the negative one, {d + e + f} of 288 in all (`vr67_stored_checks.py`). Section IV-E reports these counts. Against the unclipped target of Table {{{{T:semi34}}}} they were {a}, {b} and {c}. Two sets differ, both in the gradient-boosting design with tabular features, "
             "where the target moved by less than 0.005 across an endpoint. The numbers of sets excluding zero are the same on both scales, and no set had a wrong sign on either.")
 
 
@@ -2364,7 +2364,7 @@ def n_marginal67():
     v = _pn(); return (
         f"*Dependence on the population.* For color variegation in the whole cohort, RR_Y was {v['rr_c']} and the verified-only log odds ratio {v['lor_c']}. At the point estimates, a floor above the estimated 1/RR_Y, about {v['rr_c_fl']}, on the average verification of malignant lesions in the lower tertile thus implies a marginal association reversal. The joint threshold was {v['rr_c_th']}, "
         f"as for size. Of the {v['low_all']} recorded positives in the lower tertile of color variegation, {v['low_small']} are below 2.5 mm. Among lesions of at least 2.5 mm, RR_Y rests on the remaining {v['low_big']} and was {v['rr_big_c']}, so 1/RR_Y was about {v['rr_big_c_fl']}. "
-        "For size, the interval of the verified-only log odds ratio contained zero there (Table {{T:export61}}). These are floors on an average rate. They cannot be compared with the pointwise floors of Section IV-F, and the association is not a contrast on the learner's scale.")
+        "For size, the interval of the verified-only log odds ratio contained zero there (Table {{T:export61}}). These are floors on an average rate. They cannot be compared with the pointwise floors of Section IV-E, and the association is not a contrast on the learner's scale.")
 
 
 def n_site67():
@@ -2460,6 +2460,8 @@ def n_nofloor69():
     t, i = d7["tabular|color_variegation|mlp_platt"], d7["image|color_variegation|mlp_platt"]
     c1 = J("vr71_stored_checks.json")["no_floor_cap"]; assert c1["n_cap_contains_zero"] == c1["n"] == 18
     tc, ic = c1["cells"]["tabular|color_variegation|mlp_platt"], c1["cells"]["image|color_variegation|mlp_platt"]
+    qa = J("vr72_stored_checks.json")["q_above_cap"]["summary"]
+    assert qa["specifications_with_q_above_cap"] == 6 and all(x.endswith("gbm_platt") for x in qa["specifications_with_q_above_cap_keys"])
     return (f"Every lower endpoint lay below −15 and every upper endpoint above 14, whereas Δ̂_q lay between {u(min(dq))} and {u(max(dq))}. "
             f"In no configuration did the plug-in set exclude zero. The lower endpoint is the mean clipped logit of *q̂* in the upper tertile minus that of "
             f"the bound in the lower tertile. For color variegation with Platt *q̂*, these were {s(t['upper']['mean_logit_q'])} and "
@@ -2475,7 +2477,9 @@ def n_nofloor69():
             f"{c1['n']} configurations, with lower endpoints between {u(c1['psiL_cap_range'][0], 1)} and {u(c1['psiL_cap_range'][1], 1)} and upper endpoints "
             f"between {u(c1['psiU_cap_range'][0], 1)} and {u(c1['psiU_cap_range'][1], 1)}. For color variegation with Platt *q̂* it was "
             f"[{u(tc['psiL_cap'], 1)}, {u(tc['psiU_cap'], 1)}] with tabular and [{u(ic['psiL_cap'], 1)}, {u(ic['psiU_cap'], 1)}] with image features. "
-            "In these fitted specifications, risks above 0.99 are therefore not needed for both signs. We assign no share of the width to the clip, "
+            "The capped bound stays at *q̂* where *q̂* exceeds 0.99. No lesion of an outer tertile had such a *q̂* with the two perceptron estimates, "
+            f"and at most {WORD72[qa['max_lesions_in_a_tertile']]} per tertile had one with gradient boosting (`vr72_stored_checks.py`). Apart from these lesions, "
+            "risks above 0.99 are not needed for both signs in the fitted specifications. We assign no share of the width to the clip, "
             "to rare verification or to rare events.")
 
 
@@ -2592,7 +2596,31 @@ def n_capcheck71():
 
 
 TABLES.update({"nofloor69": t_nofloor69, "dosesign69": t_dosesign69, "layers69": t_layers69})
+WORD72 = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}
+
+
+def n_recfloor72():
+    z = J("vr72_stored_checks.json")["floor_from_records"]; c, m = z["cells"], z["summary"]
+    t, i = c["tabular|color_variegation|mlp_platt"]["lower"], c["image|color_variegation|mlp_platt"]["lower"]
+    assert m["n_specifications"] == 18 and all(e["point_floor"] is not None for e in c.values()) and m["share_ge_point_floor_lower_max"] < 0.001
+    lo, hi = m["share_below_0.01_lower_range"]
+    return (f"For color variegation with Platt *q̂*, it was below 0.01 for {100 * t['share_below_0.01']:.1f} and {100 * i['share_below_0.01']:.1f} percent of "
+            f"lower-tertile test lesions with tabular and image features, with medians of {t['q50']:.5f} and {i['q50']:.5f}. Across the 18 specifications "
+            f"it was below 0.01 for {100 * lo:.1f} to {100 * hi:.1f} percent of lower-tertile lesions, and it reached the plug-in tipping floor of the same "
+            f"specification for at most {100 * m['share_ge_point_floor_lower_max']:.2f} percent.")
+
+
+def n_readings72():
+    p = J("vr72_stored_checks.json")["prevalence"]
+    assert p["n_lesions"] == 401059 and p["n_recorded_positive"] == 393 and p["n_verified"] == 1068
+    return (f"If every malignant lesion is verified, the prevalence of disease in the release is {p['n_recorded_positive']} of {p['n_lesions']:,} lesions, "
+            f"{100 * p['positive_over_all']:.3f} percent. If verification is independent of disease given the input, it is E_P[*q*/σ] over the inputs with σ > 0, "
+            f"and the records leave the risk open where σ = 0. The share of {100 * p['positive_over_verified']:.1f} percent ({p['n_recorded_positive']} of "
+            f"{p['n_verified']:,}) describes verified lesions only.")
+
+
 TABLES.update({"gapscale71": t_gapscale71})
+NUMS.update({"recfloor72": n_recfloor72, "readings72": n_readings72})
 NUMS.update({"gapscale71": n_gapscale71, "capcheck71": n_capcheck71})
 NUMS.update({"nofloor69": n_nofloor69, "dosesign69": n_dosesign69, "layers69": n_layers69, "bridge70": n_bridge70})
 

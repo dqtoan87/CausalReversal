@@ -152,7 +152,7 @@ def t_primary():
 
 def t_psi_est():
     out = ["| Features | Estimate of *q* | Δ̂_q | exp(−Δ̂_q) | Plug-in tipping floor *ŝ*∗ | Stability threshold *ŝ*₉₅ [Monte Carlo range] | "
-           "Refits with ψ̂_L^ε > 0 and Δ̂_M2 < 0 at floor 0.8 | Test log-loss |", "| --- | --- | ---: | ---: | ---: | --- | ---: | ---: |"]
+           "Test log-loss |", "| --- | --- | ---: | ---: | ---: | --- | ---: |"]
     for f in FAMS:
         for k in EST:
             e = psi_cell(f, CO, k)
@@ -160,8 +160,7 @@ def t_psi_est():
             th = floor_(e["lcb_floor"]); r = e["lcb_floor_mc_range"]
             assert e["lcb_floor_mc_undefined"] == 0 or th == "none" or (f, k) == ("image", "gbm_platt")
             th += "" if th == "none" else f" [{u(r[0])}, " + ("none" if e["lcb_floor_mc_undefined"] > 0.025 else u(r[1])) + "]"
-            out.append(f"| {f} | {lab} | {u(e['delta_q'])} | {np.exp(-e['delta_q']):.3f} | {floor_(e['point'])} | {th} | "
-                       f"{e['joint_counts']['0.8']} of 1,000 | {logloss(f, k):.4f} |")
+            out.append(f"| {f} | {lab} | {u(e['delta_q'])} | {np.exp(-e['delta_q']):.3f} | {floor_(e['point'])} | {th} | {logloss(f, k):.4f} |")
     return "\n".join(out)
 
 
@@ -386,6 +385,37 @@ def values():
     for k, f in (("t", "tabular"), ("i", "image")):
         e = cp["cells"][f"{f}|{CO}|mlp_platt"]; v[f"nf_{k}_cap"] = f"[{u(e['psiL_cap'], 1)}, {u(e['psiU_cap'], 1)}]"
         assert f"[{u(e['psiL'], 1)}, {u(e['psiU'], 1)}]" == v[f"nf_{k}"]
+    # source of negatives: the paired effect by validation source, and the random arm of lesion-skin contrast by design
+    md = J("vr56_stored_checks.json")["matched"]["families"]
+    for k, f in (("t", "tabular"), ("i", "image")):
+        for kc, c in (("c", CO), ("s", SI)):
+            e = md[f][c]; assert e["difference"] > 0 and e["difference_ci"][0] > 0
+            v[f"vd_{k}_{kc}"] = u(e["difference"]); v[f"vd_{k}_{kc}_ci"] = f"[{u(e['difference_ci'][0])}, {u(e['difference_ci'][1])}]"
+    m55 = J("vr55_checks.json")["matched"]["families"]
+    sh = [m55[f][LS][f"random|{a}"]["n_pos"] for f in FAMS for a in ("random", "biopsied")]
+    own = {f: round(20 * _arm(f, LS, "random")) for f in FAMS}
+    v["lsc_sh_min"], v["lsc_sh_max"], v["lsc_own_t"], v["lsc_own_i"] = str(min(sh)), str(max(sh)), str(own["tabular"]), str(own["image"])
+    assert int(v["lsc_min"]) == min(sh + list(own.values())) and int(v["lsc_max"]) == max(sh + list(own.values())) and min(sh) > min(own.values())
+    # reweighted M0 contrasts of color variegation among the retained test lesions (Tables S66 and S68)
+    sp = J("vr40_support_composition.json")["support"]
+    kk = {(f, n, q): sp[f"{f}|M0|{n}|{q}|{CO}"] for f in FAMS for n in ("mlp_tab", "mlp_img", "nuisance") for q in ("0.01", "0.05", "0.1")}
+    flip = [x for x, e in kk.items() if (e["raw"] > 0) != (e["transported"] > 0)]
+    v["rw_flip"], v["rw_n"] = WORD[len(flip)], str(len(kk)); assert len(flip) == 4 and len(kk) == 18 and all(x[1] != "mlp_img" for x in flip)
+    own_in = [kk[f, n, q] for f, n in (("tabular", "mlp_tab"), ("image", "mlp_img")) for q in ("0.05", "0.1")]
+    assert all(e["raw"] < 0 and e["transported"] < 0 and e["transported_ci"][1] < 0 for e in own_in)       # the four cells named in Section IV-D
+    other = [kk[f, n, q] for f, n in (("tabular", "mlp_img"), ("image", "mlp_tab")) for q in ("0.01", "0.05", "0.1")]
+    assert all(e["raw"] > 0 for e in other) and any(e["transported"] < 0 for e in other)                   # unweighted positive; not all after reweighting
+    # plug-in tipping floor from the uncalibrated output of the same fits (Table S78)
+    r25, r59 = J("vr25_psi_sensitivity.json")["families"]["tabular"][CO]["s_star"], J("vr59_image_points.json")["sensitivity"][CO]
+    v["raw_t_pt"], v["raw_i_pt"] = u(r25["raw"]), u(r59["raw"])
+    assert u(r25["platt"]) == v["psi_t_pt"] and u(r59["platt"]) == v["psi_i_pt"] and r59["raw"] < r59["platt"] - 0.3 and abs(r25["raw"] - r25["platt"]) < 0.02
+    # what the records alone imply for the verification of malignant lesions; fitted risks above the cap of 0.99
+    v72 = J("vr72_stored_checks.json"); fr = v72["floor_from_records"]
+    for k, f in (("t", "tabular"), ("i", "image")):
+        e = fr["cells"][f"{f}|{CO}|mlp_platt"]["lower"]; v[f"fr_{k}"] = u(100 * e["share_below_0.01"], 1); assert e["share_ge_point_floor"] < 0.001
+    assert fr["summary"]["share_ge_point_floor_lower_max"] < 0.001 and fr["summary"]["share_below_0.01_lower_range"][0] > 0.98
+    qa = v72["q_above_cap"]["summary"]
+    assert qa["specifications_with_q_above_cap"] == 6 and qa["max_lesions_in_a_tertile"] == 3 and all(x.endswith("gbm_platt") for x in qa["specifications_with_q_above_cap_keys"])
     return v
 
 
@@ -550,7 +580,7 @@ def check_claims():
     assert dm["below"]["all"] == J("vr61/counts.json")["below"]["lesions"] and v63["support"]["at_least_2.5"]["all"]["lesions"] == v61["families"]["image"]["n_original"][1]
     lo = J("vr20_audit.json")["leave_one_site_out"]
     assert min(v[CO][0] for f in lo for v in lo[f].values()) > 0 > max(v[CO][1] for f in lo for v in lo[f].values())
-    # IV-E
+    # IV-D
     p = J("vr12_claim_validation.json")["pad_learner"]["families"]
     assert len(p["clinical"]) == 6 and all(0 < x["M2"] < x["M0"] for x in p["clinical"].values()) and p["image"]["color_var"]["M2_ci"][0] > 0
     # IV-A, one seed: the label changes with the protocol, and the fixed-validation blocks stay separated but reach close to zero
@@ -559,7 +589,7 @@ def check_claims():
     assert a["validation_fixed"]["separated"] and not a["all_splits"]["separated"] and all(x["separated"] for x in a["blocks"]) and min(x["M0_low"] for x in a["blocks"]) < 0.05
     assert all(x["separated"] for k in ("validation_fixed", "all_splits") for x in [e[f"image|{SI}"][k]])
     assert u(a["all_splits"]["M0_low"]) == u(allsplits("image", CO)["d0_bonf"][0]) and u(a["validation_fixed"]["M0_low"]) == u(J("vr19_primary_bootstrap.json")["families"]["image"]["concepts"][CO]["d0_ci_bonf"][0])
-    # IV-F and the marginal analysis of Section S7
+    # IV-E and the marginal analysis of Section S7
     pl = {f: psi_cell(f, CO, "mlp_platt") for f in FAMS}
     assert u(pl["tabular"]["lcb_floor"]) == u(pl["image"]["lcb_floor"])
     assert floor_(psi_cell("tabular", SI, "mlp_platt")["lcb_floor"]) == "none" != floor_(psi_cell("image", SI, "mlp_platt")["lcb_floor"])

@@ -24,7 +24,7 @@ DISPLAY = {
     "Δ^Bayes_{M0,k} − Δ^Bayes_{M2,k} = E[log *g*(*X̃*) | *t* = 1] − E[log *g*(*X̃*) | *t* = 0].":
         r"$$\Delta^{\text{Bayes}}_{M0,k} - \Delta^{\text{Bayes}}_{M2,k} = \text{E}\left[\log g(\tilde{X}) \mid t = 1\right] - \text{E}\left[\log g(\tilde{X}) \mid t = 0\right].$$",
 }
-WIDTHS = {"| Concept, features |": [19, 16, 16, 16, 9, 12, 12, 13], "| Features |": [9, 17, 8, 11, 12, 20, 13, 10]}   # relative column widths, by first header cell
+WIDTHS = {"| Concept, features |": [19, 16, 16, 16, 9, 12, 12, 13], "| Features |": [10, 32, 6, 10, 12, 19, 11]}   # relative column widths, by first header cell
 SUPP_WIDTHS = {"| Features, selected concept |": [11, 9, 15, 9, 8, 9, 9, 9, 9],
                "| Selected concept, features |": [18, 6, 9, 23, 8, 10, 11, 15],
                "| Features | Concept | Calibrated M0 contrast |": [9, 11, 12, 12, 12, 16, 14, 14],
@@ -39,7 +39,7 @@ DOCS = {"paper": ("paper.md", "paper.docx", True), "supplementary": ("supplement
 HAT = "[\u0300-\u036f]?"
 SUB = re.compile(r"(\*[A-Za-z]" + HAT + r"\*|[ΓΔΛΣψπκμτσθλβρ]" + HAT + r"|(?<![A-Za-z0-9_])[EP]|[ĝĜâ]|OR|RR)_(\{[^}]*\}|[A-Za-z0-9ηωξφ≥]+)")
 # plain-text symbols that need italics and a subscript
-PLAIN = [(re.compile(r"\*a\*_k\^Z"), "*a*~k~^Z^"), (re.compile(r"Δ̂\*_m\b"), "Δ̂\\*~m~"), (re.compile(r"\*z\*_k,i"), "*z*~k,i~"), (re.compile(r"([πρ])_η,i"), r"\1~η,i~"), (re.compile(r"τ²_site"), "τ²~site~"), (re.compile(r"π\^G"), "π^G^"),
+PLAIN = [(re.compile(r"\*a\*_k\^Z"), "*a*~k~^Z^"), (re.compile(r"Δ̂\*_m\b"), "Δ̂\\*~m~"), (re.compile(r"\*z\*_k,i"), "*z*~k,i~"), (re.compile(r"([πρ])_η,i"), r"\1~η,i~"), (re.compile(r"τ²_site"), "τ²~site~"), (re.compile(r"π\^G"), "π^G^"), (re.compile(r"π\^d(?=\()"), "π^*d*^"), (re.compile(r"ψ\^ε(?!\^)"), "ψ^ε^"),
          (re.compile(r"θ\*_m\b"), "θ\\*~m~"), (re.compile(r"(?<![\w*`])s_(low|high)\b"), r"*s*~\1~"),
          (re.compile(r"(?<![\w*`])z_k\b"), "*z*~k~"), (re.compile(r"(?<![\w*`])Q_\{([^}]*)\}"), r"*Q*~\1~"),
          (re.compile(r"(?<![\w*`])Q_a\b"), "*Q*~a~")]
