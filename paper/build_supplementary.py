@@ -1128,7 +1128,7 @@ def t_bridge55():
 def n_bridge70():
     b7 = J("vr70_stored_checks.json")["m2_sign"]; o, k = b7["total"]["offset"], b7["total"]["count"]; n = b7["total"]["n"]
     worse = [(f, c) for f in FAMS2 for c in CL if b7[f]["concepts"][c]["count"]["sign_correct"] < b7[f]["concepts"][c]["offset"]["sign_correct"]]
-    assert worse == [("tabular", "asymmetry")] and k["rev_predicted_only"] == 0
+    assert worse == [("tabular", "asymmetry")] and k["rev_predicted_only"] == 0 and o["sign_correct"] < k["sign_correct"]
     e = b7["tabular"]["concepts"]["asymmetry"]; z = b7["tabular"]["concepts"]["size"]
     gsc = J("vr71_stored_checks.json")["gap_scale"]; g1 = sum(gsc[f]["n_sign_minus_log_BV"] for f in FAMS2)
     assert g1 == n == sum(gsc[f]["n_sign_minus_G"] for f in FAMS2) and all(gsc[f]["m2_sign_constant_in_every_cell"] for f in FAMS2)
@@ -1136,8 +1136,8 @@ def n_bridge70():
             f"(`vr70_stored_checks.py`). A reversal was observed and predicted in {k['rev_both']}, observed only in {k['rev_observed_only']}, neither in "
             f"{k['rev_neither']} and predicted only in {k['rev_predicted_only']}. The count benchmark matched at least as often as the offset in every cell "
             f"except asymmetry with tabular features ({e['count']['sign_correct']} against {e['offset']['sign_correct']} of 50). The largest difference was "
-            f"size with tabular features, {z['count']['sign_correct']} against {z['offset']['sign_correct']}. For the observed comparison, the offset "
-            f"therefore gave no better sign than the count benchmark. The sign of −log *B*_V alone matched the M2 sign in all {g1} pairs, like that of "
+            f"size with tabular features, {z['count']['sign_correct']} against {z['offset']['sign_correct']}. Over the {n} pairs, the offset "
+            f"therefore matched the sign less often than the count benchmark. The sign of −log *B*_V alone matched the M2 sign in all {g1} pairs, like that of "
             "−Ĝ_k. Because the M2 sign did not vary within a cell, the counts above measure how often a shift from the calibrated M0 contrast of the same "
             "fit crossed zero, within this cohort. The pairs share resamples and correlated concepts, so they are dependent. "
             f"Errors of magnitude are those of Tables {{{{T:sign60}}}} and {{{{T:gapscale71}}}}.")
