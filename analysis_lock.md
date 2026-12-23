@@ -1017,3 +1017,32 @@ phân phối).
 - Trình bày. Ví dụ PAD-UFES-20 thành một đoạn của Mục IV-D; mục kết quả cuối là IV-E. Cột số lượt đồng thời (ψ̂_L^ε > 0 và Δ̂_M2 < 0 ở sàn
   0,8) rời Bảng 2, vẫn nằm ở Bảng phụ lục về số lượt đồng thời. Thêm dòng Δ^Bayes_M2 = ψ + Λ và đoạn điều kiện theo từng kết quả ở III-E.
 - Code availability trỏ tới release v1.46-submission (cần tạo tag khi commit).
+
+## 74. Bổ sung hậu nghiệm từ kết quả lưu trữ: tách 15 cấu hình cùng đầu vào khỏi 3 cấu hình PCA-64, cận oracle và chẩn đoán từ hàm đã khớp, cùng thang logit trong tiêu chí đảo dấu (2026-12-23)
+
+Không khớp lại learner nào. Không có script mới và không có tệp kết quả mới. Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu
+so sánh chính. Viết sau khi đã xem mọi kết quả trước đó. Mọi con số mới là tóm tắt lại các tệp đã lưu (`vr69_stored_checks.json`,
+`vr70_stored_checks.json`, `vr71_stored_checks.json`, `vr72_stored_checks.json`).
+- Hàng PCA-64. Với đặc trưng ảnh, gradient boosting chỉ thấy *Z* = 64 thành phần chính của đầu vào. Ước lượng đó nhắm *q*_Z = P(*Y* = 1 | *Z*),
+  bằng *q* chỉ khi P(*Y* = 1 | *X̃*) là hàm của *Z*. σ̂ của các hàng ảnh dùng toàn bộ đầu vào ảnh, nên *q*_Z ≤ σ không bắt buộc đúng ngay cả
+  với hàm thật (ví dụ hai đầu vào cùng *Z*, (*q*, σ) = (0,18; 0,20) và (0,02; 0,03): *q*_Z = 0,10 > 0,03). 18 cấu hình không sàn được tách
+  thành 15 cấu hình ghép *q̂* và σ̂ trên một đầu vào (9 bảng, 6 ảnh với perceptron) và 3 cấu hình trộn đầu vào (ảnh, gradient boosting).
+- Tóm tắt lại theo hai nhóm. Mười lăm: Δ̂_q từ 0,17 đến 1,29; mọi đầu mút dưới < −15 và trên > 14; cận trên của rủi ro ≥ 0,99 ở 98,2% đến
+  98,7% tổn thương tam phân vị dưới; chạm mức cắt trên ở 7,2% đến 81,0%; tập có chặn 0,99 nằm trong [−14,7; −11,4] và [11,6; 15,4]; cả 15
+  tập chứa 0, có chặn hay không. Ba: Δ̂_q từ 0,05 đến 0,19; cận ≥ 0,99 ở 96,5% đến 97,1%; *q̂* > σ̂ ở 42,0% đến 46,4% (không phải bằng chứng
+  hai nuisance mâu thuẫn); cả ba tập chứa 0. Ba cấu hình này chỉ là kiểm tra mô tả với hai mức thông tin.
+- Cận oracle và chẩn đoán. Luật quan sát cho *s* ≥ *q*/(*q* + 1 − σ) khi *q* > 0. Một sàn chỉ suy ra được nếu cận này đạt sàn hầu khắp nơi
+  trên {*q* > 0} theo luật đánh giá. *q* = 0, σ < 1: cho phép bệnh ở tổn thương chưa xác minh với *s* = 0. *q* = 0, σ = 1: rủi ro bằng 0, sàn
+  rỗng. Không luật quan sát nào bác bỏ một sàn vì *p* = *q* thỏa mọi sàn. Giá trị *q̂*/min{1, *q̂* + 1 − σ̂} chỉ là chẩn đoán từ hàm đã khớp:
+  dưới 0,01 ở 98,2% đến 99,6% (15 cấu hình) và 99,6% đến 99,8% (3 cấu hình). Câu kết: chẩn đoán này không kiểm chứng sàn nào của Bảng 2;
+  bỏ cách viết "hồ sơ không xác nhận sàn nào".
+- Cùng thang logit. Learner đã khớp: đảo dấu so với bệnh là Δ_{m,k}·ψ_k^ε < 0 (cả hai trên logit đã cắt). Learner Bayes chưa cắt:
+  Δ^Bayes_{m,k}·ψ_k < 0. Sàn trên *s*∗ cho ψ_k > 0 trên logit chưa cắt; với learner đã khớp cần đầu mút dưới dương của tập cho ψ_k^ε và
+  Δ_{M2,k} < 0 trên cùng đầu vào, luật đánh giá và điểm cắt. Bảng 2 là giá trị plug-in cho ψ_k^ε, không chặn *s*∗.
+- Độ rộng và hai cách đọc. Tập định danh không sàn rộng ít nhất bằng |*G*_k|, tức khoảng cách tuyệt đối giữa hai tương phản Bayes chưa cắt.
+  Cách đọc thứ nhất: 393/401.059 = 0,098%. Cách đọc thứ hai: E_P[*q*/σ] khi σ > 0 hầu khắp nơi; nếu P(σ = 0) > 0 thì cộng phần chưa biết
+  trong [0, P(σ = 0)]. *q*/σ = P(*Y* = 1 | *x̃*, *S* = 1) là đích Bayes của M2, nên không cần tỷ số hai nuisance. Vẫn không báo giá trị này:
+  hiệu chỉnh trên tổn thương đã xác minh không cho biết độ chính xác ở đầu vào hiếm khi được xác minh. 36,8% không đo chênh lệch hai cách đọc.
+- Trình bày. Mục IV-D đổi tên thành "Restricted populations"; đoạn PAD-UFES-20 mang nhãn "descriptive comparison" và tách hai phép so sánh
+  (liên hệ với nhãn ghi nhận; đầu ra của learner). Tóm tắt nêu rõ benchmark đếm, tách dự đoán bậc nhất theo liều khỏi khoảng cách M0–M2.
+- Code availability trỏ tới release v1.47-submission (cần tạo tag khi commit).

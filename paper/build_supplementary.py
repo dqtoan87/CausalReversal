@@ -2452,31 +2452,51 @@ def t_nofloor69():
     return "\n".join(out)
 
 
+def _mixed69(keys):
+    """Image specifications whose q-hat saw 64 principal components only; their sigma-hat uses the full image input."""
+    mix = [k for k in keys if k.startswith("image|") and k.endswith("|gbm_platt")]
+    same = [k for k in keys if k not in mix]; assert len(mix) == 3 and len(same) == 15
+    return same, mix
+
+
 def n_nofloor69():
-    z = _v69()["no_floor"]; d = z["cells"].values(); d7 = J("vr70_stored_checks.json")["no_floor_clip"]["cells"]
-    lo, hi = max(e["psiL"] for e in d), min(e["psiU"] for e in d); dq = [e["delta_q"] for e in d]; sh = [100 * e["share_lower_bound_ge_0.99"] for e in d]
-    assert lo < -15 and hi > 14 and min(dq) > 0
-    cl = [100 * e["lower"]["share_clip_binds"] for e in d7.values()]
+    z = _v69()["no_floor"]; dz = z["cells"]; d7 = J("vr70_stored_checks.json")["no_floor_clip"]["cells"]
+    same, mix = _mixed69(dz)
+    lo, hi = max(dz[k]["psiL"] for k in same), min(dz[k]["psiU"] for k in same); dq = [dz[k]["delta_q"] for k in same]
+    sh = [100 * dz[k]["share_lower_bound_ge_0.99"] for k in same]; shm = [100 * dz[k]["share_lower_bound_ge_0.99"] for k in mix]
+    assert lo < -15 and hi > 14 and min(dq) > 0 and all(dz[k]["psiL"] < 0 < dz[k]["psiU"] for k in mix)
+    cl = [100 * d7[k]["lower"]["share_clip_binds"] for k in same]; gm = [100 * d7[k]["lower"]["share_q_gt_sigma"] for k in mix]
     t, i = d7["tabular|color_variegation|mlp_platt"], d7["image|color_variegation|mlp_platt"]
     c1 = J("vr71_stored_checks.json")["no_floor_cap"]; assert c1["n_cap_contains_zero"] == c1["n"] == 18
-    tc, ic = c1["cells"]["tabular|color_variegation|mlp_platt"], c1["cells"]["image|color_variegation|mlp_platt"]
+    cc = c1["cells"]; tc, ic = cc["tabular|color_variegation|mlp_platt"], cc["image|color_variegation|mlp_platt"]
+    nov = max(d7[k][w]["share_clip_binds"] - d7[k][w]["share_q_gt_sigma"] for k in same for w in ("lower", "upper"))
+    assert 0 <= nov <= c1["max_share_clip_without_violation"] + 1e-12
+    cl_lo, cl_hi = [cc[k]["psiL_cap"] for k in same], [cc[k]["psiU_cap"] for k in same]
     qa = J("vr72_stored_checks.json")["q_above_cap"]["summary"]
     assert qa["specifications_with_q_above_cap"] == 6 and all(x.endswith("gbm_platt") for x in qa["specifications_with_q_above_cap_keys"])
-    return (f"Every lower endpoint lay below −15 and every upper endpoint above 14, whereas Δ̂_q lay between {u(min(dq))} and {u(max(dq))}. "
-            f"In no configuration did the plug-in set exclude zero. The lower endpoint is the mean clipped logit of *q̂* in the upper tertile minus that of "
+    return ("Fifteen of the 18 specifications pair *q̂* and σ̂ on one input: the nine with tabular features and the six with image features and a perceptron "
+            "*q̂*. In the other three, gradient boosting fitted *q̂* on the 64 principal components *Z* of the image features, whereas σ̂ uses the full image "
+            "input. That *q̂* targets *q*_Z = P(*Y* = 1 | *Z*), and *q*_Z ≤ σ need not hold even for the true functions. Take two inputs with the same *Z* "
+            "and equal weight, with (*q*, σ) equal to (0.18, 0.20) and (0.02, 0.03): then *q*_Z = 0.10 exceeds σ = 0.03 at the second. These three sets are a "
+            "descriptive check with two levels of information and are summarized apart. "
+            f"In the fifteen, every lower endpoint lay below −15 and every upper endpoint above 14, whereas Δ̂_q lay between {u(min(dq))} and {u(max(dq))}. "
+            f"None excluded zero. The lower endpoint is the mean clipped logit of *q̂* in the upper tertile minus that of "
             f"the bound in the lower tertile. For color variegation with Platt *q̂*, these were {s(t['upper']['mean_logit_q'])} and "
             f"{s(t['lower']['mean_logit_bound'])} with tabular features and {s(i['upper']['mean_logit_q'])} and {s(i['lower']['mean_logit_bound'])} with image "
             f"features. The bound was at least 0.99 for {min(sh):.1f} to {max(sh):.1f} percent of lower-tertile test lesions, and only "
             f"{100 * z['share_verified_test']:.2f} percent of the test lesions have linked histopathology. The upper clip was reached less often: at "
             f"{100 * t['lower']['share_clip_binds']:.1f} and {100 * i['lower']['share_clip_binds']:.1f} percent of lower-tertile lesions in these two "
-            f"configurations, and at {min(cl):.1f} to {max(cl):.1f} percent across all 18. At these lesions *q̂* + 1 − σ̂ ≥ 1 − ε. "
-            f"Lesions at the clip with *q̂* ≤ σ̂ made up at most {100 * c1['max_share_clip_without_violation']:.2f} percent of a tertile. The others have "
-            "*q̂* > σ̂, a strict violation of *q* ≤ σ by the two separately fitted nuisances. Capping the bound at one and raising σ̂ to max{*q̂*, σ̂} are the same operation, so the second "
+            f"configurations, and at {min(cl):.1f} to {max(cl):.1f} percent across the fifteen. At these lesions *q̂* + 1 − σ̂ ≥ 1 − ε. "
+            f"Lesions at the clip with *q̂* ≤ σ̂ made up at most {100 * nov:.2f} percent of a tertile. The others have "
+            "*q̂* > σ̂, a strict violation of *q* ≤ σ by two separately fitted nuisances on one input. Capping the bound at one and raising σ̂ to max{*q̂*, σ̂} are the same operation, so the second "
             "is not a separate check. To see whether the sign stays open only through risks near one, the upper bound was replaced by "
             "max{*q̂*, min{*q̂* + 1 − σ̂, 0.99}}, with the same ε (`vr71_stored_checks.py`). This capped set is a subset of the plug-in set. It contained zero in all "
-            f"{c1['n']} configurations, with lower endpoints between {u(c1['psiL_cap_range'][0], 1)} and {u(c1['psiL_cap_range'][1], 1)} and upper endpoints "
-            f"between {u(c1['psiU_cap_range'][0], 1)} and {u(c1['psiU_cap_range'][1], 1)}. For color variegation with Platt *q̂* it was "
+            f"fifteen, with lower endpoints between {u(min(cl_lo), 1)} and {u(max(cl_lo), 1)} and upper endpoints "
+            f"between {u(min(cl_hi), 1)} and {u(max(cl_hi), 1)}. For color variegation with Platt *q̂* it was "
             f"[{u(tc['psiL_cap'], 1)}, {u(tc['psiU_cap'], 1)}] with tabular and [{u(ic['psiL_cap'], 1)}, {u(ic['psiU_cap'], 1)}] with image features. "
+            f"The three mixed-input sets also contained zero, capped or not. Their bound was at least 0.99 for {min(shm):.1f} to {max(shm):.1f} percent of "
+            f"lower-tertile lesions, and *q̂* exceeded σ̂ at {min(gm):.1f} to {max(gm):.1f} percent of them, which is not evidence that the two nuisances are "
+            "incompatible. "
             "The capped bound stays at *q̂* where *q̂* exceeds 0.99. No lesion of an outer tertile had such a *q̂* with the two perceptron estimates, "
             f"and at most {WORD72[qa['max_lesions_in_a_tertile']]} per tertile had one with gradient boosting (`vr72_stored_checks.py`). Apart from these lesions, "
             "risks above 0.99 are not needed for both signs in the fitted specifications. We assign no share of the width to the clip, "
@@ -2603,20 +2623,23 @@ def n_recfloor72():
     z = J("vr72_stored_checks.json")["floor_from_records"]; c, m = z["cells"], z["summary"]
     t, i = c["tabular|color_variegation|mlp_platt"]["lower"], c["image|color_variegation|mlp_platt"]["lower"]
     assert m["n_specifications"] == 18 and all(e["point_floor"] is not None for e in c.values()) and m["share_ge_point_floor_lower_max"] < 0.001
-    lo, hi = m["share_below_0.01_lower_range"]
+    same, mix = _mixed69(c); b = lambda ks: [100 * c[k]["lower"]["share_below_0.01"] for k in ks]
+    top = 100 * max(c[k]["lower"]["share_ge_point_floor"] for k in same)
     return (f"For color variegation with Platt *q̂*, it was below 0.01 for {100 * t['share_below_0.01']:.1f} and {100 * i['share_below_0.01']:.1f} percent of "
-            f"lower-tertile test lesions with tabular and image features, with medians of {t['q50']:.5f} and {i['q50']:.5f}. Across the 18 specifications "
-            f"it was below 0.01 for {100 * lo:.1f} to {100 * hi:.1f} percent of lower-tertile lesions, and it reached the plug-in tipping floor of the same "
-            f"specification for at most {100 * m['share_ge_point_floor_lower_max']:.2f} percent.")
+            f"lower-tertile test lesions with tabular and image features, with medians of {t['q50']:.5f} and {i['q50']:.5f}. Across the fifteen specifications "
+            f"with *q̂* and σ̂ on one input, it was below 0.01 for {min(b(same)):.1f} to {max(b(same)):.1f} percent of lower-tertile lesions, and it reached the "
+            f"plug-in tipping floor of the same specification for at most {top:.2f} percent. In the three mixed-input specifications it was below 0.01 for "
+            f"{min(b(mix)):.1f} to {max(b(mix)):.1f} percent.")
 
 
 def n_readings72():
     p = J("vr72_stored_checks.json")["prevalence"]
     assert p["n_lesions"] == 401059 and p["n_recorded_positive"] == 393 and p["n_verified"] == 1068
     return (f"If every malignant lesion is verified, the prevalence of disease in the release is {p['n_recorded_positive']} of {p['n_lesions']:,} lesions, "
-            f"{100 * p['positive_over_all']:.3f} percent. If verification is independent of disease given the input, it is E_P[*q*/σ] over the inputs with σ > 0, "
-            f"and the records leave the risk open where σ = 0. The share of {100 * p['positive_over_verified']:.1f} percent ({p['n_recorded_positive']} of "
-            f"{p['n_verified']:,}) describes verified lesions only.")
+            f"{100 * p['positive_over_all']:.3f} percent. If verification is independent of disease given the input and σ > 0 almost everywhere under *P*, it is "
+            f"E_P[*q*/σ]. If σ = 0 on a set of positive probability, it is E_P[1{{σ > 0}}·*q*/σ] plus an unknown part in [0, P(σ = 0)]. "
+            f"The share of {100 * p['positive_over_verified']:.1f} percent ({p['n_recorded_positive']} of "
+            f"{p['n_verified']:,}) describes verified lesions only and does not measure the difference between the two readings.")
 
 
 TABLES.update({"gapscale71": t_gapscale71})

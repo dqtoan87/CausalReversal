@@ -416,6 +416,12 @@ def values():
     assert fr["summary"]["share_ge_point_floor_lower_max"] < 0.001 and fr["summary"]["share_below_0.01_lower_range"][0] > 0.98
     qa = v72["q_above_cap"]["summary"]
     assert qa["specifications_with_q_above_cap"] == 6 and qa["max_lesions_in_a_tertile"] == 3 and all(x.endswith("gbm_platt") for x in qa["specifications_with_q_above_cap_keys"])
+    # set without a floor: the image gradient boosting saw 64 principal components only, so its three sets pair two inputs
+    nfc = v69["no_floor"]["cells"]; mix = [x for x in nfc if x.startswith("image|") and x.endswith("|gbm_platt")]; same = [x for x in nfc if x not in mix]
+    assert len(same) == 15 and len(mix) == 3 and all(nfc[x]["psiL"] < 0 < nfc[x]["psiU"] and cp["cells"][x]["cap_contains_zero"] for x in nfc)
+    v["nf_same"], v["nf_mix"] = str(len(same)), WORD[len(mix)]
+    pv = v72["prevalence"]; assert pv["n_recorded_positive"] == 393 and pv["n_lesions"] == 401059
+    v["prev1"] = f"{100 * pv['positive_over_all']:.3f}"
     return v
 
 
