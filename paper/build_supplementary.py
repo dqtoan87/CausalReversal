@@ -1105,20 +1105,36 @@ def n_bridge55():
 
 
 def t_bridge55():
-    b = _v55()["bridge"]; b6 = J("vr56_stored_checks.json")["bridge"]
-    out = ["| Features | Concept | Calibrated M0 contrast | Calibrated M2 contrast | Predicted M2 contrast, Δ̂_M0 − Ĝ_k | M2 sign matched: by Δ̂_M0 − Ĝ_k / by −Ĝ_k / by Δ̂_M0 | Reversal observed and predicted / observed only / neither / predicted only |",
-           "| --- | --- | --- | --- | --- | --- | --- |"]
+    b = _v55()["bridge"]; b6 = J("vr56_stored_checks.json")["bridge"]; b7 = J("vr70_stored_checks.json")["m2_sign"]
+    out = ["| Features | Concept | Calibrated M0 contrast | Calibrated M2 contrast | Predicted M2 contrast, Δ̂_M0 − Ĝ_k | "
+           "M2 sign matched: by Δ̂_M0 − Ĝ_k / by Δ̂_M0 − log *B*_V / by −Ĝ_k / by Δ̂_M0 | "
+           "Reversal observed and predicted / observed only / neither / predicted only: offset | same four counts: count benchmark |",
+           "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for f in FAMS2:
         if f not in b:
             continue
         for c in CL:
-            e = b[f]["concepts"][c]; e6 = b6[f]["concepts"][c]
-            assert e["reversal_correct"] == e["M2_sign_correct"] == e6["offset_rule"] and e["obs_reversals"] == e6["opposite"]
+            e = b[f]["concepts"][c]; e6 = b6[f]["concepts"][c]; e7 = b7[f]["concepts"][c]; k7 = e7["count"]
+            assert e["reversal_correct"] == e["M2_sign_correct"] == e6["offset_rule"] == e7["offset"]["sign_correct"] and e["obs_reversals"] == e6["opposite"]
             q = lambda a: f"{s(a[0])} {ci(a[1:])}"
             out.append(f"| {f} | {CL[c]} | {q(e['obs_M0_cal'])} | {q(e['obs_M2_cal'])} | {q(e['pred_M2_cal'])} | "
-                       f"{e6['offset_rule']} / {e6['minus_G_rule']} / {e6['M0_sign_rule']} | "
-                       f"{e6['rev_both']} / {e6['rev_observed_only']} / {e6['rev_neither']} / {e6['rev_predicted_only']} |")
+                       f"{e6['offset_rule']} / {k7['sign_correct']} / {e6['minus_G_rule']} / {e6['M0_sign_rule']} | "
+                       f"{e6['rev_both']} / {e6['rev_observed_only']} / {e6['rev_neither']} / {e6['rev_predicted_only']} | "
+                       f"{k7['rev_both']} / {k7['rev_observed_only']} / {k7['rev_neither']} / {k7['rev_predicted_only']} |")
     return "\n".join(out)
+
+
+def n_bridge70():
+    b7 = J("vr70_stored_checks.json")["m2_sign"]; o, k = b7["total"]["offset"], b7["total"]["count"]; n = b7["total"]["n"]
+    worse = [(f, c) for f in FAMS2 for c in CL if b7[f]["concepts"][c]["count"]["sign_correct"] < b7[f]["concepts"][c]["offset"]["sign_correct"]]
+    assert worse == [("tabular", "asymmetry")] and k["rev_predicted_only"] == 0
+    e = b7["tabular"]["concepts"]["asymmetry"]; z = b7["tabular"]["concepts"]["size"]
+    return (f"With log *B*_V of the same training resample in place of Ĝ_k, the sign matched in {k['sign_correct']} of the {n} pairs "
+            f"(`vr70_stored_checks.py`). A reversal was observed and predicted in {k['rev_both']}, observed only in {k['rev_observed_only']}, neither in "
+            f"{k['rev_neither']} and predicted only in {k['rev_predicted_only']}. The count benchmark matched at least as often as the offset in every cell "
+            f"except asymmetry with tabular features ({e['count']['sign_correct']} against {e['offset']['sign_correct']} of 50). The largest difference was "
+            f"size with tabular features, {z['count']['sign_correct']} against {z['offset']['sign_correct']}. For the observed comparison, the offset "
+            f"therefore gave no better sign than the count benchmark. Their errors of magnitude are those of Table {{{{T:sign60}}}}.")
 
 
 def _sigma56():
@@ -2411,55 +2427,81 @@ def _v69():
 
 
 def t_nofloor69():
-    d = _v69()["no_floor"]["cells"]; sg = {"tabular": "gradient boosting, out-of-fold", "image": "perceptron, Platt"}
-    out = ["| Features | σ̂ on the same input | Concept | Estimate of *q* | Δ̂_q | [ψ̂_L^ε, ψ̂_U^ε] without a floor | Lower-tertile test lesions with *q̂* + 1 − σ̂ ≥ 0.99 |",
-           "| --- | --- | --- | --- | ---: | --- | ---: |"]
+    d = _v69()["no_floor"]["cells"]; d7 = J("vr70_stored_checks.json")["no_floor_clip"]["cells"]; p = lambda x: f"{100 * x:.1f}"
+    out = ["| Features | Concept | Estimate of *q* | Δ̂_q | [ψ̂_L^ε, ψ̂_U^ε] without a floor | "
+           "Test lesions with bound ≥ 0.99, lower / upper tertile (percent) | Test lesions at the upper clip, lower / upper tertile (percent) |",
+           "| --- | --- | --- | ---: | --- | --- | --- |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
             for k in EST3:
-                e = d[f"{f}|{c}|{k}"]
-                out.append(f"| {f} | {sg[f]} | {CL[c]} | {EST3_LAB[k]}{', PCA-64' if (f, k) == ('image', 'gbm_platt') else ''} | {u(e['delta_q'])} | "
-                           f"[{u(e['psiL'], 1)}, {u(e['psiU'], 1)}] | {100 * e['share_lower_bound_ge_0.99']:.1f} percent |")
+                e = d[f"{f}|{c}|{k}"]; e7 = d7[f"{f}|{c}|{k}"]; lo, up = e7["lower"], e7["upper"]
+                assert abs(lo["share_clip_binds"] - lo["share_q_gt_sigma"]) < 2e-3 and abs(up["share_clip_binds"] - up["share_q_gt_sigma"]) < 2e-3
+                out.append(f"| {f} | {CL[c]} | {EST3_LAB[k]}{', PCA-64' if (f, k) == ('image', 'gbm_platt') else ''} | {u(e['delta_q'])} | "
+                           f"[{u(e['psiL'], 1)}, {u(e['psiU'], 1)}] | {p(lo['share_bound_ge_0.99'])} / {p(up['share_bound_ge_0.99'])} | "
+                           f"{p(lo['share_clip_binds'])} / {p(up['share_clip_binds'])} |")
     return "\n".join(out)
 
 
 def n_nofloor69():
-    z = _v69()["no_floor"]; d = z["cells"].values()
+    z = _v69()["no_floor"]; d = z["cells"].values(); d7 = J("vr70_stored_checks.json")["no_floor_clip"]["cells"]
     lo, hi = max(e["psiL"] for e in d), min(e["psiU"] for e in d); dq = [e["delta_q"] for e in d]; sh = [100 * e["share_lower_bound_ge_0.99"] for e in d]
     assert lo < -15 and hi > 14 and min(dq) > 0
+    cl = [100 * e["lower"]["share_clip_binds"] for e in d7.values()]
+    t, i = d7["tabular|color_variegation|mlp_platt"], d7["image|color_variegation|mlp_platt"]
     return (f"Every lower endpoint lay below −15 and every upper endpoint above 14, whereas Δ̂_q lay between {u(min(dq))} and {u(max(dq))}. "
-            f"The bound *q̂* + 1 − σ̂ was at least 0.99 for {min(sh):.1f} to {max(sh):.1f} percent of lower-tertile test lesions, because only "
-            f"{100 * z['share_verified_test']:.2f} percent of the test lesions have linked histopathology.")
+            f"In no configuration did the plug-in set exclude zero. The lower endpoint is the mean clipped logit of *q̂* in the upper tertile minus that of "
+            f"the bound in the lower tertile. For color variegation with Platt *q̂*, these were {s(t['upper']['mean_logit_q'])} and "
+            f"{s(t['lower']['mean_logit_bound'])} with tabular features and {s(i['upper']['mean_logit_q'])} and {s(i['lower']['mean_logit_bound'])} with image "
+            f"features. The bound was at least 0.99 for {min(sh):.1f} to {max(sh):.1f} percent of lower-tertile test lesions, and only "
+            f"{100 * z['share_verified_test']:.2f} percent of the test lesions have linked histopathology. The upper clip was reached less often: at "
+            f"{100 * t['lower']['share_clip_binds']:.1f} and {100 * i['lower']['share_clip_binds']:.1f} percent of lower-tertile lesions in these two "
+            f"configurations, and at {min(cl):.1f} to {max(cl):.1f} percent across all 18. These are the lesions with *q̂* ≥ σ̂ up to ε, where the two "
+            f"separately fitted nuisances are incompatible. The width thus comes from rare verification and rare events more than from the clip.")
 
 
 def t_dosesign69():
-    d = _v69()["dose_sign"]; ok = lambda x, y: "yes" if (x > 0) == (y > 0) else "no"
-    out = ["| Features | Selected concept | Dose η | Observed mean contrast at η = 0 | Observed mean contrast at η | Predicted, offset | Predicted, count benchmark | "
-           "Observed sign predicted: offset / count benchmark |", "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |"]
+    d = _v69()["dose_sign"]; dp = J("vr70_stored_checks.json")["dose_pairs"]; ok = lambda x, y: "yes" if (x > 0) == (y > 0) else "no"
+    out = ["| Selected concept, features | Dose η | Mean contrast at η = 0 | Mean contrast at η [95% interval] | Fits negative at η, of 20 | "
+           "Predicted, offset | Predicted, count benchmark | Sign of the mean predicted: offset / count benchmark |",
+           "| --- | ---: | ---: | --- | ---: | ---: | ---: | --- |"]
+    res = {"n": 0, "offset": 0, "count": 0}
     for f in FAMS2:
         for c in PRIMARY_SUPP:
-            for r in d["cells"][f"{f}|{c}"]:
-                out.append(f"| {f} | {CL[c]} | {r['eta']:g} | {s(r['anchor'])} | {s(r['observed'])} | {s(r['pred_offset'])} | {s(r['pred_count'])} | "
-                           f"{ok(r['pred_offset'], r['observed'])} / {ok(r['pred_count'], r['observed'])} |".replace("| -", "| −"))
+            for r, p in zip(d["cells"][f"{f}|{c}"], dp[f"{f}|{c}"]):
+                assert r["eta"] == p["eta"] and abs(r["observed"] - p["mean"]) < 1e-9
+                if not p["ci95"][0] < 0 < p["ci95"][1]:
+                    res["n"] += 1; res["offset"] += ok(r["pred_offset"], r["observed"]) == "yes"; res["count"] += ok(r["pred_count"], r["observed"]) == "yes"
+                out.append(f"| {CL[c]}, {f} | {r['eta']:g} | {s(r['anchor'])} | {s(r['observed'])} {ci(p['ci95'])} | {p['n_neg']} | {s(r['pred_offset'])} | "
+                           f"{s(r['pred_count'])} | {ok(r['pred_offset'], r['observed'])} / {ok(r['pred_count'], r['observed'])} |".replace("| -", "| −"))
     o, k = d["offset"], d["count"]
-    out.append(f"| both | cells with the observed sign predicted, of {o['n_cells']} |  |  |  | {o['n_sign_matched']} | {k['n_sign_matched']} |  |")
-    out.append(f"| both | changes of sign from η = 0 predicted, of {o['n_crossing']} observed |  |  |  | {o['n_crossing_predicted']} | {k['n_crossing_predicted']} |  |")
-    out.append(f"| both | changes of sign predicted but not observed, of {o['n_no_crossing']} cells without one |  |  |  | {o['n_false_crossing']} | {k['n_false_crossing']} |  |")
+    out.append(f"| cells with the sign of the mean predicted, of {o['n_cells']} |  |  |  |  | {o['n_sign_matched']} | {k['n_sign_matched']} |  |")
+    out.append(f"| the same among the {res['n']} cells whose interval excludes zero |  |  |  |  | {res['offset']} | {res['count']} |  |")
+    out.append(f"| changes of sign from η = 0 predicted, of {o['n_crossing']} observed |  |  |  |  | {o['n_crossing_predicted']} | {k['n_crossing_predicted']} |  |")
+    out.append(f"| changes of sign predicted but not observed, of {o['n_no_crossing']} cells without one |  |  |  |  | {o['n_false_crossing']} | {k['n_false_crossing']} |  |")
     return "\n".join(out)
 
 
 def n_dosesign69():
-    d = _v69()["dose_sign"]; o, k = d["offset"], d["count"]
+    d = _v69()["dose_sign"]; o, k = d["offset"], d["count"]; dp = J("vr70_stored_checks.json")["dose_pairs"]
     cell = lambda key: next(r for r in d["cells"][key.rsplit("|", 1)[0]] if f"{r['eta']:g}" == key.rsplit("|", 1)[1])
+    pair = lambda key: next(r for r in dp[key.rsplit("|", 1)[0]] if f"{r['eta']:g}" == key.rsplit("|", 1)[1])
     assert o["missed"] == ["image|color_variegation|0.5", "image|size|1"] and k["missed"] == ["tabular|size|0.5", "image|size|0.5"]
     assert o["n_false_crossing"] == 0 and k["n_crossing_predicted"] == k["n_crossing"] == o["n_crossing"]
     mo, mk = [cell(x) for x in o["missed"]], [cell(x) for x in k["missed"]]; far = max(abs(r["observed"]) for r in mo + mk)
-    return (f"Each prediction gave the observed sign in {o['n_sign_matched']} of the {o['n_cells']} cells. The mean contrast changed sign from η = 0 in "
-            f"{o['n_crossing']} cells. The offset predicted {o['n_crossing_predicted']} of these changes and none that did not occur. Its two misses were "
-            f"color variegation at η = 0.5 and size at η = 1 with image features, where the observed mean contrasts were {s(mo[0]['observed'])} and "
+    zero = [f"{key}|{r['eta']:g}" for key, rows in dp.items() for r in rows if r["ci95"][0] < 0 < r["ci95"][1]]
+    assert zero == ["tabular|color_variegation|0.5", "image|color_variegation|0.5", "image|size|0.5"] and all(pair(x)["n_neg"] == 10 for x in zero)
+    a, b = pair("image|size|1"), pair("tabular|size|0.5"); assert a["ci95"][1] < 0 < b["ci95"][0]
+    return (f"Each prediction gave the sign of the observed mean in {o['n_sign_matched']} of the {o['n_cells']} cells. The mean contrast changed sign from "
+            f"η = 0 in {o['n_crossing']} cells. The offset predicted {o['n_crossing_predicted']} of these changes and none that did not occur. Its two misses "
+            f"were color variegation at η = 0.5 and size at η = 1 with image features, where the observed mean contrasts were {s(mo[0]['observed'])} and "
             f"{s(mo[1]['observed'])}. The count benchmark predicted all {k['n_crossing']} changes and {k['n_false_crossing']} that did not occur, both for size "
             f"at η = 0.5, where the observed mean contrasts were {s(mk[0]['observed'])} and {s(mk[1]['observed'])}. The offset thus erred toward no change and "
-            f"the count benchmark toward a change. In all four misses the observed mean contrast lay within {u(far)} of zero.")
+            f"the count benchmark toward a change. In all four misses the observed mean contrast lay within {u(far)} of zero. A mean near zero does not have "
+            f"a settled sign. In three cells the 95 percent interval of the mean contained zero and 10 of the 20 fits were negative: color variegation at "
+            f"η = 0.5 with both inputs and size at η = 0.5 with image features. One miss of each prediction fell in these cells. In the other "
+            f"{o['n_cells'] - len(zero)} cells each prediction gave the sign in {o['n_cells'] - len(zero) - 1}. There the offset missed size at η = 1 with "
+            f"image features, where {a['n_neg']} of 20 fits were negative, and the count benchmark missed size at η = 0.5 with tabular features, where "
+            f"{b['n_neg']} of 20 were. The sign of the mean and the paired sign-change frequency of Table {{{{T:dose60}}}} are different summaries.")
 
 
 def t_layers69():
@@ -2488,7 +2530,7 @@ def n_layers69():
 
 
 TABLES.update({"nofloor69": t_nofloor69, "dosesign69": t_dosesign69, "layers69": t_layers69})
-NUMS.update({"nofloor69": n_nofloor69, "dosesign69": n_dosesign69, "layers69": n_layers69})
+NUMS.update({"nofloor69": n_nofloor69, "dosesign69": n_dosesign69, "layers69": n_layers69, "bridge70": n_bridge70})
 
 
 def main():

@@ -26,7 +26,8 @@ DISPLAY = {
 }
 WIDTHS = {"| Concept, features |": [19, 16, 16, 16, 9, 12, 12, 13], "| Features |": [9, 17, 8, 11, 12, 20, 13, 10]}   # relative column widths, by first header cell
 SUPP_WIDTHS = {"| Features, selected concept |": [11, 9, 15, 9, 8, 9, 9, 9, 9],
-               "| Features | Selected concept | Dose η |": [9, 19, 7, 12, 12, 11, 12, 18],
+               "| Selected concept, features |": [18, 6, 9, 23, 8, 10, 11, 15],
+               "| Features | Concept | Calibrated M0 contrast |": [9, 11, 12, 12, 12, 16, 14, 14],
                "| Concept | Recorded positives, lower / upper tertile |": [15, 10, 13, 10, 8, 14, 15, 15],
                "| Features | Concept | Original learners, Δ_M0 / Δ_M2: all test": [8, 12, 16, 10, 10, 9, 11, 11, 9],
                "| Disease risk built from | Features | Estimate of *q* | Scenario |": [55, 45, 55, 47, 42, 44, 44, 44, 44, 38, 42]}
@@ -87,6 +88,7 @@ def math_segment(s):
     s = re.sub(r"(ψ[\u0300-\u036f]?)_(\{[^}]*\}|[A-Za-z0-9]+)\^ε", lambda x: f"{x.group(1)}~{sub_text(x.group(2))}~^ε^", s)
     s = s.replace("clip_ε", "clip~ε~")
     s = re.sub(r"(?:\*s\*|(?<![\w*])s)∗", "*s*^\\*^", s)
+    s = s.replace("*ŝ*∗", "*ŝ*^\\*^").replace("*ŝ*₉₅", "*ŝ*~95~")
     for pat, rep in PLAIN:
         s = pat.sub(rep, s)
     return SUB.sub(lambda x: f"{x.group(1)}~{sub_text(x.group(2))}~", s)

@@ -920,3 +920,32 @@ mọi kết quả trước đó. Script: `Code/vr69_stored_checks.py`, đầu ra
 - Bảng 1 thêm cột số lượt khớp có dấu trái nhau (đã lưu ở `vr60_stored_checks.json`) và khoảng của gap ở mức 0,42–99,58%. Không đổi nhãn nào.
 - Các mức 0,42 và 99,58% được mô tả là mức phân vị mô tả; không có kiểm định và không kiểm soát tỷ lệ sai nào.
 - Code availability trỏ tới release v1.43-submission (cần tạo tag khi commit).
+
+## 71. Bổ sung hậu nghiệm từ kết quả lưu trữ: phần bị cắt của tập không có sàn, dấu M2 theo benchmark đếm, số lượt khớp sau mỗi ô liều (2026-12-23)
+
+Không khớp lại learner hay mô hình phụ nào. Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính. Viết sau khi đã xem
+mọi kết quả trước đó. Script: `Code/vr70_stored_checks.py`, đầu ra `Result/vr70_stored_checks.json`.
+- Sửa phát biểu ở Mục 70. Một sàn tự nó không đủ để định dấu. Dấu chỉ được định khi đầu mút oracle ở sàn đó loại trừ 0; nếu *q* hằng thì
+  ngay cả *s*_min = 1 cũng cho ψ = 0. Sàn cũng không cần: nơi xác minh thường xuyên, tập không sàn đã có thể loại trừ 0. Tập không sàn được
+  phát biểu bằng phân bổ khối lượng *p* = *q* + *u*, *u* ∈ [0, 1 − σ]; nơi *q* = 0 nó không phải giới hạn của tập có sàn.
+- Ba ký hiệu sàn. *s*∗ là sàn lật oracle (từ *q*, σ thật); *ŝ*∗ là sàn lật plug-in trên lưới 0,01; *ŝ*₉₅ là ngưỡng ổn định bootstrap.
+  Hai giá trị sau không chặn *s*∗. Không đổi con số nào của Bảng 2.
+- Hệ quả hai cách đọc (lý thuyết, không có tính toán mới). Trên miền chung, *p* = *q* (mọi tổn thương ác tính đều được xác minh) và
+  *p* = *q*/σ (xác minh độc lập với bệnh khi biết đầu vào) đều tương thích với luật quan sát. Tương phản bệnh bằng tương phản Bayes của M0
+  ở cách đọc thứ nhất và của M2 ở cách đọc thứ hai. Nếu hai learner Bayes đảo dấu thì hồ sơ cho phép cả hai dấu. Mạng huấn luyện ở Bảng 1
+  không xác lập tiền đề này.
+- Hai giai đoạn (lý thuyết). *g* = *g*_tag·*g*_link, nên *G*_k là tổng hai tương phản. Không huấn luyện learner chỉ dùng tổn thương có tag.
+- Phần bị cắt của tập không sàn. Cận trên tính theo thứ tự min{1, *q̂* + 1 − σ̂} rồi cắt về [10⁻⁷, 1 − 10⁻⁷]; script khẳng định kết quả
+  trùng với `vr69` và với cách nâng σ̂ lên max{*q̂*, σ̂}. Color variegation, Platt: cận ≥ 0,99 ở 98,6% (bảng) và 98,7% (ảnh) tổn thương tam
+  phân vị dưới; chạm mức cắt trên ở 18,5% và 7,4%; trên 18 cấu hình là 7,2–81,0% (cao nhất với gradient boosting). Độ rộng vì vậy chủ yếu
+  đến từ xác minh hiếm và biến cố hiếm, không phải từ mức cắt. Đây là kết quả plug-in; nó không chứng minh tập oracle chứa 0.
+- Dấu M2 trong cùng lượt lặp. Trên 50 lượt mỗi họ của `vr55` (500 cặp concept–lượt), tính lại log *B*_V từ đúng mẫu huấn luyện của từng
+  lượt. Offset đúng dấu 482/500 và bỏ sót 18 lần đảo dấu; benchmark đếm đúng 496/500 và bỏ sót 4. Không bên nào đoán thừa. Với so sánh quan
+  sát, offset vì vậy không cho dấu tốt hơn benchmark đếm; lợi thế của nó, nếu có, chỉ ở độ lớn.
+- Số lượt khớp sau mỗi ô liều (18 ô, 320 mẫu âm kỳ vọng). Thêm khoảng 95% của trung bình (10.000 lượt lấy lại 20 lượt lặp, seed 70) và số
+  lượt khớp âm. Ba ô ở η = 0,5 có khoảng chứa 0 và 10/20 lượt âm (color variegation ở cả hai đầu vào, size với đặc trưng ảnh): dấu chưa xác
+  định. Trong 15 ô còn lại mỗi dự đoán đúng 14. Offset sai ở size, η = 1, ảnh (20/20 lượt âm); benchmark đếm sai ở size, η = 0,5, bảng (4/20).
+- Liên hệ biên. In 1/RR_Y với ba chữ số: 0,509 (toàn cohort) và 0,101 (≥ 2,5 mm, từ RR_Y = 9,8526). Hai ngưỡng tái lấy mẫu 0,65 và 0,20
+  mô tả thủ tục lấy lại mẫu, không có độ phủ. Dấu của RR_D − 1 không định dấu ψ.
+- Tên gọi: "Primary refit-stability analysis" thay cho "Primary inference". Không đổi phân tích.
+- Code availability trỏ tới release v1.44-submission (cần tạo tag khi commit).

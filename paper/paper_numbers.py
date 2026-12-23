@@ -151,7 +151,7 @@ def t_primary():
 
 
 def t_psi_est():
-    out = ["| Features | Estimate of *q* | Δ̂_q | exp(−Δ̂_q) | Floor: plug-in tipping floor | Floor: stability threshold [Monte Carlo range] | "
+    out = ["| Features | Estimate of *q* | Δ̂_q | exp(−Δ̂_q) | Plug-in tipping floor *ŝ*∗ | Stability threshold *ŝ*₉₅ [Monte Carlo range] | "
            "Refits with ψ̂_L^ε > 0 and Δ̂_M2 < 0 at floor 0.8 | Test log-loss |", "| --- | --- | ---: | ---: | ---: | --- | ---: | ---: |"]
     for f in FAMS:
         for k in EST:
@@ -304,11 +304,14 @@ def values():
     v["iso_share"] = f"{100 * J('vr55_checks.json')['tail']['tabular']['iso_at_lower_all_test']:.1f}"
     # marginal association
     g = J("vr35_marginal_rr.json")["populations"]["cohort"][CO]; lo = bl["by_tertile"][CO]["0"]; rr = big[CO]["RR_Y"]
-    v["rr_c"], v["lor_c"], v["rr_c_fl"] = u(g["rr_y"]), f"{u(g['log_or_verified'])} {ci(g['log_or_verified_ci95'])}", u(g["tipping"])
+    v["rr_c"], v["lor_c"], v["rr_c_fl"] = u(g["rr_y"]), f"{u(g['log_or_verified'])} {ci(g['log_or_verified_ci95'])}", u(g["tipping"], 3)
+    assert abs(g["tipping"] - 1 / g["rr_y"]) < 1e-12
     v["rr_c_th"] = u(_joint95(CO))
     v["low_all"], v["low_small"], v["low_big"] = str(lo["malignant_all"]), str(lo["malignant"]), str(lo["malignant_all"] - lo["malignant"])
     z = J("vr54_scope_checks.json")["site"]; v["site_c"], v["site_s"], v["site_s_th"] = f"{z[CO]['max_joint']:,}", f"{z[SI]['max_joint']:,}", u(z[SI]["threshold"])
-    v["rr_big_c"], v["rr_big_c_fl"] = f"{u(rr['point'])} {ci(rr['ci'])}", u(1 / rr["point"])
+    v["rr_big_c"], v["rr_big_c_fl"] = f"{u(rr['point'])} {ci(rr['ci'])}", u(1 / rr["point"], 3)
+    lb = big[CO]["log_or_verified"]; v["lor_big_c"], v["rr_big_c_th"] = f"{u(lb['point'])} {ci(lb['ci'])}", u(big[CO]["threshold95"])
+    assert float(v["rr_c_th"]) > g["tipping"] and big[CO]["threshold95"] > 1 / rr["point"]
     assert g["log_or_verified_ci95"][1] < 0 and big[CO]["log_or_verified"]["ci"][1] < 0 and g["rr_y"] > 1 and rr["point"] > 1
     # refit counts, sign rule within a replicate, sign of the designed contrast, label layers, tagged test lesions, set without a floor
     opp = [v60["refit_center"][f][c]["n_opposite"] for f in FAMS for c in PRIMARY]
@@ -348,6 +351,25 @@ def values():
         e = nf[f"{f}|{CO}|mlp_platt"]; v[f"nf_{k}"] = f"[{u(e['psiL'], 1)}, {u(e['psiU'], 1)}]"; v[f"nf_{k}_sh"] = u(100 * e["share_lower_bound_ge_0.99"], 1)
     assert all(e["psiL"] < -10 and e["psiU"] > 10 for e in nf.values())
     assert all(psi_cell(f, CO, e)["delta_q"] > 0 for f in FAMS for e in EST)                    # Table 2: every Δ̂_q positive
+    # same-replicate sign of M2 by the count benchmark; fits behind the sign of the mean contrast at a designed dose
+    v70 = J("vr70_stored_checks.json"); m2 = v70["m2_sign"]["total"]
+    assert m2["n"] == int(v["b48_n"]) and m2["offset"]["sign_correct"] == int(v["b48_hit"]) and m2["offset"]["rev_observed_only"] == int(v["b48_miss"])
+    v["m2c_hit"], v["m2c_miss"] = str(m2["count"]["sign_correct"]), WORD[m2["count"]["rev_observed_only"]]
+    assert m2["count"]["rev_predicted_only"] == 0 == m2["offset"]["rev_predicted_only"] and m2["count"]["sign_correct"] > m2["offset"]["sign_correct"]
+    dp = v70["dose_pairs"]; same = lambda x, y: (x > 0) == (y > 0)
+    allc = [(f, c, r, cell(f, c, r["eta"])) for f in FAMS for c in PRIMARY for r in dp[f"{f}|{c}"]]; assert len(allc) == int(v["ds_n"])
+    zero = [x for x in allc if x[2]["ci95"][0] < 0 < x[2]["ci95"][1]]; res = [x for x in allc if x not in zero]
+    assert all(r["n_neg"] == 10 and r["eta"] == 0.5 for _, _, r, _ in zero) and all(r["n_neg"] != 10 for _, _, r, _ in res)
+    v["ds_zero"], v["ds_res"] = WORD[len(zero)], str(len(res))
+    hit = {k: sum(same(q[f"pred_{k}"], r["mean"]) for _, _, r, q in res) for k in ("offset", "count")}
+    assert hit["offset"] == hit["count"] == len(res) - 1; v["ds_res_hit"] = str(hit["offset"])
+    assert sum(not same(q["pred_offset"], r["mean"]) for _, _, r, q in zero) == 1 == sum(not same(q["pred_count"], r["mean"]) for _, _, r, q in zero)
+    dcell = lambda f, c, eta: next(r for r in dp[f"{f}|{c}"] if r["eta"] == eta)
+    v["ds_o1_neg"], v["ds_c1_neg"] = str(dcell("image", SI, 1.0)["n_neg"]), WORD[dcell("tabular", SI, 0.5)["n_neg"]]
+    assert dcell("image", SI, 1.0)["n_neg"] == 20 and dcell("image", SI, 1.0)["ci95"][1] < 0 < dcell("tabular", SI, 0.5)["ci95"][0]
+    nc = v70["no_floor_clip"]["cells"]
+    for k, f in (("t", "tabular"), ("i", "image")):
+        v[f"nf_{k}_clip"] = u(100 * nc[f"{f}|{CO}|mlp_platt"]["lower"]["share_clip_binds"], 1)
     return v
 
 
