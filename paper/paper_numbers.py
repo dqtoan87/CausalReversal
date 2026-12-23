@@ -241,6 +241,8 @@ def values():
     for k, e in q.items():
         v[f"fam_{k}_o"], v[f"fam_{k}_z"] = u(e["mae_offset"]), u(e["mae_zero"])
     v["fam_d_n"], v["fam_c_n"], v["fam_g_q"] = WORD[q["d"]["offset_closer"]], WORD[q["c"]["offset_closer"]], ci(q["g"]["diff_q"])
+    assert all(q[k]["mae_offset"] > q[k]["mae_zero"] for k in ("r", "b"))        # changed source: no difference is the closer prediction
+    assert all(float(v[f"raw_t_{w}_o"]) > float(v[f"raw_t_{w}_c"]) for w in ("r", "b"))    # changed source, tabular: the offset is worse
     for k, f in (("t", "tabular"), ("i", "image")):
         v[f"cl_{k}_wc"] = WORD[z["dose_against_count"][f"{f}|calibrated"]["n_offset_closer"]]
     sl = {f: z["platt_slopes"][f"{f}|{SI}"]["1"] for f in FAMS}                 # calibrated scale at the strongest dose on size
@@ -370,6 +372,20 @@ def values():
     nc = v70["no_floor_clip"]["cells"]
     for k, f in (("t", "tabular"), ("i", "image")):
         v[f"nf_{k}_clip"] = u(100 * nc[f"{f}|{CO}|mlp_platt"]["lower"]["share_clip_binds"], 1)
+    # output scale of the observed gap (50 resamples per family); set without a floor with the bound capped at 0.99
+    v71 = J("vr71_stored_checks.json"); gs = v71["gap_scale"]
+    for k, f in (("t", "tabular"), ("i", "image")):
+        for sc in ("raw", "cal"):
+            v[f"gs_{k}_{sc}_o"], v[f"gs_{k}_{sc}_c"] = u(gs[f][sc]["mae_offset"]), u(gs[f][sc]["mae_count"])
+        assert gs[f]["B"] == 50 and gs[f]["m2_sign_constant_in_every_cell"] and gs[f]["n_sign_minus_G"] == gs[f]["n_sign_minus_log_BV"] == 250
+    v["gs_i_a0"], v["gs_i_a2"] = u(gs["image"]["platt_slope_median"]["M0"]), u(gs["image"]["platt_slope_median"]["M2"])
+    gi, gt = gs["image"], gs["tabular"]
+    assert gi["raw"]["mae_offset"] > gi["raw"]["mae_count"] and gi["cal"]["mae_offset"] < gi["cal"]["mae_count"]          # the order turns with the scale
+    assert gt["raw"]["mae_offset"] > gt["raw"]["mae_count"] and gt["cal"]["mae_offset"] > gt["cal"]["mae_count"]
+    cp = v71["no_floor_cap"]; assert cp["n_cap_contains_zero"] == cp["n"] == 18 and cp["cap"] == 0.99
+    for k, f in (("t", "tabular"), ("i", "image")):
+        e = cp["cells"][f"{f}|{CO}|mlp_platt"]; v[f"nf_{k}_cap"] = f"[{u(e['psiL_cap'], 1)}, {u(e['psiU_cap'], 1)}]"
+        assert f"[{u(e['psiL'], 1)}, {u(e['psiU'], 1)}]" == v[f"nf_{k}"]
     return v
 
 

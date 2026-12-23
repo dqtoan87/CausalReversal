@@ -214,7 +214,7 @@ def fig4():
     b.plot([-lim, lim], [-lim, lim], color=INK, lw=1); b.axhline(0, color=INK2, lw=0.8); b.axvline(0, color=INK2, lw=0.8)
     b.set_xlim(-lim, lim); b.set_ylim(-lim, lim); b.grid(color=GRID, lw=0.6)
     b.set_xlabel(r"Predicted gap, $E[\log \hat g \mid t=1] - E[\log \hat g \mid t=0]$")
-    b.set_ylabel(r"Observed gap $\Delta_{M0} - \Delta_{M2}$")
+    b.set_ylabel("Observed gap, calibrated logit")
     b.legend(frameon=False, fontsize=6.8, loc="upper left")
     b.text(-lim * 1.3, lim, "b", fontsize=11, fontweight="bold")
     fig.tight_layout(); save(fig, "fig2_dose_and_gap.png")

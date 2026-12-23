@@ -37,7 +37,7 @@ DOCS = {"paper": ("paper.md", "paper.docx", True), "supplementary": ("supplement
 
 # a subscript follows an italic letter (*a*), a Greek letter, ĝ, Ĝ, â, E, P, OR or RR; a hat or bar may follow the letter
 HAT = "[\u0300-\u036f]?"
-SUB = re.compile(r"(\*[A-Za-z]" + HAT + r"\*|[ΓΔΣψπκμτσθλβρ]" + HAT + r"|(?<![A-Za-z0-9_])[EP]|[ĝĜâ]|OR|RR)_(\{[^}]*\}|[A-Za-z0-9ηωξφ≥]+)")
+SUB = re.compile(r"(\*[A-Za-z]" + HAT + r"\*|[ΓΔΛΣψπκμτσθλβρ]" + HAT + r"|(?<![A-Za-z0-9_])[EP]|[ĝĜâ]|OR|RR)_(\{[^}]*\}|[A-Za-z0-9ηωξφ≥]+)")
 # plain-text symbols that need italics and a subscript
 PLAIN = [(re.compile(r"\*a\*_k\^Z"), "*a*~k~^Z^"), (re.compile(r"Δ̂\*_m\b"), "Δ̂\\*~m~"), (re.compile(r"\*z\*_k,i"), "*z*~k,i~"), (re.compile(r"([πρ])_η,i"), r"\1~η,i~"), (re.compile(r"τ²_site"), "τ²~site~"), (re.compile(r"π\^G"), "π^G^"),
          (re.compile(r"θ\*_m\b"), "θ\\*~m~"), (re.compile(r"(?<![\w*`])s_(low|high)\b"), r"*s*~\1~"),

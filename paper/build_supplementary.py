@@ -3,6 +3,7 @@
 """Build supplementary.md from supplementary_src.md. Every {{TABLE:name}} is replaced by a markdown table generated
 directly from the locked JSON results, so no number in these tables is typed by hand."""
 import json
+import math
 import os
 import re
 
@@ -1129,12 +1130,17 @@ def n_bridge70():
     worse = [(f, c) for f in FAMS2 for c in CL if b7[f]["concepts"][c]["count"]["sign_correct"] < b7[f]["concepts"][c]["offset"]["sign_correct"]]
     assert worse == [("tabular", "asymmetry")] and k["rev_predicted_only"] == 0
     e = b7["tabular"]["concepts"]["asymmetry"]; z = b7["tabular"]["concepts"]["size"]
+    gsc = J("vr71_stored_checks.json")["gap_scale"]; g1 = sum(gsc[f]["n_sign_minus_log_BV"] for f in FAMS2)
+    assert g1 == n == sum(gsc[f]["n_sign_minus_G"] for f in FAMS2) and all(gsc[f]["m2_sign_constant_in_every_cell"] for f in FAMS2)
     return (f"With log *B*_V of the same training resample in place of Ĝ_k, the sign matched in {k['sign_correct']} of the {n} pairs "
             f"(`vr70_stored_checks.py`). A reversal was observed and predicted in {k['rev_both']}, observed only in {k['rev_observed_only']}, neither in "
             f"{k['rev_neither']} and predicted only in {k['rev_predicted_only']}. The count benchmark matched at least as often as the offset in every cell "
             f"except asymmetry with tabular features ({e['count']['sign_correct']} against {e['offset']['sign_correct']} of 50). The largest difference was "
             f"size with tabular features, {z['count']['sign_correct']} against {z['offset']['sign_correct']}. For the observed comparison, the offset "
-            f"therefore gave no better sign than the count benchmark. Their errors of magnitude are those of Table {{{{T:sign60}}}}.")
+            f"therefore gave no better sign than the count benchmark. The sign of −log *B*_V alone matched the M2 sign in all {g1} pairs, like that of "
+            "−Ĝ_k. Because the M2 sign did not vary within a cell, the counts above measure how often a shift from the calibrated M0 contrast of the same "
+            "fit crossed zero, within this cohort. The pairs share resamples and correlated concepts, so they are dependent. "
+            f"Errors of magnitude are those of Tables {{{{T:sign60}}}} and {{{{T:gapscale71}}}}.")
 
 
 def _sigma56():
@@ -1234,8 +1240,9 @@ def n_B30s():
 
 def n_semi_bridge():
     return ("Table {{T:semibridge34}} reports the lesion-level slope of the calibrated gap on log ĝ in the same settings, where the "
-            "population identity holds exactly. Finite trained learners can depart from slope one even then, and the model class of ĝ "
-            "moves the slope. We therefore read the slopes on ISIC-2024 as agreement in direction and approximate size only.")
+            "population identity holds for the Bayes-optimal logits. The calibrated gap of finite trained learners need not have slope one "
+            "even then: M0 and M2 are calibrated separately, and the model class of ĝ moves the slope. We therefore read the slopes on "
+            "ISIC-2024 as agreement in direction and approximate size only.")
 
 
 def n_B_primary():
@@ -2355,8 +2362,8 @@ def _pn():
 
 def n_marginal67():
     v = _pn(); return (
-        f"*Dependence on the population.* For color variegation in the whole cohort, RR_Y was {v['rr_c']} and the verified-only log odds ratio {v['lor_c']}. At the point estimates, a floor above {v['rr_c_fl']} on the average verification of malignant lesions in the lower tertile thus implies a marginal association reversal, and the joint threshold was {v['rr_c_th']}, "
-        f"as for size. Of the {v['low_all']} recorded positives in the lower tertile of color variegation, {v['low_small']} are below 2.5 mm. Among lesions of at least 2.5 mm, RR_Y rests on the remaining {v['low_big']} and was {v['rr_big_c']}, so the point floor was about {v['rr_big_c_fl']}. "
+        f"*Dependence on the population.* For color variegation in the whole cohort, RR_Y was {v['rr_c']} and the verified-only log odds ratio {v['lor_c']}. At the point estimates, a floor above the estimated 1/RR_Y, about {v['rr_c_fl']}, on the average verification of malignant lesions in the lower tertile thus implies a marginal association reversal. The joint threshold was {v['rr_c_th']}, "
+        f"as for size. Of the {v['low_all']} recorded positives in the lower tertile of color variegation, {v['low_small']} are below 2.5 mm. Among lesions of at least 2.5 mm, RR_Y rests on the remaining {v['low_big']} and was {v['rr_big_c']}, so 1/RR_Y was about {v['rr_big_c_fl']}. "
         "For size, the interval of the verified-only log odds ratio contained zero there (Table {{T:export61}}). These are floors on an average rate. They cannot be compared with the pointwise floors of Section IV-F, and the association is not a contrast on the learner's scale.")
 
 
@@ -2428,16 +2435,19 @@ def _v69():
 
 def t_nofloor69():
     d = _v69()["no_floor"]["cells"]; d7 = J("vr70_stored_checks.json")["no_floor_clip"]["cells"]; p = lambda x: f"{100 * x:.1f}"
-    out = ["| Features | Concept | Estimate of *q* | Δ̂_q | [ψ̂_L^ε, ψ̂_U^ε] without a floor | "
+    d1 = J("vr71_stored_checks.json")["no_floor_cap"]["cells"]
+    out = ["| Features | Concept | Estimate of *q* | Δ̂_q | [ψ̂_L^ε, ψ̂_U^ε] without a floor | The same, bound capped at 0.99 | "
            "Test lesions with bound ≥ 0.99, lower / upper tertile (percent) | Test lesions at the upper clip, lower / upper tertile (percent) |",
-           "| --- | --- | --- | ---: | --- | --- | --- |"]
+           "| --- | --- | --- | ---: | --- | --- | --- | --- |"]
     for f in FAMS2:
         for c in PRIMARY_SUPP:
             for k in EST3:
-                e = d[f"{f}|{c}|{k}"]; e7 = d7[f"{f}|{c}|{k}"]; lo, up = e7["lower"], e7["upper"]
+                e = d[f"{f}|{c}|{k}"]; e7 = d7[f"{f}|{c}|{k}"]; lo, up = e7["lower"], e7["upper"]; e1 = d1[f"{f}|{c}|{k}"]
                 assert abs(lo["share_clip_binds"] - lo["share_q_gt_sigma"]) < 2e-3 and abs(up["share_clip_binds"] - up["share_q_gt_sigma"]) < 2e-3
+                assert abs(e1["psiL"] - e["psiL"]) < 1e-9 and e1["cap_contains_zero"]
                 out.append(f"| {f} | {CL[c]} | {EST3_LAB[k]}{', PCA-64' if (f, k) == ('image', 'gbm_platt') else ''} | {u(e['delta_q'])} | "
-                           f"[{u(e['psiL'], 1)}, {u(e['psiU'], 1)}] | {p(lo['share_bound_ge_0.99'])} / {p(up['share_bound_ge_0.99'])} | "
+                           f"[{u(e['psiL'], 1)}, {u(e['psiU'], 1)}] | [{u(e1['psiL_cap'], 1)}, {u(e1['psiU_cap'], 1)}] | "
+                           f"{p(lo['share_bound_ge_0.99'])} / {p(up['share_bound_ge_0.99'])} | "
                            f"{p(lo['share_clip_binds'])} / {p(up['share_clip_binds'])} |")
     return "\n".join(out)
 
@@ -2448,6 +2458,8 @@ def n_nofloor69():
     assert lo < -15 and hi > 14 and min(dq) > 0
     cl = [100 * e["lower"]["share_clip_binds"] for e in d7.values()]
     t, i = d7["tabular|color_variegation|mlp_platt"], d7["image|color_variegation|mlp_platt"]
+    c1 = J("vr71_stored_checks.json")["no_floor_cap"]; assert c1["n_cap_contains_zero"] == c1["n"] == 18
+    tc, ic = c1["cells"]["tabular|color_variegation|mlp_platt"], c1["cells"]["image|color_variegation|mlp_platt"]
     return (f"Every lower endpoint lay below −15 and every upper endpoint above 14, whereas Δ̂_q lay between {u(min(dq))} and {u(max(dq))}. "
             f"In no configuration did the plug-in set exclude zero. The lower endpoint is the mean clipped logit of *q̂* in the upper tertile minus that of "
             f"the bound in the lower tertile. For color variegation with Platt *q̂*, these were {s(t['upper']['mean_logit_q'])} and "
@@ -2455,8 +2467,16 @@ def n_nofloor69():
             f"features. The bound was at least 0.99 for {min(sh):.1f} to {max(sh):.1f} percent of lower-tertile test lesions, and only "
             f"{100 * z['share_verified_test']:.2f} percent of the test lesions have linked histopathology. The upper clip was reached less often: at "
             f"{100 * t['lower']['share_clip_binds']:.1f} and {100 * i['lower']['share_clip_binds']:.1f} percent of lower-tertile lesions in these two "
-            f"configurations, and at {min(cl):.1f} to {max(cl):.1f} percent across all 18. These are the lesions with *q̂* ≥ σ̂ up to ε, where the two "
-            f"separately fitted nuisances are incompatible. The width thus comes from rare verification and rare events more than from the clip.")
+            f"configurations, and at {min(cl):.1f} to {max(cl):.1f} percent across all 18. At these lesions *q̂* + 1 − σ̂ ≥ 1 − ε. "
+            f"Lesions at the clip with *q̂* ≤ σ̂ made up at most {100 * c1['max_share_clip_without_violation']:.2f} percent of a tertile. The others have "
+            "*q̂* > σ̂, a strict violation of *q* ≤ σ by the two separately fitted nuisances. Capping the bound at one and raising σ̂ to max{*q̂*, σ̂} are the same operation, so the second "
+            "is not a separate check. To see whether the sign stays open only through risks near one, the upper bound was replaced by "
+            "max{*q̂*, min{*q̂* + 1 − σ̂, 0.99}}, with the same ε (`vr71_stored_checks.py`). This capped set is a subset of the plug-in set. It contained zero in all "
+            f"{c1['n']} configurations, with lower endpoints between {u(c1['psiL_cap_range'][0], 1)} and {u(c1['psiL_cap_range'][1], 1)} and upper endpoints "
+            f"between {u(c1['psiU_cap_range'][0], 1)} and {u(c1['psiU_cap_range'][1], 1)}. For color variegation with Platt *q̂* it was "
+            f"[{u(tc['psiL_cap'], 1)}, {u(tc['psiU_cap'], 1)}] with tabular and [{u(ic['psiL_cap'], 1)}, {u(ic['psiU_cap'], 1)}] with image features. "
+            "In these fitted specifications, risks above 0.99 are therefore not needed for both signs. We assign no share of the width to the clip, "
+            "to rare verification or to rare events.")
 
 
 def t_dosesign69():
@@ -2529,7 +2549,51 @@ def n_layers69():
             "among tagged and among linked lesions than among all lesions.")
 
 
+def t_gapscale71():
+    g = J("vr71_stored_checks.json")["gap_scale"]
+    out = ["| Features | Concept | Raw gap | Calibrated gap | Ĝ_k | log *B*_V | Error on the raw logit: Ĝ_k / log *B*_V | "
+           "Error on the calibrated logit: Ĝ_k / log *B*_V |", "| --- | --- | ---: | ---: | ---: | ---: | --- | --- |"]
+    for f in FAMS2:
+        for c in CL:
+            e = g[f]["concepts"][c]
+            out.append(f"| {f} | {CL[c]} | {s(e['raw']['median_gap'])} | {s(e['cal']['median_gap'])} | {s(e['median_G'])} | {s(e['median_log_BV'])} | "
+                       f"{u(e['raw']['mae_offset'])} / {u(e['raw']['mae_count'])} | {u(e['cal']['mae_offset'])} / {u(e['cal']['mae_count'])} |")
+        out.append(f"| {f} | all five concepts |  |  |  |  | {u(g[f]['raw']['mae_offset'])} / {u(g[f]['raw']['mae_count'])} | "
+                   f"{u(g[f]['cal']['mae_offset'])} / {u(g[f]['cal']['mae_count'])} |")
+    return "\n".join(out)
+
+
+def n_gapscale71():
+    g = J("vr71_stored_checks.json")["gap_scale"]; i, t = g["image"], g["tabular"]; b6 = _v60()["sign_benchmark"]
+    assert i["raw"]["mae_offset"] > i["raw"]["mae_count"] and i["cal"]["mae_offset"] < i["cal"]["mae_count"]
+    assert t["raw"]["mae_offset"] > t["raw"]["mae_count"] and t["cal"]["mae_offset"] > t["cal"]["mae_count"]
+    assert abs(i["cal"]["mae_offset"] - b6["image"]["mae_G"]["mean"]) < 0.03 and abs(i["cal"]["mae_count"] - b6["image"]["mae_logB"]["mean"]) < 0.03
+    ps = lambda f, m: u(g[f]["platt_slope_median"][m])
+    return (f"The median Platt slopes of M0, M2 and ĝ were {ps('tabular', 'M0')}, {ps('tabular', 'M2')} and {ps('tabular', 'g')} with tabular features and "
+            f"{ps('image', 'M0')}, {ps('image', 'M2')} and {ps('image', 'g')} with image features. With image features, the mean error over the five concepts "
+            f"was {u(i['raw']['mae_offset'])} for Ĝ_k against {u(i['raw']['mae_count'])} for log *B*_V on the raw logit, and {u(i['cal']['mae_offset'])} "
+            f"against {u(i['cal']['mae_count'])} on the calibrated logit. Ĝ_k was the closer one in {i['raw']['n_offset_closer']} of {i['raw']['n']} pairs of "
+            f"concept and resample on the raw logit and in {i['cal']['n_offset_closer']} on the calibrated one. With tabular features the errors were "
+            f"{u(t['raw']['mae_offset'])} against {u(t['raw']['mae_count'])} and {u(t['cal']['mae_offset'])} against {u(t['cal']['mae_count'])}, and Ĝ_k was "
+            f"closer in {t['raw']['n_offset_closer']} and {t['cal']['n_offset_closer']} pairs.")
+
+
+def n_capcheck71():
+    d = J("vr71_offset_cap_check.json"); c = d["cells"]; SI = "size"
+    small = [v for k, v in c.items() if v["expected_capped"] <= 1.5]; big = [c[f"{SI}|0.5"], c[f"{SI}|1"]]
+    assert len(small) == 7 and len(small) + len(big) == len(c) == 9 and max(abs(v["error"]) for v in small) < 0.005
+    assert abs(d["max_abs_error"] - abs(big[1]["error"])) < 1e-12
+    return (f"It fitted a fractional logit of ρ_η on the {d['n_features']} features among the {d['n_train_neg']:,} recorded negatives of the training split. "
+            f"The ridge penalty was chosen by the quasi-deviance on the {d['n_val_neg']:,} recorded negatives of the validation split. In the seven cells with at "
+            f"most one capped lesion, the stratum contrast of the log fitted probability over the test lesions was within "
+            f"{math.ceil(1000 * max(abs(v['error']) for v in small)) / 1000:.3f} of the exact one. For size at η = 0.5 and η = 1, where {big[0]['expected_capped']:.0f} and "
+            f"{big[1]['expected_capped']:.0f} of the {d['n_ben']} expected negatives are capped, it gave {u(big[0]['estimate'])} against {u(big[0]['exact'])} and "
+            f"{u(big[1]['estimate'])} against {u(big[1]['exact'])}, the exact values.")
+
+
 TABLES.update({"nofloor69": t_nofloor69, "dosesign69": t_dosesign69, "layers69": t_layers69})
+TABLES.update({"gapscale71": t_gapscale71})
+NUMS.update({"gapscale71": n_gapscale71, "capcheck71": n_capcheck71})
 NUMS.update({"nofloor69": n_nofloor69, "dosesign69": n_dosesign69, "layers69": n_layers69, "bridge70": n_bridge70})
 
 

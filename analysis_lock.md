@@ -949,3 +949,37 @@ mọi kết quả trước đó. Script: `Code/vr70_stored_checks.py`, đầu ra
   mô tả thủ tục lấy lại mẫu, không có độ phủ. Dấu của RR_D − 1 không định dấu ψ.
 - Tên gọi: "Primary refit-stability analysis" thay cho "Primary inference". Không đổi phân tích.
 - Code availability trỏ tới release v1.44-submission (cần tạo tag khi commit).
+
+## 72. Bổ sung hậu nghiệm từ kết quả lưu trữ: khoảng cách M0–M2 trên hai thang đầu ra, tập không sàn có chặn 0,99, kiểm tra ước lượng offset có trần (2026-12-23)
+
+Không khớp lại learner nào. Không đổi estimand, phân chia bệnh nhân, quy tắc nhãn hay sáu so sánh chính. Viết sau khi đã xem mọi kết quả
+trước đó. Script: `Code/vr71_stored_checks.py` (đầu ra `Result/vr71_stored_checks.json`) và `Code/vr71_offset_cap_check.py` (đầu ra
+`Result/vr71_offset_cap_check.json`).
+- Sửa phát biểu ở Mục 71. Không quy độ rộng của tập không sàn cho xác minh hiếm, biến cố hiếm hay mức cắt. Nâng σ̂ lên max{*q̂*, σ̂} và
+  chặn cận ở 1 là cùng một phép toán, nên không phải một kiểm tra độc lập.
+- Thang đầu ra của khoảng cách quan sát. Trên 50 lượt đầu mỗi họ (các lượt `vr55` chạy lại với cùng seed của `vr22`), so Ĝ_k và log *B*_V
+  với khoảng cách M0–M2 trên logit thô và logit sau Platt của cùng các lượt khớp. Đặc trưng ảnh: sai số tuyệt đối trung bình 0,83 so với
+  0,51 trên logit thô (offset gần hơn ở 35/250 cặp) và 0,20 so với 0,53 sau Platt (245/250). Đặc trưng bảng: 0,49 so với 0,44 và 0,48 so
+  với 0,44. Hệ số Platt trung vị của M0, M2, ĝ: 0,39; 0,54; 0,38 (ảnh) và 0,93; 1,02; 0,76 (bảng). Vì M0 và M2 được hiệu chỉnh riêng,
+  khoảng cách sau hiệu chỉnh bằng *a*₂ lần khoảng cách thô cộng (*a*₀ − *a*₂) lần tương phản thô của M0. Kết luận: với đặc trưng ảnh,
+  offset chỉ gần hơn sau hiệu chỉnh; không thang nào là logit Bayes không cắt của Mệnh đề 1, nên các sai số này không kiểm định đồng nhất
+  thức. Mọi câu "hệ số góc bằng một" chỉ gắn với khoảng cách Bayes trên log *g*.
+- Dấu M2 trong cùng lượt lặp. Dấu M2 (sau hiệu chỉnh) không đổi trong bất kỳ ô concept–họ nào qua 50 lượt. Riêng −Ĝ_k và riêng −log *B*_V
+  đều khớp dấu M2 ở 500/500 cặp. Các con số 482/500 và 496/500 của Mục 71 vì vậy đo số lần phép dịch từ tương phản M0 quan sát vượt qua 0
+  trong cohort này, không phải khả năng dự đoán đảo dấu ở dữ liệu mới.
+- Tập không sàn có chặn. Thay cận trên bằng max{*q̂*, min{*q̂* + 1 − σ̂, 0,99}}, cùng ε. Cả 18 cấu hình vẫn chứa 0; đầu mút dưới từ −14,7
+  đến −11,4, đầu mút trên từ 11,6 đến 15,4. Color variegation, Platt: [−13,0; 13,9] (bảng) và [−11,9; 12,6] (ảnh). Tổn thương chạm mức cắt
+  trên mà *q̂* ≤ σ̂ chiếm nhiều nhất 0,02% một tam phân vị; phần còn lại có *q̂* > σ̂. Đây là kết quả plug-in cho mục tiêu đã cắt.
+- Kiểm tra phương pháp cho ước lượng offset có trần. Trên đầu vào bảng, nơi *r*₀ = ρ_η(*z*_k) đã biết, khớp logit phân số (ridge chọn theo
+  quasi-deviance trên mẫu âm validation; 241.263 mẫu âm huấn luyện, 80.857 mẫu âm validation, 47 đặc trưng; không dùng learner nào của bài).
+  Bảy ô có nhiều nhất một tổn thương chạm trần: lệch tối đa 0,00425 (bài ghi "within 0.005"). Size ở η = 0,5 và η = 1 (46 và 213 trong 320 mẫu âm kỳ vọng chạm trần):
+  0,59 so với 0,69 và 0,80 so với 1,38. Ước lượng thất bại đúng ở nơi trần có hiệu lực, nên không chạy cho đặc trưng ảnh. Mọi phát biểu về
+  offset ảnh của liều là dự đoán bậc nhất.
+- Lý thuyết, không có tính toán mới. (i) Độ rộng của tập định danh không sàn ít nhất bằng |Δ^Bayes_M0 − Δ^Bayes_M2| = |*G*_k| (thang không
+  cắt; Ĝ_k và khoảng cách giữa hai mạng không cho cận bảo đảm). (ii) Định nghĩa đảo dấu so với bệnh viết đối xứng cho *m* ∈ {M0, M2}; trên
+  thang Bayes, M2 đảo khi ψ(ψ + Λ) < 0 và M0 khi ψ(ψ + Λ + *G*) < 0, với Λ là tương phản của log(π¹/π⁰). (iii) "Chính xác" của dự đoán liều
+  dạng bảng là độ dịch Bayes khi luật cố định (κ_η lấy từ mẫu âm huấn luyện) áp lên một luật nguồn có miền chung.
+- Liên hệ biên. Viết RR_D = RR_Y/*A*: RR_D > 1 khi và chỉ khi *A* < RR_Y; tỷ lệ xác minh trên 1/RR_Y ước lượng (khoảng 0,509 và 0,101) là
+  điều kiện đủ. 0,65 và 0,20 là mốc ổn định tái lấy mẫu, không có độ phủ.
+- Hình 2(b): nhãn trục tung đổi thành "Observed gap, calibrated logit" (`Code/vr11_paper_figures.py`); dữ liệu của hình không đổi.
+- Code availability trỏ tới release v1.45-submission (cần tạo tag khi commit).
